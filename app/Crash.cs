@@ -188,7 +188,7 @@ public static class Crash
         var advice = kind switch
         {
             "ram" => "Bellek artırımı yetmezse mod sayısını azalt veya shader'ları kapat.",
-            "mods" => "Otomatik düzeltme tüm modları (Riven Tag hariç) kapatır; sonra modları tek tek açıp suçluyu bulabilirsin.",
+            "mods" => "Otomatik düzeltme tüm modları (Corbel Tag hariç) kapatır; sonra modları tek tek açıp suçluyu bulabilirsin.",
             "java" => "Onarım, eksik/uyumsuz Java çalışma zamanını yeniden hazırlar.",
             "files" => "Onarım, bozuk kütüphane ve varlık dosyalarını yeniden indirir.",
             "gpu" => "Ekran kartı sürücünü güncelle ve oyun içi shader ayarını kapat.",

@@ -103,32 +103,110 @@
     ctx.globalAlpha = 1;
   };
 
-  /* ------------------------------------------------ havai fişek */
-  function burst(x, y) {
-    const col = [PAL[(Math.random() * 4) | 0], PAL[(Math.random() * 4) | 0]];
-    for (let i = 0; i < 80; i++) {
-      const a = Math.random() * 6.283, sp = rnd(1, 5.2) * (Math.random() < .3 ? .55 : 1);
-      sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, l: 1, d: rnd(.008, .017), s: Math.random() < .3 ? 4 : 3, c: col[i & 1] });
+  /* ------------------------------------------------ havai fişek (gerçekçi: iz bırakan roketler, parlayan kıvılcımlar, ışık patlaması, ses) */
+  const FX = { rockets: [], sparks: [], flashes: [] };
+  const fxBusy = () => FX.rockets.length || FX.sparks.length || FX.flashes.length;
+  let actx = null;
+  const audio = () => {
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; } catch (_) { return null; }
+  };
+  function noise(a, dur) { const n = Math.max(1, Math.floor(a.sampleRate * dur)), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; }
+  function sndLaunch(pan) {
+    const a = audio(); if (!a) return;
+    try {
+      const t = a.currentTime, src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), p = a.createStereoPanner ? a.createStereoPanner() : null;
+      src.buffer = noise(a, .7); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(600, t); f.frequency.exponentialRampToValueAtTime(2400, t + .6);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.09, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + .65);
+      src.connect(f); f.connect(g); if (p) { p.pan.value = pan; g.connect(p); p.connect(a.destination); } else g.connect(a.destination); src.start(t);
+    } catch (_) { /* ses yok */ }
+  }
+  function sndBoom(size, pan, crackle) {
+    const a = audio(); if (!a) return;
+    try {
+      const t = a.currentTime, p = a.createStereoPanner ? a.createStereoPanner() : null, out = a.createGain(); out.gain.value = .5;
+      if (p) { p.pan.value = pan; out.connect(p); p.connect(a.destination); } else out.connect(a.destination);
+      const o = a.createOscillator(), og = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(110 * (1.3 - size * .4), t); o.frequency.exponentialRampToValueAtTime(34, t + .45);
+      og.gain.setValueAtTime(.0001, t); og.gain.exponentialRampToValueAtTime(.7 * size, t + .01); og.gain.exponentialRampToValueAtTime(.0001, t + .6); o.connect(og); og.connect(out); o.start(t); o.stop(t + .65);
+      const n = a.createBufferSource(), nf = a.createBiquadFilter(), ng = a.createGain(); n.buffer = noise(a, .5); nf.type = 'lowpass'; nf.frequency.setValueAtTime(2600, t); nf.frequency.exponentialRampToValueAtTime(260, t + .4);
+      ng.gain.setValueAtTime(.0001, t); ng.gain.exponentialRampToValueAtTime(.55 * size, t + .005); ng.gain.exponentialRampToValueAtTime(.0001, t + .45); n.connect(nf); nf.connect(ng); ng.connect(out); n.start(t);
+      if (crackle) for (let i = 0; i < 14; i++) {                                           // çıtırtı
+        const c = a.createBufferSource(), cg = a.createGain(), ch = a.createBiquadFilter(), ct = t + .12 + Math.random() * .9; c.buffer = noise(a, .03); ch.type = 'highpass'; ch.frequency.value = 2500;
+        cg.gain.setValueAtTime(.18 * Math.random() + .04, ct); cg.gain.exponentialRampToValueAtTime(.0001, ct + .03); c.connect(ch); ch.connect(cg); cg.connect(out); c.start(ct);
+      }
+    } catch (_) { /* ses yok */ }
+  }
+
+  function spark(x, y, vx, vy, o) {
+    FX.sparks.push({ x, y, vx, vy, l: 1, d: o.d, g: o.g, k: o.k, h: o.h, s: o.s ?? 100, li: o.li ?? 60, sz: o.sz, tr: o.tr || 0, tw: !!o.tw, split: !!o.split, shift: o.shift || 0, pts: [] });
+  }
+  function burst(x, y, kind) {
+    const sc = Math.max(.75, Math.min(1.5, H / 800)), h = rnd(0, 360), h2 = (h + rnd(60, 180)) % 360;
+    kind = kind || ['peony', 'peony', 'ring', 'willow', 'crossette', 'chrys'][(Math.random() * 6) | 0];
+    FX.flashes.push({ x, y, l: 1, r: 300 * sc, h });
+    if (FX.sparks.length > 2600) FX.sparks.splice(0, FX.sparks.length - 2600);
+    if (kind === 'ring') {
+      const n = 72, tilt = rnd(.35, 1), rot = rnd(0, 6.28), sp = 4.6 * sc;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.283, vx = Math.cos(a) * sp, vy = Math.sin(a) * sp * tilt, r = Math.cos(rot) * vx - Math.sin(rot) * vy, q = Math.sin(rot) * vx + Math.cos(rot) * vy;
+        spark(x, y, r, q, { d: .011, g: .03, k: .978, h, li: 62, sz: 2.2 * sc, tr: 7 });
+      }
+      for (let i = 0; i < 26; i++) { const a = Math.random() * 6.283, v = rnd(.3, 1.8) * sc; spark(x, y, Math.cos(a) * v, Math.sin(a) * v, { d: .02, g: .02, k: .96, h: h2, li: 75, sz: 1.6 * sc, tw: true }); }
+    } else if (kind === 'willow') {
+      for (let i = 0; i < 95; i++) { const a = Math.random() * 6.283, v = rnd(1.2, 4.4) * sc; spark(x, y, Math.cos(a) * v, Math.sin(a) * v, { d: rnd(.005, .0075), g: .038, k: .982, h: 42, s: 95, li: 66, sz: 2 * sc, tr: 16, tw: true }); }
+    } else if (kind === 'crossette') {
+      for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283 + rnd(-.1, .1), v = rnd(3, 4.4) * sc; spark(x, y, Math.cos(a) * v, Math.sin(a) * v, { d: .017, g: .045, k: .975, h: (h + i * 8) % 360, li: 64, sz: 2.4 * sc, tr: 6, split: true }); }
+    } else if (kind === 'chrys') {
+      for (let i = 0; i < 130; i++) { const a = Math.random() * 6.283, v = rnd(1.4, 5.4) * sc; spark(x, y, Math.cos(a) * v, Math.sin(a) * v, { d: rnd(.008, .012), g: .04, k: .983, h, li: 58, sz: 2 * sc, tr: 11, shift: (h2 - h) * .004, tw: Math.random() < .4 }); }
+    } else {
+      for (let i = 0; i < 125; i++) { const a = Math.random() * 6.283, v = Math.sqrt(Math.random()) * 5.2 * sc + .5; spark(x, y, Math.cos(a) * v, Math.sin(a) * v, { d: rnd(.012, .019), g: .045, k: .981, h: i & 1 ? h : h2, li: 62, sz: rnd(1.8, 2.8) * sc, tr: 5, tw: Math.random() < .25 }); }
     }
+    sndBoom(kind === 'willow' ? .8 : 1, Math.max(-1, Math.min(1, (x / W - .5) * 1.6)), kind !== 'ring');
   }
   window.nyFireworks = (n = 5) => {
+    if (reduce) return;
     for (let i = 0; i < n; i++) setTimeout(() => {
       if (!on()) return;
-      rockets.push({ x: rnd(W * .15, W * .85), y: H, ty: rnd(H * .14, H * .45), vy: -rnd(10, 14) });
+      const x = rnd(W * .14, W * .86);
+      FX.rockets.push({ x, y: H + 6, x0: x, ty: rnd(H * .13, H * .46), ph: rnd(0, 6.28) });
+      sndLaunch(Math.max(-1, Math.min(1, (x / W - .5) * 1.6)));
       if (!running) loop();
-    }, i * 380);
+    }, i * rnd(200, 420) + (i ? rnd(0, 160) : 0));
   };
   const stepFx = (dt) => {
-    for (let i = rockets.length - 1; i >= 0; i--) {
-      const r = rockets[i]; r.y += r.vy * dt; fctx.fillStyle = '#ffe9a8'; fctx.fillRect(r.x, r.y, 3, 8);
-      if (r.y <= r.ty) { burst(r.x, r.y); rockets.splice(i, 1); }
+    const ctx = fctx; ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    for (let i = FX.flashes.length - 1; i >= 0; i--) {                                      // patlama ışığı
+      const f = FX.flashes[i]; f.l -= .07 * dt; if (f.l <= 0) { FX.flashes.splice(i, 1); continue; }
+      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r); g.addColorStop(0, `hsla(${f.h},90%,80%,${f.l * .32})`); g.addColorStop(.4, `hsla(${f.h},90%,60%,${f.l * .1})`); g.addColorStop(1, 'hsla(0,0%,0%,0)');
+      ctx.fillStyle = g; ctx.fillRect(f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
     }
-    for (let i = sparks.length - 1; i >= 0; i--) {
-      const s = sparks[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += .055 * dt; s.vx *= Math.pow(.985, dt); s.l -= s.d * dt;
-      if (s.l <= 0) { sparks.splice(i, 1); continue; }
-      fctx.globalAlpha = Math.min(1, s.l * 1.4); fctx.fillStyle = s.c; fctx.fillRect(Math.round(s.x), Math.round(s.y), s.s, s.s);
+    for (let i = FX.rockets.length - 1; i >= 0; i--) {                                      // yükselen roket
+      const r = FX.rockets[i], ratio = Math.max(0, (r.y - r.ty) / Math.max(1, H - r.ty)), v = 3.4 + 9 * ratio;
+      r.y -= v * dt; r.x = r.x0 + Math.sin(r.ph + r.y * .02) * 5;
+      for (let k = 0; k < 2; k++) spark(r.x + rnd(-1, 1), r.y + 6, rnd(-.25, .25), rnd(.4, 1.3), { d: rnd(.035, .06), g: .02, k: .96, h: 32, s: 95, li: 68, sz: 1.5 });
+      ctx.fillStyle = 'rgba(255,236,190,.95)'; ctx.beginPath(); ctx.arc(r.x, r.y, 2.1, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(255,190,90,.22)'; ctx.beginPath(); ctx.arc(r.x, r.y, 7, 0, 6.283); ctx.fill();
+      if (r.y <= r.ty) { burst(r.x, r.y); FX.rockets.splice(i, 1); }
     }
-    fctx.globalAlpha = 1;
+    for (let i = FX.sparks.length - 1; i >= 0; i--) {
+      const p = FX.sparks[i];
+      if (p.tr) { p.pts.push(p.x, p.y); if (p.pts.length > p.tr * 2) p.pts.splice(0, 2); }
+      p.vx *= Math.pow(p.k, dt); p.vy = p.vy * Math.pow(p.k, dt) + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.l -= p.d * dt; p.h += p.shift * dt;
+      if (p.split && p.l < .55) {                                                            // crossette: dörde ayrılır
+        p.split = false; const base = Math.atan2(p.vy, p.vx);
+        for (let k = 0; k < 4; k++) { const a = base + Math.PI / 4 + k * Math.PI / 2, v = 2.1; spark(p.x, p.y, Math.cos(a) * v + p.vx * .3, Math.sin(a) * v + p.vy * .3, { d: .022, g: .04, k: .97, h: p.h, li: 70, sz: 1.8, tr: 5 }); }
+      }
+      if (p.l <= 0 || p.y > H + 20) { FX.sparks.splice(i, 1); continue; }
+      let al = Math.min(1, p.l * 1.5); if (p.tw && Math.random() < .35) al *= .25;
+      const li = p.li + (p.l > .85 ? (p.l - .85) / .15 * 30 : 0), col = (a) => `hsla(${p.h},${p.s}%,${li}%,${a})`;
+      if (p.tr && p.pts.length >= 4) {
+        const q = p.pts, mid = q.length >> 1 & ~1;
+        ctx.lineWidth = p.sz * .9; ctx.strokeStyle = col(al * .22); ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[mid], q[mid + 1]); ctx.stroke();
+        ctx.lineWidth = p.sz; ctx.strokeStyle = col(al * .6); ctx.beginPath(); ctx.moveTo(q[mid], q[mid + 1]); ctx.lineTo(p.x, p.y); ctx.stroke();
+      }
+      ctx.fillStyle = col(al * .14); ctx.beginPath(); ctx.arc(p.x, p.y, p.sz * 3.2, 0, 6.283); ctx.fill();
+      ctx.fillStyle = col(al); ctx.beginPath(); ctx.arc(p.x, p.y, p.sz * .85, 0, 6.283); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
   };
 
   /* ------------------------------------------------ çizim döngüsü */
@@ -149,7 +227,7 @@
     if (running) return; running = true;
     const tick = (t) => {
       if (!on() || document.hidden || reduce) { running = false; if (on()) frame(t); return; }
-      if (t - last > 32) { const dt = Math.min(8, (t - last) / 16.7); last = t; wind += (windT - wind) * .04; frame(t, dt); }
+      if (t - last > (fxBusy() ? 12 : 32)) { const dt = Math.min(8, (t - last) / 16.7); last = t; wind += (windT - wind) * .04; frame(t, dt); }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -181,32 +259,40 @@
     lightsBox.innerHTML = `<svg viewBox="0 0 ${W} 46" preserveAspectRatio="none" aria-hidden="true">${wire}${bulbs}</svg>`;
   }
 
-  /* ------------------------------------------------ yeni yıl sayacı */
+  /* ------------------------------------------------ yeni yıl sayacı (gerçek, saniye saniye geriye sayar) */
   const chip = document.createElement('button'); chip.id = 'ny-chip'; chip.className = 'ny-deco'; chip.type = 'button';
   chip.title = '🎆'; document.body.append(chip);
-  chip.addEventListener('click', () => window.nyFireworks(6));
+  chip.addEventListener('click', () => { audio(); window.nyFireworks(7); chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop'); });
   const STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l2.6 6.9 7.4.4-5.8 4.6 2 7.1L12 16.6 5.8 20.5l2-7.1L2 8.8l7.4-.4z"/></svg>';
+  chip.innerHTML = STAR + '<span></span>';
+  const chipTxt = chip.querySelector('span');
+  const p2 = (n) => String(n).padStart(2, '0');
+  let lastShowYear = 0, lastHtml = '';
   function tick() {
     const now = new Date(), m = now.getMonth(), d = now.getDate(), y = now.getFullYear();
     const en = typeof LANG !== 'undefined' && LANG === 'en';
     const tt = (s) => (typeof tr === 'function' ? tr(s) : s);
-    let txt;
-    if (m === 0 && d <= 7) txt = `<b>${y}</b> · ${tt('Mutlu yıllar!')}`;
-    else {
-      const target = new Date(m === 11 || m === 0 ? (m === 11 ? y + 1 : y) : y + 1, 0, 1);
-      const days = Math.ceil((target - now) / 864e5);
-      txt = days <= 1 ? (now.getDate() === 31 ? tt('Bu gece yılbaşı!') : tt('Yarın yılbaşı!'))
-        : en ? `<b>${days}</b> days to ${target.getFullYear()}` : `Yeni yıla <b>${days}</b> gün`;
+    let html;
+    if (m === 0 && d <= 7) {
+      html = `<b>${y}</b> · ${tt('Mutlu yıllar!')}`;
+      if (d === 1 && now.getHours() === 0 && now.getMinutes() === 0 && now.getSeconds() < 30 && lastShowYear !== y) { lastShowYear = y; window.nyFireworks(14); }
+    } else {
+      const target = new Date(y + 1, 0, 1), ms = Math.max(0, target - now), sec = Math.floor(ms / 1000);
+      const days = Math.floor(sec / 86400), hh = Math.floor(sec % 86400 / 3600), mm = Math.floor(sec % 3600 / 60), ss = sec % 60;
+      const clock = `${p2(hh)}:${p2(mm)}:${p2(ss)}`;
+      if (m === 11 && d === 31 && sec <= 10 && sec > 0) html = `<b>${sec}</b>`;
+      else if (days === 0) html = en ? `<b>${clock}</b> to ${y + 1}` : `Yeni yıla <b>${clock}</b>`;
+      else html = en ? `<b>${days}</b> day${days > 1 ? 's' : ''} <b>${clock}</b> to ${y + 1}` : `Yeni yıla <b>${days}</b> gün <b>${clock}</b>`;
+      if (m === 11 && d === 31 && sec <= 0 && lastShowYear !== y + 1) { lastShowYear = y + 1; window.nyFireworks(14); }
     }
-    chip.innerHTML = STAR + `<span>${txt}</span>`;
-    if (m === 11 && d === 31 && now.getHours() === 23 && now.getMinutes() === 59 && now.getSeconds() >= 50) window.nyFireworks(8);
+    if (html !== lastHtml) { lastHtml = html; chipTxt.innerHTML = html; }
   }
 
   /* ------------------------------------------------ aç / kapat */
   const sync = () => { if (on()) { tick(); loop(); } };
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   addEventListener('resize', () => { clearTimeout(resize.t); resize.t = setTimeout(resize, 150); });
-  setInterval(() => { if (on()) tick(); }, 30000);
+  setInterval(() => { if (on() && !document.hidden) tick(); }, 1000);
   window.nyRebuild = resize;   // ayar değişince kar/orman/ışık yeniden kurulur
   resize(); sync();
 })();

@@ -1,4 +1,4 @@
-/* ===== Karşılama ekranı: logo + RIVEN LAUNCHER + aurora =====
+/* ===== Karşılama ekranı: logo + CORBEL + aurora =====
    Hafif tutuldu: sadece transform/opacity animasyonu (GPU), blur/blend/backdrop-filter yok. */
 .wl { position: fixed; inset: 0; z-index: 5000; display: grid; place-items: center; overflow: hidden; contain: layout paint;
   background-color: #050816;   /* tamamen opak: altındaki ekran görünmez */

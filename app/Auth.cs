@@ -123,7 +123,7 @@ public static class Auth
             var ctx = t.Result; var q = System.Web.HttpUtility.ParseQueryString(ctx.Request.Url.Query);
             string code = q["code"], err = q["error_description"] ?? q["error"];
             bool good = code != null && q["state"] == state && gen == browserGen;
-            var html = Encoding.UTF8.GetBytes("<!doctype html><meta charset=utf-8><title>Riven Launcher</title><body style=\"font-family:system-ui;background:#0b1020;color:#e8eefc;display:grid;place-items:center;height:100vh;margin:0\"><div style=\"text-align:center\"><h2>" + (good ? "Giriş tamamlandı" : "Giriş başarısız") + "</h2><p>Bu sekmeyi kapatıp Riven Launcher'a dönebilirsin.</p></div>");
+            var html = Encoding.UTF8.GetBytes("<!doctype html><meta charset=utf-8><title>Corbel</title><body style=\"font-family:system-ui;background:#0b1020;color:#e8eefc;display:grid;place-items:center;height:100vh;margin:0\"><div style=\"text-align:center\"><h2>" + (good ? "Giriş tamamlandı" : "Giriş başarısız") + "</h2><p>Bu sekmeyi kapatıp Corbel'a dönebilirsin.</p></div>");
             ctx.Response.ContentType = "text/html; charset=utf-8"; ctx.Response.ContentLength64 = html.Length; ctx.Response.OutputStream.Write(html); ctx.Response.Close();
             if (gen != browserGen) return;
             if (!good) { Device["status"] = "error"; Device["message"] = err ?? "Giriş iptal edildi."; return; }

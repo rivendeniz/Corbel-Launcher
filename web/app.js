@@ -57,12 +57,14 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  tag: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   upload: '<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>',
   package: '<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>',
   gamepad: '<rect x="2.5" y="7" width="19" height="11" rx="4"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="18" cy="13.8" r="1" fill="currentColor" stroke="none"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
   external: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/>',
 };
@@ -272,7 +274,7 @@ function renderTopbar() {
       h('span', { class: 'mini' }, skinHead(skinFor(a.name || ''), 26)), h('span', {}, a.name || 'Oyuncu')),
     h('button', { class: 'fps-btn', title: '1.21.11 için en iyi FPS modlarını otomatik kur', onclick: fpsBoost },
       icon('bolt', 15, true), 'FPS'),
-    ...(S.app_version ? [h('span', { class: 'ver-tag', title: 'Launcher sürümü' }, 'v' + S.app_version)] : []));
+    h('span', { class: 'ver-tag', id: 'ver-tag', title: 'Corbel sürümü' }, icon('tag', 13), h('span', {}, S.app_version ? 'v' + S.app_version : 'v…')));
 }
 
 function buildStatusbar() {
@@ -340,7 +342,7 @@ function renderRail() {
   $('#rail').classList.toggle('expanded', RAIL_OPEN);
   $('#rail').replaceChildren(...[
     h('button', { class: 'logo', title: 'Ana sayfa', onclick: () => { location.hash = '#/home'; } },
-      h('img', { src: '/favicon-512.png', alt: 'Riven', class: 'logo-img', draggable: 'false' })),
+      h('img', { src: '/favicon-512.png', alt: 'Corbel', class: 'logo-img', draggable: 'false' })),
     h('div', { class: 'rail-sep' }),
     h('div', { class: 'rail-instances' }, railInstButtons()),
     h('button', { class: 'rail-add', title: 'Yeni instance oluştur', onclick: newInstanceModal }, icon('plus', 20)),
@@ -610,11 +612,66 @@ function thumb(item) {
   return h('div', { class: 'thumb', style: `background:${grad(hashColor(item.title))}` }, initial(item.title));
 }
 
+/* ---------------------------------------------------------------- ekran görüntüleri (instance başına) */
+const shotUrl = (id, s) => `/screenshot/${id}/${encodeURIComponent(s.file)}?v=${s.modified}`;
+const shotDate = (s) => new Date(s.modified * 1000).toLocaleString(LANG === 'en' ? 'en-GB' : 'tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
+
+function screenshotGallery(id, items) {
+  if (!items.length) {
+    return h('div', { class: 'panel empty' }, h('div', { class: 'empty-orb' }, icon('camera', 34)),
+      h('h3', {}, 'Henüz ekran görüntüsü yok'),
+      h('p', { class: 'muted' }, 'Oyundayken F2 tuşuna bas; çektiğin görüntüler bu instance için burada görünür.'));
+  }
+  const grid = h('div', { class: 'shot-grid' });
+  const remove = async (s) => {
+    if (!(await confirmDialog(`"${s.file}" silinsin mi? Bu geri alınamaz.`, 'Sil'))) return false;
+    try { await api(`/instances/${id}/screenshots/delete`, { method: 'POST', body: { file: s.file } }); return true; }
+    catch (e) { toast(e.message, 'error'); return false; }
+  };
+  items.forEach((s, i) => grid.append(h('div', { class: 'shot-card' },
+    h('div', { class: 'shot-img', onclick: () => shotViewer(id, items, i, remove) },
+      h('img', { src: shotUrl(id, s), loading: 'lazy', alt: s.file })),
+    h('div', { class: 'shot-meta' },
+      h('div', { class: 'shot-info' }, h('div', { class: 'shot-date' }, shotDate(s)),
+        h('div', { class: 'row-sub' }, `${(s.size / 1048576).toFixed(2)} MB`)),
+      h('button', { class: 'icon-btn', title: 'Sil', onclick: async () => { if (await remove(s)) { await loadInstances(); route(); } } }, icon('trash', 16))))));
+  return grid;
+}
+
+function shotViewer(id, items, start, remove) {
+  let i = start;
+  const img = h('img', { class: 'shot-full', alt: '' });
+  const cap = h('div', { class: 'shot-cap' });
+  const show = () => { const s = items[i]; img.src = shotUrl(id, s); cap.textContent = `${i + 1} / ${items.length} • ${shotDate(s)}`; };
+  const close = () => { lb.remove(); document.removeEventListener('keydown', onKey); };
+  const step = (d) => { i = (i + d + items.length) % items.length; show(); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); };
+  const copy = async () => {
+    try {
+      const blob = await (await fetch(img.src)).blob();
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob.type === 'image/png' ? blob : await new Promise((r) => {
+        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); c.toBlob(r, 'image/png'); }) })]);
+      toast('Görüntü panoya kopyalandı');
+    } catch (_) { toast('Panoya kopyalanamadı', 'error'); }
+  };
+  const lb = h('div', { class: 'shot-lb', onmousedown: (e) => { if (e.target === lb || e.target.classList.contains('shot-stage')) close(); } },
+    h('div', { class: 'shot-bar' }, cap, h('div', { style: 'display:flex;gap:8px' },
+      h('button', { class: 'btn small', onclick: copy }, icon('copy', 14), 'Kopyala'),
+      h('button', { class: 'btn small danger', onclick: async () => { if (await remove(items[i])) { close(); await loadInstances(); route(); } } }, icon('trash', 14), 'Sil'),
+      h('button', { class: 'btn small', onclick: close }, 'Kapat'))),
+    h('div', { class: 'shot-stage' },
+      items.length > 1 ? h('button', { class: 'shot-nav prev', onclick: () => step(-1) }, icon('back', 22)) : null,
+      img,
+      items.length > 1 ? h('button', { class: 'shot-nav next', onclick: () => step(1) }, icon('back', 22)) : null));
+  document.addEventListener('keydown', onKey);
+  $('#modal-root').append(lb); show();
+}
+
 async function pageInstance(id) {
   // Önbellekteki instance bilgisiyle sekmeyi baştan seç, liste ve instance isteklerini AYNI ANDA gönder
   const cached = (CACHE.instances || []).find((i) => i.id === id);
   if (cached && !hasMods(cached) && instTab === 'mods') instTab = 'resourcepacks';
-  const listUrl = () => (instTab === 'worlds' ? `/instances/${id}/worlds` : instTab === 'servers' ? `/instances/${id}/servers` : `/instances/${id}/content?type=${instTab}`);
+  const listUrl = () => (instTab === 'worlds' ? `/instances/${id}/worlds` : instTab === 'servers' ? `/instances/${id}/servers` : instTab === 'screenshots' ? `/instances/${id}/screenshots` : `/instances/${id}/content?type=${instTab}`);
   const [instances, first] = await Promise.all([loadInstances(), api(listUrl())]);
   const inst = instances.find((i) => i.id === id);
   if (!inst) { location.hash = '#/home'; return []; }
@@ -622,6 +679,7 @@ async function pageInstance(id) {
   if (!hasMods(inst) && instTab === 'mods') { instTab = 'resourcepacks'; data = await api(listUrl()); }
   const isWorld = instTab === 'worlds';
   const isServer = instTab === 'servers';
+  const isShots = instTab === 'screenshots';
   const items = data.items || [];
   if (isServer && !items.some((server) => server.address?.toLowerCase() === 'lunexvanilla.com')) {
     items.push({ name: 'Lunex Vanilla', address: 'lunexvanilla.com', source_index: -1, unsaved: true });
@@ -646,7 +704,9 @@ async function pageInstance(id) {
     .map(([k, t]) => h('button', { class: 'tab' + (k === instTab ? ' active' : ''),
       onclick: () => { instTab = k; route(); } }, t.label, h('span', { class: 'tab-n' }, String(inst.counts[k] || 0))))
     .concat(h('button', { class: 'tab' + (isServer ? ' active' : ''), onclick: () => { instTab = 'servers'; route(); } },
-      'Sunucular', h('span', { class: 'tab-n' }, String(inst.counts.servers || 0))));
+      'Sunucular', h('span', { class: 'tab-n' }, String(inst.counts.servers || 0))))
+    .concat(h('button', { class: 'tab' + (isShots ? ' active' : ''), onclick: () => { instTab = 'screenshots'; route(); } },
+      'Ekran Görüntüleri', h('span', { class: 'tab-n' }, String(inst.counts.screenshots || 0))));
 
   const fmtSize = (b) => (b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : (b / 1048576).toFixed(1) + ' MB');
   const worldRows = isWorld ? items.map((w) => h('div', { class: 'panel row world-row' },
@@ -678,7 +738,7 @@ async function pageInstance(id) {
       catch (e) { toast(e.message, 'error'); }
     } }, icon('trash', 17)))) : [];
 
-  const rows = isWorld || isServer ? [] : items.map((it) => {
+  const rows = isWorld || isServer || isShots ? [] : items.map((it) => {
     const href = indexedProjectHref(it.project_id, id, TYPES[instTab].ptype);
     const go = href ? () => { location.hash = href; } : () => localInfoModal(id, instTab, it);
     return h('div', { class: 'panel row' + (it.enabled ? '' : ' off') }, 
@@ -715,10 +775,13 @@ async function pageInstance(id) {
       isServer ? h('button', { class: 'btn small', onclick: () => addServerModal(id) }, icon('plus', 15), 'Sunucu ekle') : null,
       isWorld ? h('button', { class: 'btn small', onclick: () => api(`/instances/${id}/worlds/folder`, { method: 'POST' }).catch((e) => toast(e.message, 'error')) },
         icon('folder', 15), 'Saves klasörü') : null,
-      !isServer ? h('button', { class: 'btn primary small', onclick: () => {
+      isShots ? h('button', { class: 'btn small', onclick: () => api(`/instances/${id}/screenshots/folder`, { method: 'POST' }).catch((e) => toast(e.message, 'error')) },
+        icon('folder', 15), 'Klasörü aç') : null,
+      !isServer && !isShots ? h('button', { class: 'btn primary small', onclick: () => {
         location.hash = `#/browse?instance=${id}&type=${TYPES[instTab].ptype}` + (isWorld ? '&source=curseforge' : '');
       } }, icon('compass', 15), isWorld ? 'Hazır dünya indir' : 'Keşfet\'ten ekle') : null),
-    isServer ? h('div', { class: 'server-manager' },
+    isShots ? screenshotGallery(id, items)
+    : isServer ? h('div', { class: 'server-manager' },
       items.length ? h('div', { class: 'list' }, serverRows)
         : h('div', { class: 'panel empty' }, h('h3', {}, 'Henüz kayıtlı sunucu yok'), h('p', { class: 'muted' }, 'Oyuna eklediğin sunucular burada görünür.')))
       : items.length ? h('div', { class: 'list' }, isWorld ? worldRows : rows)
@@ -1420,41 +1483,60 @@ async function pageProject(arg, q) {
 }
 
 /* ---------------------------------------------------------------- FPS BOOST */
-function fpsRow(st) {
-  const marks = { pending: h('span', { class: 'fps-dot' }), installing: h('span', { class: 'spin' }),
-    ok: icon('check', 16), skip: h('span', { class: 'fps-skip' }, '–') };
-  return h('div', { class: 'fps-row ' + st.state }, h('div', { class: 'fps-ic' }, marks[st.state]),
-    h('div', { class: 'row-main' }, h('div', { class: 'row-title' }, st.title),
-      h('div', { class: 'row-sub', style: 'white-space:normal' }, st.detail ? `${st.desc} • ${st.detail}` : st.desc)));
+const FPS_MARKS = { wait: () => h('span', { class: 'fps-dot' }), pending: () => h('span', { class: 'fps-dot' }), installing: () => h('span', { class: 'spin' }),
+  ok: () => icon('check', 16), skip: () => h('span', { class: 'fps-skip' }, '–'), error: () => h('span', { class: 'fps-err' }, '!') };
+function fpsRowEl(st) {
+  const ic = h('div', { class: 'fps-ic' }), sub = h('div', { class: 'row-sub', style: 'white-space:normal' });
+  const row = h('div', { class: 'fps-row' }, ic, h('div', { class: 'row-main' }, h('div', { class: 'row-title' }, st.title), sub));
+  row._state = null; row._ic = ic; row._sub = sub; return row;
+}
+/* Satırlar yeniden kurulmaz: yalnızca durumu değişen satır güncellenir (eskiden her 0.8 sn'de hepsi silinip yeniden çiziliyordu: animasyonlar titriyor/bugleniyordu) */
+function fpsRowUpdate(row, st) {
+  const sig = st.state + '|' + (st.detail || '');
+  if (row._sig === sig) return; row._sig = sig;
+  if (row._state !== st.state) { row._state = st.state; row.className = 'fps-row ' + st.state; row._ic.replaceChildren((FPS_MARKS[st.state] || FPS_MARKS.wait)()); }
+  const t = st.detail ? `${st.desc} • ${st.detail}` : st.desc; if (row._sub.textContent !== t) row._sub.textContent = t;
 }
 
+let fpsOpen = false;
 async function fpsBoost() {
+  if (fpsOpen) return;   // art arda tıklanınca birden çok pencere / yoklama döngüsü açılmasın
+  fpsOpen = true;
   let st;
-  try { st = await api('/fps-boost', { method: 'POST' }); } catch (e) { toast(e.message, 'error'); return; }
+  try { st = await api('/fps-boost', { method: 'POST' }); } catch (e) { fpsOpen = false; toast(e.message, 'error'); return; }
   const list = h('div', { class: 'list fps-list' });
+  const hw = h('p', { class: 'muted fps-hw', style: 'margin:0 0 10px;font-size:12.5px' });
   const summary = h('p', { style: 'margin:14px 0 0;line-height:1.5' });
-  const instId = st.instance;
-  openModal('FPS BOOST', h('div', {},
-    h('p', { class: 'muted', style: 'margin:0 0 14px;line-height:1.5' },
-      '1.21.11 (Fabric) için en çok önerilen FPS modları "FPS BOOST" adlı ayrı bir instance\'a kuruluyor. Diğer instance\'larına dokunulmaz.'),
-    list, summary), [
+  const instId = st.instance, rows = new Map();
+  const close0 = openModal('FPS BOOST', h('div', {},
+    h('p', { class: 'muted', style: 'margin:0 0 8px;line-height:1.5' },
+      '1.21.11 (Fabric) için FPS arttıran modlar "FPS BOOST" adlı ayrı bir instance\'a kuruluyor; RAM, Java ve oyun içi grafik ayarları bilgisayarının donanımına göre yapılıyor. Diğer instance\'larına dokunulmaz.'),
+    hw, list, summary), [
     { label: 'Kapat', fn: (close) => close() },
     { label: 'FPS BOOST\'u aç', cls: 'primary', fn: (close) => { close(); location.hash = '#/instance/' + instId; } },
   ]);
   const render = (s) => {
     if (!list.isConnected) return;
-    list.replaceChildren(...s.steps.map(fpsRow));
+    for (const stp of s.steps) {
+      let row = rows.get(stp.slug);
+      if (!row) { row = fpsRowEl(stp); rows.set(stp.slug, row); list.append(row); }
+      fpsRowUpdate(row, stp);
+    }
+    if (s.hardware && hw.textContent !== 'Bilgisayarın: ' + s.hardware) hw.textContent = 'Bilgisayarın: ' + s.hardware;
     summary.className = s.status === 'error' ? 'notice' : 'muted';
-    summary.textContent = s.status === 'running' ? 'Kuruluyor, birkaç dakika sürebilir…' : s.message;
+    const txt = s.status === 'running' ? 'Kuruluyor, birkaç dakika sürebilir…' : s.message; if (summary.textContent !== txt) summary.textContent = txt;
   };
-  render(st);
-  for (let i = 0; i < 600 && st.status === 'running'; i++) {
-    await new Promise((r) => setTimeout(r, 800));
-    try { st = await api('/fps-boost'); } catch (_) { break; }
+  try {
     render(st);
-  }
+    for (let i = 0; i < 900 && st.status === 'running'; i++) {
+      await new Promise((r) => setTimeout(r, 900));
+      try { st = await api('/fps-boost'); } catch (_) { break; }
+      render(st);
+    }
+    render(st);
+  } finally { fpsOpen = false; }
   await loadInstances().catch(() => {});
-  if (['home', 'instance'].includes(currentRoute.name)) route();
+  if (['home', 'instance'].includes(currentRoute.name) && !document.querySelector('#modal-root .modal')) route();
   toast(st.status === 'done' ? 'FPS BOOST hazır!' : 'FPS BOOST tamamlanamadı', st.status === 'done' ? 'ok' : 'error');
 }
 
@@ -1568,7 +1650,7 @@ async function hudCard() {
   return h('div', { class: 'panel form', style: 'max-width:none' },
     h('h3', { class: 'section-title' }, 'Oyun içi mod menüsü'),
     h('p', { class: 'muted', style: 'margin:0;line-height:1.55' },
-      'Oyundayken Sağ Shift tuşuna bas: Riven mod menüsü açılır. FPS, tuş göstergesi, CPS, koordinat, ping, hız, saat, ' +
+      'Oyundayken Sağ Shift tuşuna bas: Corbel mod menüsü açılır. FPS, tuş göstergesi, CPS, koordinat, ping, hız, saat, ' +
       'RAM, zırh durumu gibi göstergeleri açıp kapatabilir, renk/arka plan/opaklık/gölge ayarlayabilir ve ' +
       'fareyle sürükleyip istediğin yere koyabilirsin. Ayarlar instance\'ın config/riven-hud.json dosyasında saklanır. ' +
       'Sadece Fabric 1.21.11 instance\'larında çalışır.'));
@@ -1661,7 +1743,7 @@ async function pageAccount() {
   const themes = themePanel();
   const gameUi = gameUiPanel();
   const [skins, connections, hud, discord, friends] = await Promise.all([skinSection(a), connectionsCard(), hudCard(), discordCard(), friendsCard()]);
-  return [h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Riven Launcher'),
+  return [h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Corbel'),
     h('p', { class: 'sub' }, 'Hesap ve Discord • Token\'lar ve API anahtarları düz dosyaya yazılmaz, sistem kimlik deposunda tutulur.'))),
   h('div', { style: 'display:flex;flex-direction:column;gap:18px' }, skins, themes, gameUi,
     h('div', { class: 'acc-cols' }, offline, ms), official, hud, connections, friends, discord)];
@@ -1702,9 +1784,9 @@ async function friendsCard() {
     } catch (e) { toast(e.message, 'error'); } finally { addBtn.disabled = false; }
   } }, 'Ekle');
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') addBtn.click(); });
-  return h('div', { class: 'panel form' }, h('h3', { class: 'section-title' }, 'Riven arkadaşların'),
+  return h('div', { class: 'panel form' }, h('h3', { class: 'section-title' }, 'Corbel arkadaşların'),
     h('p', { class: 'muted', style: 'margin:0;line-height:1.5' },
-      'Oyunda eklediğin kişinin isminin yanında senin ekranında küçük bir Riven rozeti çıkar. Premium da, korsan (çevrimdışı) da olsa eklenebilir: '
+      'Oyunda eklediğin kişinin isminin yanında senin ekranında küçük bir Corbel rozeti çıkar. Premium da, korsan (çevrimdışı) da olsa eklenebilir: '
       + 'Mojang\'da bulunamayan isimler otomatik çevrimdışı hesap olarak eklenir. Rozeti görmek için Minecraft 1.21.11 (Fabric) oynaman yeterli, launcher modu kendisi ekliyor. '
       + 'Rozet kişiye göre senin ekranında yerel olarak çizilir, karşı tarafın da seni görmesi için o da seni kendi listesine eklemeli.'),
     h('div', { style: 'display:flex;gap:10px' }, input, addBtn),
@@ -1722,7 +1804,7 @@ async function discordCard() {
     : h('span', { class: 'chip' }, d.error || 'Bağlı değil');
   return h('div', { class: 'panel form' }, h('h3', { class: 'section-title' }, 'Discord durumu'),
     h('p', { class: 'muted', style: 'margin:0;line-height:1.5' },
-      'Profilinde "Riven Launcher oynuyor" ve hangi instance\'ta olduğun görünür. Discord uygulaması açıkken kendiliğinden bağlanır.'),
+      'Profilinde "Corbel oynuyor" ve hangi instance\'ta olduğun görünür. Discord uygulaması açıkken kendiliğinden bağlanır.'),
     h('label', { style: row }, enabled, 'Discord\'da göster'),
     h('label', { style: row }, showName, 'Instance adını göster (kapalıysa sadece "Minecraft oynuyor")'),
     h('div', { style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap' },

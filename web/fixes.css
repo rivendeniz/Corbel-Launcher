@@ -1,0 +1,36 @@
+/* ===== v2.5.1 düzeltmeleri ===== */
+
+/* FPS butonu: ışık süpürmesi artık transform ile değil background-position ile yapılır.
+   Eski hâli, Yılbaşı süsü eklenince (overflow: visible) butonun dışına taşıyıp animasyonu bozuk gösteriyordu. */
+.topbar .fps-btn::after {
+  inset: 0; border-radius: inherit; transform: none !important;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.6) 50%, transparent 62%) no-repeat;
+  background-size: 260% 100%; background-position: 160% 0;
+  animation: fpsShine2 4.2s ease-in-out infinite;
+}
+@keyframes fpsShine2 { 0%, 55% { background-position: 160% 0; } 80%, 100% { background-position: -60% 0; } }
+.topbar .fps-btn { will-change: auto; isolation: isolate; }
+.topbar .fps-btn:active { transition-duration: .08s; }
+
+/* FPS BOOST penceresi: durum satırları */
+.fps-row { transition: opacity .2s, border-color .2s, background .2s; }
+.fps-row.ok { border-color: rgba(var(--glow), .35); }
+.fps-row.error { border-color: rgba(255,90,110,.55); }
+.fps-err { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 12px; background: #ff5a6e; color: #fff; }
+.fps-hw { word-break: break-word; }
+
+/* Sürüm etiketi: FPS butonunun hemen yanında */
+.topbar .ver-tag {
+  display: inline-flex; align-items: center; gap: 6px; align-self: center; padding: 8px 14px 8px 11px; border-radius: 999px;
+  font: 700 12px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .04em; white-space: nowrap; user-select: none; pointer-events: none;
+  color: var(--text); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.24);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 8px 20px -10px rgba(0,0,0,.6);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3);
+}
+.topbar .ver-tag svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+html[data-theme="newyear"] .topbar .ver-tag { color: var(--ny-gold2); border-color: rgba(255,209,102,.4); background: rgba(255,209,102,.1); }
+
+/* Yılbaşı sayacı: sabit genişlikli rakamlar (her saniye titremesin), tıklanabilir (WebView sürükleme alanı dışında), tıklama animasyonu */
+#ny-chip { font-variant-numeric: tabular-nums; -webkit-app-region: no-drag; app-region: no-drag; pointer-events: auto; user-select: none; }
+#ny-chip.pop { animation: nyChipPop .38s cubic-bezier(.2,1.4,.4,1); }
+@keyframes nyChipPop { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }

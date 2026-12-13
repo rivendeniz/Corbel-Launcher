@@ -1,4 +1,4 @@
-// Riven Launcher (C# ana uygulama): yerel HTTP sunucu (web arayuzu + API) + Photino penceresi.
+// Corbel (C# ana uygulama): yerel HTTP sunucu (web arayuzu + API) + Photino penceresi.
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -137,6 +137,12 @@ public static class Program
                 var mm = Regex.Match(path, @"^/skin/(\w{3,16})\.png$"); if (mm.Success) { var d = Skins.ActiveBytes() ?? Skins.Fetch(mm.Groups[1].Value); if (d == null) SendJson(c, 404, new JsonObject { ["error"] = "Skin yok." }); else Send(c, 200, d, "image/png"); return; }
                 mm = Regex.Match(path, @"^/skinlib/([a-f0-9]{10})\.png$"); if (mm.Success) { var f = Skins.File_(mm.Groups[1].Value); if (File.Exists(f)) Send(c, 200, File.ReadAllBytes(f), "image/png"); else SendJson(c, 404, new JsonObject { ["error"] = "Skin yok." }); return; }
                 mm = Regex.Match(path, @"^/instance-icon/([a-f0-9]{10})\.png$"); if (mm.Success) { try { var i = App.GetInstance(mm.Groups[1].Value); var f = Path.Combine(App.InstanceDir(i), "icon.png"); if ((bool?)i["custom_icon"] == true && File.Exists(f)) { var d = File.ReadAllBytes(f); Send(c, 200, d, Sniff(d) ?? "image/png"); return; } } catch { } SendJson(c, 404, new JsonObject { ["error"] = "Bulunamadı." }); return; }
+                mm = Regex.Match(path, @"^/screenshot/([a-f0-9]{10})/([^/]+)$");
+                if (mm.Success)
+                {
+                    try { var i = App.GetInstance(mm.Groups[1].Value); var f = Screenshots.FilePath(i, Uri.UnescapeDataString(mm.Groups[2].Value)); var d = File.ReadAllBytes(f); Send(c, 200, d, Sniff(d) ?? Mime(f)); }
+                    catch { SendJson(c, 404, new JsonObject { ["error"] = "Bulunamadı." }); } return;
+                }
                 mm = Regex.Match(path, @"^/content-icon/([a-f0-9]{10})/(mods|resourcepacks|shaders)/([^/]+)$");
                 if (mm.Success)
                 {
@@ -291,6 +297,9 @@ public static class Program
         {
             var i = App.GetInstance(App.ValidId(m.Groups[1].Value)); if (App.Running.ContainsKey((string)i["id"])) throw new ApiError("Oyun açıkken dünya silinemez."); var wdir = Worlds.Dir(i, (string)b["folder"]); Directory.Delete(wdir, true); Content.ForgetWorld(i, Path.GetFileName(wdir)); return Ok();
         });
+        R("GET", $"/instances/{ID}/screenshots", (m, q, b) => new JsonObject { ["items"] = Screenshots.List(App.GetInstance(App.ValidId(m.Groups[1].Value))) });
+        R("POST", $"/instances/{ID}/screenshots/folder", (m, q, b) => { var d = Screenshots.Dir(App.GetInstance(App.ValidId(m.Groups[1].Value))); Directory.CreateDirectory(d); App.OpenPath(d); return Ok(); });
+        R("POST", $"/instances/{ID}/screenshots/delete", (m, q, b) => { File.Delete(Screenshots.FilePath(App.GetInstance(App.ValidId(m.Groups[1].Value)), (string)b["file"])); return Ok(); });
         R("GET", $"/instances/{ID}/servers", (m, q, b) => ServerList.Get(App.GetInstance(App.ValidId(m.Groups[1].Value))));
         R("POST", $"/instances/{ID}/servers/add", (m, q, b) =>
         {

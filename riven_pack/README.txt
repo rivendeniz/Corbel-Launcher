@@ -1,7 +1,7 @@
-Riven oyun teması (Minecraft ana ekranı resource pack'i)
+Corbel oyun teması (Minecraft ana ekranı resource pack'i)
 =========================================================
 Launcher her oyun başlatışında, bilgisayarın saatine göre bu klasörden "day" (06:00-17:59) veya
-"night" (18:00-05:59) temasını seçer, sürüme uygun pack_format ile RivenUI.zip olarak instance'ın
+"night" (18:00-05:59) temasını seçer, sürüme uygun pack_format ile CorbelUI.zip olarak instance'ın
 resourcepacks klasörüne yazar ve ilk kurulumda options.txt'te açar. 1.14 öncesi sürümlere dokunmaz.
 
 Ayar: Ayarlar > Görünüm ve dil > "Oyun ana ekranı teması" (Otomatik / Gündüz / Gece / Kapalı)

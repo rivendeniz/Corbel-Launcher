@@ -265,9 +265,9 @@ static class Png
 
 public static class App
 {
-    public const string Name = "Riven Launcher", DefaultVersion = "1.21.11";
-    public static readonly string Version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "2.4.9";
-    public static readonly string Ua = $"RivenLauncher/{Version} (kisisel kullanim)";
+    public const string Name = "Corbel", DefaultVersion = "1.21.11";
+    public static readonly string Version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "2.5.1";
+    public static readonly string Ua = $"Corbel/{Version} (kisisel kullanim)";
     public const string UpdateRepo = "rivendeniz/Riven-Launcher-";
     public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".riven");
     public static readonly string InstancesDir = Path.Combine(Home, "instances"), ConfigFile = Path.Combine(Home, "config.json"), InstancesFile = Path.Combine(Home, "instances.json");
@@ -280,7 +280,7 @@ public static class App
         "-XX:MaxGCPauseMillis=50", "-XX:G1HeapRegionSize=16M", "-XX:+DisableExplicitGC", "-XX:+ParallelRefProcEnabled", "-Xshare:auto" };
     public static readonly (string Key, string Dir, string[] Ext)[] CTypes = {
         ("mods", "mods", new[] { ".jar" }), ("resourcepacks", "resourcepacks", new[] { ".zip" }), ("shaders", "shaderpacks", new[] { ".zip" }) };
-    public const string RivenModPrefix = "riventag-";
+    public const string RivenModPrefix = "corbeltag-";
 
     public static readonly object DataLock = new();
     public static readonly JsonSerializerOptions JsonOptions = new()

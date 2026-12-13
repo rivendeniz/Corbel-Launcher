@@ -1,3 +1,22 @@
+# Corbel (eski adı Riven Launcher)
+
+## 2.5.1
+- Yılbaşı logosu: şapka yeniden çizildi ve logonun sol üst köşesine oturacak şekilde konumlandırıldı (`tools/gen_ny_logos.py hat`).
+- Yılbaşı sayacı artık gerçekten geriye sayar (gün + saat:dakika:saniye, saniyede bir güncellenir); sayaca tıklayınca sesli, gerçekçi havai fişek gösterisi (iz bırakan roketler, parlayan kıvılcımlar, ışık patlaması, 5 farklı patlama türü).
+- Üst çubuğa FPS butonunun yanına sürüm etiketi eklendi.
+- FPS butonu animasyon hatası giderildi (ışık süpürmesi buton dışına taşıyordu; modal satırları her 0,8 sn'de yeniden çizilip titriyordu; art arda tıklamada birden çok pencere açılıyordu).
+- FPS BOOST: 11 yerine 24 FPS modu (Sodium, Lithium, C2ME, ScalableLux, Noisium, ModernFix, ImmediatelyFast, Entity Culling, ...). 1.21.11 için sürümü olmayan mod hata değil "atlandı" olur.
+- FPS BOOST: bilgisayarın donanımı (işlemci, ekran kartı, RAM) okunur; instance'a donanıma göre RAM + Java (G1) bayrakları ve oyun içi ayarlar (render/simülasyon mesafesi, parçacık, mipmap, bulut, grafik modu...) yazılır.
+- Oyun içi resource pack düzeltildi: dosyalar zip'in köküne konduğu için Minecraft hiçbirini tanımıyordu; artık gerçek `assets/minecraft/...` yollarına eşlenir (panorama, logo, butonlar, menü zemini, splash).
+
+## 2.5.0
+- Uygulama adı **Corbel** oldu: pencere, kurulum, kısayollar, .deb paketi, giriş/karşılama ekranı. "LAUNCHER" yazısı kaldırıldı.
+- Yılbaşı logoları (şapka, kurdele, kardan adam, çam, yıldız) yeni logoyla yeniden üretildi (`tools/gen_ny_logos.py`).
+- Yeni logo: sıvı cam (liquid glass) "C" işareti ve zümrüt Minecraft küpü (`web/logo.svg`, favicon'lar, `riven.ico`, kurulum sihirbazı görselleri).
+- Arka plan: baştan Minecraft sahnesi (`web/mcscene.js`, `web/mcbg.css`): piksel gece gökyüzü, yıldızlar, kare ay, bloklu bulutlar, paralaks dağ/orman/çimen-toprak-taş katmanları (kömür, demir, altın, elmas cevheri), havada süzülen çimen/elmas/cam/parlaktaş/TNT blokları ve ateş böcekleri. 120 FPS hedefi (ekran yenileme hızıyla sınırlı), sekme gizliyken durur, "hareketi azalt" ayarına uyar. Piksel nebula, göller (suda parıltı), dağ zirvelerinde kar, ufukta sis ve ara sıra kayan yıldız eklendi; Yılbaşı temasında dünya karlı olur (ladin ormanı, karlı çimen blokları, buz göller).
+- Oyun içi resource pack: yeni CORBEL başlığı (1.19.3+ ve 1.14-1.19.2), "LAUNCHER" rozeti kaldırıldı (`edition.png` boş), yeni butonlar/yazı kutusu/kaydırıcı/menü zeminleri, yeniden üretilen gündüz ve gece panoramaları.
+- Riven Tag modu **Corbel Tag** oldu (`mods/corbeltag-1.21.11.jar`): yeni rozet logosu, yeni arkadaş simgesi, mod menüsü başlığı. Eski `riventag-*.jar` ve `RivenUI.zip` kurulumdan otomatik temizlenir.
+
 ## 2.4.9
 - Hazır dünyalar: "Geçersiz tür" hatası giderildi. CurseForge'dan dünya arama, sürüm filtresi ve kurulum eklendi; indirilen dünya `saves` klasörüne güvenli biçimde açılır (zip-slip korumalı), kurulu dünyalar listede CurseForge etiketiyle görünür.
 - Sunucu ekleme: "Unable to cast object of type Tag to type List<ServerList+Tag>" hatası giderildi (servers.dat yazımı).

@@ -1,5 +1,5 @@
 /* ===== Karşılama ekranı =====
-   Oyuncu adı kayıtlıysa giriş ekranı HİÇ çıkmaz: logo + "RIVEN LAUNCHER" + aurora kısa süre görünür, sonra ana sayfa açılır.
+   Oyuncu adı kayıtlıysa giriş ekranı HİÇ çıkmaz: logo + "CORBEL" + aurora kısa süre görünür, sonra ana sayfa açılır.
    İlk açılışta aynı ekranda yalnızca ad kutusu çıkar; ad bilgisayara kaydedilir.
    Akıcılık için: yalnızca transform/opacity animasyonu, blur/blend yok, arka plan shader'ı bu sırada durur,
    ana sayfa karşılama bitince bir kere çizilir (window.__welcomeDone). */
@@ -13,10 +13,10 @@ showLogin = function () {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SHOW_MS = still ? 500 : 1700;
 
-  const word = [...'RIVEN'].map((c, i) => h('span', { style: `--i:${i}` }, c));
+  const word = [...'CORBEL'].map((c, i) => h('span', { style: `--i:${i}` }, c));
   const logo = h('div', { class: 'wl-logo' }, h('i', { class: 'wl-halo' }), h('i', { class: 'wl-ring' }), h('i', { class: 'wl-ring r2' }),
-    h('img', { src: '/favicon-512.png', alt: 'Riven', decoding: 'async' }));
-  const title = h('div', { class: 'wl-word' }, h('b', {}, word), h('small', {}, 'LAUNCHER'));
+    h('img', { src: '/favicon-512.png', alt: 'Corbel', decoding: 'async' }));
+  const title = h('div', { class: 'wl-word' }, h('b', {}, word), h('small', {}, ''));
   const bg = h('div', { class: 'wl-bg' }, h('i', { class: 'a1' }), h('i', { class: 'a2' }), h('i', { class: 'a3' }));
   const center = h('div', { class: 'wl-center' }, logo, title);
   const root = h('div', { id: 'welcome', class: 'wl' + (needName ? ' need' : '') }, bg, center);

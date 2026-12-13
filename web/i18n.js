@@ -102,8 +102,8 @@ Object.assign(EN, {
   'Sıfırla': 'Reset', 'Kendi skin\'ini yükle': 'Upload your own skin', 'Oyunda böyle görünürsün': "This is how you'll look in game",
   // hesap: mod menüsü, CurseForge, giriş
   'Oyun içi mod menüsü': 'In-game mod menu',
-  "Oyundayken Sağ Shift tuşuna bas: Riven mod menüsü açılır. FPS, tuş göstergesi, CPS, koordinat, ping, hız, saat, RAM, zırh durumu gibi göstergeleri açıp kapatabilir, renk/arka plan/opaklık/gölge ayarlayabilir ve fareyle sürükleyip istediğin yere koyabilirsin. Ayarlar instance'ın config/riven-hud.json dosyasında saklanır. Sadece Fabric 1.21.11 instance'larında çalışır.":
-    "While in game, press Right Shift to open the Riven mod menu. You can toggle HUD elements such as FPS, key display, CPS, coordinates, ping, speed, clock, RAM and armor status, adjust color / background / opacity / shadow, and drag them anywhere you like. Settings are stored in the instance's config/riven-hud.json file. Works only on Fabric 1.21.11 instances.",
+  "Oyundayken Sağ Shift tuşuna bas: Corbel mod menüsü açılır. FPS, tuş göstergesi, CPS, koordinat, ping, hız, saat, RAM, zırh durumu gibi göstergeleri açıp kapatabilir, renk/arka plan/opaklık/gölge ayarlayabilir ve fareyle sürükleyip istediğin yere koyabilirsin. Ayarlar instance'ın config/riven-hud.json dosyasında saklanır. Sadece Fabric 1.21.11 instance'larında çalışır.":
+    "While in game, press Right Shift to open the Corbel mod menu. You can toggle HUD elements such as FPS, key display, CPS, coordinates, ping, speed, clock, RAM and armor status, adjust color / background / opacity / shadow, and drag them anywhere you like. Settings are stored in the instance's config/riven-hud.json file. Works only on Fabric 1.21.11 instances.",
   'CurseForge bağlantısı': 'CurseForge connection', 'Bağlı': 'Connected', 'Bağlı değil': 'Not connected',
   "Keşfet sayfasında CurseForge mod ve modpack'lerini arayıp kurabilmek için ücretsiz bir API anahtarı gerekir. Modrinth için anahtar gerekmez.":
     'A free API key is required to search and install CurseForge mods and modpacks on the Discover page. Modrinth needs no key.',
@@ -119,18 +119,18 @@ Object.assign(EN, {
   'Kod kopyalandı': 'Code copied', 'Kodu kopyala': 'Copy code', 'Giriş bekleniyor…': 'Waiting for sign-in…',
   "Token'lar ve API anahtarları düz dosyaya yazılmaz, sistem kimlik deposunda tutulur.": 'Tokens and API keys are never written to plain files; they are kept in the system credential store.',
   // arkadaşlar
-  'Riven arkadaşların': 'Your Riven friends', 'Minecraft kullanıcı adı': 'Minecraft username', 'Ekle': 'Add',
+  'Corbel arkadaşların': 'Your Corbel friends', 'Minecraft kullanıcı adı': 'Minecraft username', 'Ekle': 'Add',
   "Korsan (çevrimdışı) hesap olarak ekle, Mojang'a bakma": "Add as a cracked (offline) account, skip the Mojang lookup",
   'Korsan / çevrimdışı hesap': 'Cracked / offline account', 'Premium hesap': 'Premium account', 'Korsan hesap': 'Cracked account',
   'Henüz kimseyi eklemedin.': "You haven't added anyone yet.", 'Kaldır ': 'Remove',
-  "Oyunda eklediğin kişinin isminin yanında senin ekranında küçük bir Riven rozeti çıkar. Premium da, korsan (çevrimdışı) da olsa eklenebilir: Mojang'da bulunamayan isimler otomatik çevrimdışı hesap olarak eklenir. Rozeti görmek için Minecraft 1.21.11 (Fabric) oynaman yeterli, launcher modu kendisi ekliyor. Rozet kişiye göre senin ekranında yerel olarak çizilir, karşı tarafın da seni görmesi için o da seni kendi listesine eklemeli.":
-    "A small Riven badge appears next to the name of anyone you add, on your screen in game. Both premium and cracked (offline) players can be added: names not found on Mojang are automatically added as offline accounts. To see the badge you just need to play Minecraft 1.21.11 (Fabric); the launcher adds the mod itself. The badge is drawn locally on your screen per person, so the other player must add you to their own list to see you too.",
+  "Oyunda eklediğin kişinin isminin yanında senin ekranında küçük bir Corbel rozeti çıkar. Premium da, korsan (çevrimdışı) da olsa eklenebilir: Mojang'da bulunamayan isimler otomatik çevrimdışı hesap olarak eklenir. Rozeti görmek için Minecraft 1.21.11 (Fabric) oynaman yeterli, launcher modu kendisi ekliyor. Rozet kişiye göre senin ekranında yerel olarak çizilir, karşı tarafın da seni görmesi için o da seni kendi listesine eklemeli.":
+    "A small Corbel badge appears next to the name of anyone you add, on your screen in game. Both premium and cracked (offline) players can be added: names not found on Mojang are automatically added as offline accounts. To see the badge you just need to play Minecraft 1.21.11 (Fabric); the launcher adds the mod itself. The badge is drawn locally on your screen per person, so the other player must add you to their own list to see you too.",
   // discord
   'Discord durumu': 'Discord status', "Discord'a bağlı": 'Connected to Discord', "Discord'da göster": 'Show on Discord',
   'Discord Application ID (sadece rakam)': 'Discord Application ID (digits only)',
   'Instance adını göster (kapalıysa sadece "Minecraft oynuyor")': 'Show instance name (if off, only "Playing Minecraft")',
-  'Profilinde "Riven Launcher oynuyor" ve hangi instance\'ta olduğun görünür. Kurulum (bir kere): discord.com/developers/applications → New Application → adı "Riven Launcher" yap → "Application ID"yi kopyalayıp aşağı yapıştır. İstersen Rich Presence → Art Assets bölümüne zip\'teki discord_logo.png dosyasını "riven" adıyla yükle. Discord masaüstü uygulaması açık olmalı.':
-    'Your profile shows "Playing Riven Launcher" and which instance you are in. Setup (one time): discord.com/developers/applications → New Application → name it "Riven Launcher" → copy the "Application ID" and paste it below. Optionally, upload discord_logo.png from the zip under Rich Presence → Art Assets with the name "riven". The Discord desktop app must be running.',
+  'Profilinde "Corbel oynuyor" ve hangi instance\'ta olduğun görünür. Kurulum (bir kere): discord.com/developers/applications → New Application → adı "Corbel" yap → "Application ID"yi kopyalayıp aşağı yapıştır. İstersen Rich Presence → Art Assets bölümüne zip\'teki discord_logo.png dosyasını "riven" adıyla yükle. Discord masaüstü uygulaması açık olmalı.':
+    'Your profile shows "Playing Corbel" and which instance you are in. Setup (one time): discord.com/developers/applications → New Application → name it "Corbel" → copy the "Application ID" and paste it below. Optionally, upload discord_logo.png from the zip under Rich Presence → Art Assets with the name "riven". The Discord desktop app must be running.',
   "Kaydedildi, Discord'a bağlanılıyor…": 'Saved, connecting to Discord…',
   // genel
   'Bağlanılıyor…': 'Connecting…', 'Bağlan': 'Connect', 'Arkadaş ekle': 'Add a friend', 'Gönder': 'Send',
@@ -210,10 +210,13 @@ Object.assign(EN, {
   'Elle indirme': 'Manual download', 'Elle indirmen gerekiyor': 'You need to download it manually', 'Galeri': 'Gallery',
   'HATA': 'ERROR', 'Hata ': 'Error ', 'Hedef instance': 'Target instance', 'Kim oynuyor?': "Who's playing?", 'Kur': 'Install',
   'Kur (en yeni)': 'Install (newest)', 'Kurulu': 'Installed', 'Kuruluyor…': 'Installing…',
-  'Paket kuruldu': 'Pack installed', 'Paket kuruluyor': 'Installing pack', 'Paketi kur': 'Install pack', 'Riven Tag aktif': 'Riven Tag active',
+  'Paket kuruldu': 'Pack installed', 'Paket kuruluyor': 'Installing pack', 'Paketi kur': 'Install pack', 'Corbel Tag aktif': 'Corbel Tag active',
   'Skin silindi': 'Skin deleted', 'Sunucu adresini yaz.': 'Enter the server address.', 'Tekrar dene': 'Try again', 'Temizle': 'Clear',
   'Test ediliyor…': 'Testing…', 'Turkuaz': 'Cyan', 'Yazar launcher indirmesine izin vermiyor olabilir': 'The author may not allow launcher downloads',
   'Yeni Instance': 'New Instance', 'Zaten kurulu.': 'Already installed.',
+  'Ekran Görüntüleri': 'Screenshots', 'Henüz ekran görüntüsü yok': 'No screenshots yet', 'Klasörü aç': 'Open folder',
+  'Oyundayken F2 tuşuna bas; çektiğin görüntüler bu instance için burada görünür.': 'Press F2 in game; your screenshots for this instance will show up here.',
+  'Görüntü panoya kopyalandı': 'Image copied to clipboard', 'Panoya kopyalanamadı': 'Could not copy to clipboard', 'Kopyala': 'Copy', 'Kapat': 'Close',
 });
 
 function tr(text) {

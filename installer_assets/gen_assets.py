@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # NOT: Yazi tipleri Linux yolunda (Poppins). Gorselleri yeniden uretmek istemezsen dokunma, hazir PNG/BMP dosyalari yeterli.
-"""Riven Launcher kurulum sihirbazi gorsellerini uretir.
+"""Corbel kurulum sihirbazi gorsellerini uretir.
 
 Kullanim:  python gen_assets.py <logo.png> <cikti_klasoru>
 Uretilenler:
@@ -109,8 +109,8 @@ class Particles:
 # ---------------------------------------------------------------- ACILIS SAHNESI
 IW, IH, FPS, SECS = 640, 360, 20, 5.0
 NFR = int(FPS * SECS)
-TAG = "Riven Launcher ile özgürlüğe hazır mısın?"
-SEGS = [("Riven Launcher ile ", (232, 243, 236)), ("özgürlüğe", G2), (" hazır mısın?", (232, 243, 236))]
+TAG = "Corbel ile özgürlüğe hazır mısın?"
+SEGS = [("Corbel ile ", (232, 243, 236)), ("özgürlüğe", G2), (" hazır mısın?", (232, 243, 236))]
 
 def char_colors(text):
     cols = []
@@ -222,8 +222,8 @@ def intro_frame(i):
         lay = lay.resize((IW, IH), Image.LANCZOS)
         img.alpha_composite(glow(lay, 3, 1.4)); img.alpha_composite(lay)
 
-    # RIVEN LAUNCHER basligi
-    word = "RIVEN"
+    # CORBEL basligi
+    word = "CORBEL"
     tt = seg(t, 1.25, 2.1)
     alphas, rises = [], []
     for k in range(len(word)):
@@ -364,7 +364,7 @@ def prog_frame(i):
     img.alpha_composite(glow(num_layer, 10, 0.55)); img.alpha_composite(num_layer)
 
     d = ImageDraw.Draw(img)
-    d.text((TX, 160), "Riven Launcher kuruluyor", font=f_ttl, fill=(232, 243, 236, 255), anchor="ls")
+    d.text((TX, 160), "Corbel kuruluyor", font=f_ttl, fill=(232, 243, 236, 255), anchor="ls")
     d.text((TX, 192), stage_msg(p), font=f_msg, fill=G2 + (255,), anchor="ls")
 
     # ince ilerleme cubugu
@@ -456,7 +456,7 @@ def wizard_image():
         x = (WW * 2 - total) / 2
         for c, w in zip(txt, widths):
             d.text((x, y * 2), c, font=fnt, fill=fill, anchor="ls"); x += w + spacing * 2
-    center("RIVEN", FD + "Poppins-Bold.ttf", 44, 560, (240, 250, 244, 255), 8)
+    center("CORBEL", FD + "Poppins-Bold.ttf", 44, 560, (240, 250, 244, 255), 8)
     center("L A U N C H E R", FD + "Poppins-Medium.ttf", 14, 590, G2 + (255,), 2)
     center("ÖZGÜRLÜĞE", FD + "Poppins-Light.ttf", 26, 690, (232, 243, 236, 255), 4)
     center("HAZIR MISIN?", FD + "Poppins-Bold.ttf", 26, 726, G2 + (255,), 4)

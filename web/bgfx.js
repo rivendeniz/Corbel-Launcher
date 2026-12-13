@@ -1,4 +1,4 @@
-/* Riven arka planı v3: GPU'da akan "sıvı ipek" ışıklar + aurora perdeleri + parıldayan yıldızlar.
+/* Corbel arka planı: sakin arduvaz zemin, yumuşak ışık, ince doku ve blok tepeler (neon/aurora yok).
    Tema rengine (--glow, --glow2, --bg1, --bg2) otomatik uyum sağlar. WebGL yoksa eski 2D sahneye düşer.
    Kapatmak için index.html'den bu satırı sil. */
 function startScene() {
@@ -13,62 +13,40 @@ uniform vec2 R;uniform float T;uniform vec2 M;uniform vec3 G,G2,B1,B2;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;mat2 m=mat2(.8,.6,-.6,.8);for(int i=0;i<5;i++){v+=a*n(p);p=m*p*2.02;a*=.5;}return v;}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
 void main(){
   vec2 uv=gl_FragCoord.xy/R;float as=R.x/R.y;
-  vec2 p=(uv-.5)*vec2(as,1.)+M*.035;float t=T*.045;
-  // derin taban
-  vec3 sky=mix(B1,G*.10+vec3(.035,.04,.10),.7);
-  vec3 col=mix(B2,sky,smoothstep(-.1,1.,uv.y+.12*sin(uv.x*2.+t)));
-  // alan bükülmeli sıvı ipek
-  vec2 q=vec2(fbm(p*1.3+vec2(0,t)),fbm(p*1.3+vec2(5.2,1.3)-t*.8));
-  vec2 r=vec2(fbm(p*1.5+2.2*q+vec2(1.7,9.2)+t*.9),fbm(p*1.5+2.2*q+vec2(8.3,2.8)-t*.7));
-  float f=fbm(p*1.1+2.4*r);
-  vec3 ind=vec3(.39,.40,.95),vio=vec3(.58,.36,.97),pnk=vec3(.93,.30,.62);
-  vec3 silk=mix(ind,vio,clamp(r.x*1.4-.2,0.,1.));
-  silk=mix(silk,G,clamp(q.y*q.y*1.8,0.,1.));
-  silk=mix(silk,pnk,clamp((r.y-.55)*2.2,0.,.55));
-  float glow=smoothstep(.30,.80,f)*smoothstep(0.,.45,uv.y);
-  col+=silk*glow*glow*.42;
-  // ipek kıvrımlarında ince parlak çizgi
-  float ridge=1.-abs(fract(f*3.2+t*.3)*2.-1.);col+=mix(G,vec3(1),.35)*pow(ridge,14.)*glow*.10;
-  // aurora perdeleri
-  for(int i=0;i<2;i++){float fi=float(i);
-    float y=-.02+fi*.10+.07*sin(p.x*1.6+t*2.2+fi*2.4)+.10*(fbm(vec2(p.x*1.4+fi*7.,t*1.2))-.5);
-    float d=p.y-y;float band=d>0.?exp(-d*3.2):exp(-d*d*260.);
-    float sh=.35+.65*pow(n(vec2(p.x*18.+fi*31.,t*5.)),1.5);
-    vec3 cc=mix(mix(G,G2,fi*.5),vec3(.62,.36,.98),clamp(d*1.6+.1,0.,.85));
-    col+=cc*band*sh*(.34-fi*.12);}
-  // yıldızlar
-  vec2 sp=uv*vec2(as,1.)*70.+M*1.5;vec2 si=floor(sp);float sr=h(si);
-  if(sr>.965){vec2 so=fract(sp)-.5-(vec2(h(si+3.1),h(si+7.7))-.5)*.6;
-    float tw=.45+.55*sin(T*(.6+sr*2.)+sr*60.);col+=vec3(.86,.9,1.)*smoothstep(.09,0.,length(so))*tw*.75;}
-  // ufuk ışıması (manzaranın arkasında)
-  col+=mix(G,G2,.4)*exp(-abs(uv.y-.30)*7.)*.20;
-  // blok blok Minecraft ufku: iki katman, yavaşça kayar, fareyle derinlik verir
+  vec2 p=(uv-.5)*vec2(as,1.);
+  // sakin taban: koyu, hafif yeşilimsi arduvaz (tema rengi sadece hafifçe karışır)
+  vec3 top=mix(vec3(.075,.108,.122),B1,.30);
+  vec3 bot=mix(vec3(.028,.046,.056),B2,.30);
+  vec3 col=mix(bot,top,smoothstep(0.,1.,uv.y));
+  // sol üst köşeden gelen yumuşak gün ışığı (çok yavaş kayar)
+  vec2 lp=vec2(-.44,.48)+M*.02+vec2(sin(T*.02),cos(T*.017))*.015;
+  float li=exp(-length((p-lp)*vec2(.85,1.1))*2.3);
+  col+=mix(G,vec3(.92,.88,.80),.70)*li*.075;
+  // taş/kağıt gibi çok hafif doku
+  col*=.94+.12*fbm(p*3.+7.);
+  // blok blok Minecraft ufku: iki sakin katman, parlama yok
   for(int k=0;k<2;k++){float fk=float(k);
-    float bw=mix(.030,.044,fk);
-    float x=uv.x*as+T*mix(.004,.009,fk)+M.x*mix(.015,.04,fk);
+    float bw=mix(.030,.046,fk);
+    float x=uv.x*as+T*mix(.0015,.003,fk)+M.x*mix(.015,.04,fk);
     float c=floor(x/bw);
     float hh=n(vec2(c*.21,fk*9.))*.55+n(vec2(c*.06,fk*3.7))*.45;
-    hh=floor(hh*7.)/7.;
-    float top=mix(.085,.02,fk)+hh*mix(.17,.12,fk)+M.y*mix(.01,.025,fk);
-    float d=top-uv.y;
+    hh=floor(hh*6.)/6.;
+    float top2=mix(.10,.035,fk)+hh*mix(.15,.11,fk)+M.y*mix(.01,.02,fk);
+    float d=top2-uv.y;
     if(d>0.){
-      vec3 hill=mix(B2*.55,mix(B2,G*.22,.45),1.-fk);           // uzak katman renkli, yakın koyu
-      hill+=G*exp(-d*mix(55.,70.,fk))*mix(.30,.22,fk);          // üst kenarda ışık
-      float edge=step(d,mix(.0035,.0045,fk));col=mix(col,hill,.94);col+=mix(G,vec3(1),.3)*edge*mix(.22,.16,fk);
-      // blok dokusu: çok hafif ızgara
-      float gx=fract(x/bw),gy=fract(uv.y/bw);col*=1.-.07*step(.92,max(gx,gy));
+      vec3 hill=mix(col*.80+vec3(.010,.018,.018),vec3(.016,.027,.031),fk);
+      float edge=step(d,.003);
+      col=hill+vec3(.92,.88,.80)*edge*.05*(1.-fk*.5);
+      float gx=fract(x/bw),gy=fract(uv.y/bw);
+      col*=1.-.05*step(.93,max(gx,gy));
+      col*=.96+.08*h(vec2(c,floor(uv.y/bw)+fk*13.));
     }}
-  // yükselen ateş böcekleri
-  { vec2 fp=uv*vec2(as,1.)*vec2(7.,4.)-vec2(0.,T*.06);vec2 fi=floor(fp);float fr=h(fi+11.);
-    if(fr>.78){vec2 fo=fract(fp)-.5-vec2(sin(T*.7+fr*40.)*.25,cos(T*.5+fr*25.)*.2);
-      float fl=smoothstep(.12,0.,length(fo*vec2(1.,1.75)))*(.5+.5*sin(T*2.+fr*90.));
-      col+=G2*fl*.55*smoothstep(.75,.15,uv.y);} }
-  // vinyet + ince film greni (renk bandını önler)
-  col*=1.-.55*smoothstep(.45,1.25,length((uv-.5)*vec2(as*.85,1.2)));
-  col+=(h(gl_FragCoord.xy+fract(T)*91.)-.5)*.022;
+  // hafif vinyet + ince film greni (renk bandını önler, fotoğraf hissi verir)
+  col*=1.-.38*smoothstep(.5,1.3,length((uv-.5)*vec2(as*.85,1.1)));
+  col+=(h(gl_FragCoord.xy+fract(T)*91.)-.5)*.03;
   gl_FragColor=vec4(col,1.);
 }`;
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : (console.warn(gl.getShaderInfoLog(s)), null); };
@@ -130,11 +108,11 @@ function startScene2D() {
 
   // renk ışık küreleri: x,y merkez (0-1), r yarıçap (ekran yüksekliği oranı), hız ve faz
   const ORBS = [
-    { c: [99, 102, 241], a: .50, r: .85, x: .12, y: .10, sx: .050, sy: .040, p: 0 },    // indigo
-    { c: [139, 92, 246], a: .40, r: .80, x: .90, y: .14, sx: .040, sy: .055, p: 1.7 },  // mor
-    { c: [34, 211, 238], a: .30, r: .75, x: .16, y: .98, sx: .055, sy: .035, p: 3.1 },  // camgöbeği
-    { c: [236, 72, 153], a: .26, r: .70, x: .88, y: .96, sx: .035, sy: .045, p: 4.4 },  // gül
-    { c: [99, 102, 241], a: .20, r: .55, x: .52, y: .52, sx: .090, sy: .070, p: 2.2 },  // orta, hafif
+    { c: [50, 95, 98], a: .15, r: .85, x: .12, y: .10, sx: .050, sy: .040, p: 0 },    // arduvaz
+    { c: [50, 95, 98], a: .12, r: .80, x: .90, y: .14, sx: .040, sy: .055, p: 1.7 },  // arduvaz
+    { c: [50, 95, 98], a: .09, r: .75, x: .16, y: .98, sx: .055, sy: .035, p: 3.1 },  // zümrüt
+    { c: [50, 95, 98], a: .08, r: .70, x: .88, y: .96, sx: .035, sy: .045, p: 4.4 },  // arduvaz
+    { c: [50, 95, 98], a: .06, r: .55, x: .52, y: .52, sx: .090, sy: .070, p: 2.2 },  // orta, hafif
   ];
   const STARS = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), z: rnd(.6, 1.6), p: rnd(0, 6.3), f: rnd(.01, .035) }));
   const CUBES = Array.from({ length: 7 }, (_, i) => ({

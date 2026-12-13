@@ -19,7 +19,7 @@
     hat: 'santa', hatColor: '#e11d48', trimColor: '#ffffff', pomColor: '#ffffff',
     scarf: true, scarfColor: '#16a34a', scarf2: '#ffffff',
     btn: 'mix', kinds: ['cap', 'snowman', 'candy', 'holly', 'tree', 'bell', 'star', 'gift', 'icicle', 'ornament'], seed: 7,
-    inst: 'hat', logo: 'hat',
+    inst: 'off', logo: 'hat',
     snow: 'mid', lightset: 'color', lights: true, forest: true, chip: true, scene: true, accent: '',
   };
   const ALL_KINDS = DEF.kinds.slice();

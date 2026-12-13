@@ -39,13 +39,13 @@ public static class Instances
             App.WriteJson(App.InstancesFile, items); return inst;
         }
     }
-    // ---- Riven Tag modu
-    public static bool TagAvailable(JsonObject i) => File.Exists(Path.Combine(App.Base, "mods", $"riventag-{(string)i["mc_version"]}.jar"));
+    // ---- Corbel Tag modu
+    public static bool TagAvailable(JsonObject i) => File.Exists(Path.Combine(App.Base, "mods", $"corbeltag-{(string)i["mc_version"]}.jar"));
     public static void InstallTagJar(JsonObject inst)
     {
         var md = Path.Combine(App.InstanceDir(inst), "mods"); Directory.CreateDirectory(md);
-        var src = Path.Combine(App.Base, "mods", $"riventag-{(string)inst["mc_version"]}.jar"); var keep = File.Exists(src) ? Path.GetFileName(src) : null;
-        foreach (var old in Directory.GetFiles(md, App.RivenModPrefix + "*.jar")) if (Path.GetFileName(old) != keep) try { File.Delete(old); } catch { }
+        var src = Path.Combine(App.Base, "mods", $"corbeltag-{(string)inst["mc_version"]}.jar"); var keep = File.Exists(src) ? Path.GetFileName(src) : null;
+        foreach (var old in Directory.GetFiles(md, App.RivenModPrefix + "*.jar").Concat(Directory.GetFiles(md, "riventag-*.jar"))) if (Path.GetFileName(old) != keep) try { File.Delete(old); } catch { }
         if (keep != null) { var d = Path.Combine(md, keep); if (!File.Exists(d) || new FileInfo(d).Length != new FileInfo(src).Length) File.Copy(src, d, true); }
     }
     // ---- options.txt resourcePacks
@@ -58,33 +58,56 @@ public static class Instances
     }
     static void InstallSkinPack(JsonObject inst, string gameDir)
     {
-        var dest = Path.Combine(gameDir, "resourcepacks", "RivenSkin.zip"); var opt = Path.Combine(gameDir, "options.txt"); var skin = Auth.Data == null ? Skins.ActiveBytes() : null;
-        if (skin == null) { if (File.Exists(dest)) { File.Delete(dest); OptionsSetPacks(opt, null, "file/RivenSkin.zip"); } return; }
+        var dest = Path.Combine(gameDir, "resourcepacks", "CorbelSkin.zip"); var opt = Path.Combine(gameDir, "options.txt"); var skin = Auth.Data == null ? Skins.ActiveBytes() : null;
+        if (skin == null) { if (File.Exists(dest)) { File.Delete(dest); OptionsSetPacks(opt, null, "file/CorbelSkin.zip"); } return; }
         using (var ms = new MemoryStream())
         {
             using (var z = new ZipArchive(ms, ZipArchiveMode.Create, true))
             {
                 void Add(string n, byte[] d) { var e = z.CreateEntry(n); using var s = e.Open(); s.Write(d); }
-                Add("pack.mcmeta", Encoding.UTF8.GetBytes("{\"pack\":{\"pack_format\":34,\"supported_formats\":{\"min_inclusive\":1,\"max_inclusive\":999},\"description\":\"Riven skin\"}}"));
+                Add("pack.mcmeta", Encoding.UTF8.GetBytes("{\"pack\":{\"pack_format\":34,\"supported_formats\":{\"min_inclusive\":1,\"max_inclusive\":999},\"description\":\"Corbel skin\"}}"));
                 foreach (var n in new[] { "alex", "ari", "efe", "kai", "makena", "noor", "steve", "sunny", "zuri" }) { Add($"assets/minecraft/textures/entity/player/wide/{n}.png", skin); Add($"assets/minecraft/textures/entity/player/slim/{n}.png", skin); }
                 Add("assets/minecraft/textures/entity/steve.png", skin); Add("assets/minecraft/textures/entity/alex.png", skin);
             }
             Directory.CreateDirectory(Path.GetDirectoryName(dest)); File.WriteAllBytes(dest, ms.ToArray());
         }
-        OptionsSetPacks(opt, "file/RivenSkin.zip"); App.Log("Skin oyuna aktarıldı (çevrimdışı).");
+        OptionsSetPacks(opt, "file/CorbelSkin.zip"); App.Log("Skin oyuna aktarıldı (çevrimdışı).");
+    }
+    // riven_pack/<gun|gece> klasoru duz dosyalardan olusur; gercek resource pack yollarina (assets/minecraft/...) esler.
+    // (Eskiden duz dosyalar zip'in kokune konuyordu: Minecraft hicbirini tanimadigi icin pack "acik" gorunup hicbir sey degistirmiyordu.)
+    static IEnumerable<string> ThemeTargets(string rel, bool modernLogo, bool sprites)
+    {
+        const string A = "assets/minecraft/", G = A + "textures/gui/";
+        if (rel.StartsWith("assets/") || rel == "pack.mcmeta" || rel == "pack.png") { yield return rel; yield break; }
+        if (rel == "splashes.txt") { yield return A + "texts/splashes.txt"; yield break; }
+        if (Regex.IsMatch(rel, @"^panorama_[0-5]\.png$") || rel == "panorama_overlay.png") { yield return G + "title/background/" + rel; yield break; }
+        if (rel == "logo_modern.png") { if (modernLogo) yield return G + "title/minecraft.png"; yield break; }
+        if (rel == "logo_legacy.png") { if (!modernLogo) yield return G + "title/minecraft.png"; yield break; }
+        if (rel == "edition.png") { yield return G + "title/edition.png"; yield break; }
+        if (!sprites)
+        {
+            if (rel == "options_background_legacy.png") yield return G + "options_background.png";
+            yield break;
+        }
+        if (Regex.IsMatch(rel, @"^(button|button_disabled|button_highlighted|slider|slider_highlighted|slider_handle|slider_handle_highlighted|text_field|text_field_highlighted)\.png$")) { yield return G + "sprites/widget/" + rel; yield break; }
+        if (rel == "options_background.png") { yield return G + "menu_background.png"; yield return G + "menu_list_background.png"; yield break; }
+        if (rel == "inworld_background.png") { yield return G + "inworld_menu_background.png"; yield return G + "inworld_menu_list_background.png"; yield break; }
+        if (rel == "separator.png") { foreach (var n in new[] { "header_separator", "footer_separator", "inworld_header_separator", "inworld_footer_separator" }) yield return G + n + ".png"; yield break; }
     }
     static void InstallTheme(JsonObject inst, string gameDir)
     {
-        var mode = App.CfgStr("riven_theme", "auto"); var dest = Path.Combine(gameDir, "resourcepacks", "RivenUI.zip"); var opt = Path.Combine(gameDir, "options.txt");
-        if (mode == "off" || App.CmpVer((string)inst["mc_version"], "1.14") < 0) { if (File.Exists(dest)) { File.Delete(dest); OptionsSetPacks(opt, null, "file/RivenUI.zip"); } return; }
+        var mode = App.CfgStr("riven_theme", "auto"); try { var legacy = Path.Combine(gameDir, "resourcepacks", "RivenUI.zip"); if (File.Exists(legacy)) { File.Delete(legacy); OptionsSetPacks(Path.Combine(gameDir, "options.txt"), null, "file/RivenUI.zip"); } } catch { } var dest = Path.Combine(gameDir, "resourcepacks", "CorbelUI.zip"); var opt = Path.Combine(gameDir, "options.txt");
+        if (mode == "off" || App.CmpVer((string)inst["mc_version"], "1.14") < 0) { if (File.Exists(dest)) { File.Delete(dest); OptionsSetPacks(opt, null, "file/CorbelUI.zip"); } return; }
         var tone = mode == "auto" ? (DateTime.Now.Hour is >= 7 and < 19 ? "day" : "night") : mode; var src = Path.Combine(App.Base, "riven_pack", tone);
         if (!Directory.Exists(src)) return;
         using (var fs = File.Create(dest + ".part")) using (var z = new ZipArchive(fs, ZipArchiveMode.Create))
         {
-            var mcm = Path.Combine(src, "pack.mcmeta"); if (!File.Exists(mcm)) { var e = z.CreateEntry("pack.mcmeta"); using var w = new StreamWriter(e.Open()); w.Write("{\"pack\":{\"pack_format\":34,\"supported_formats\":{\"min_inclusive\":1,\"max_inclusive\":999},\"description\":\"Riven UI\"}}"); }
-            foreach (var f in Directory.GetFiles(src, "*", SearchOption.AllDirectories)) z.CreateEntryFromFile(f, Path.GetRelativePath(src, f).Replace('\\', '/'));
+            var mcm = Path.Combine(src, "pack.mcmeta"); if (!File.Exists(mcm)) { var e = z.CreateEntry("pack.mcmeta"); using var w = new StreamWriter(e.Open()); w.Write("{\"pack\":{\"pack_format\":34,\"supported_formats\":{\"min_inclusive\":1,\"max_inclusive\":999},\"description\":\"Corbel UI\"}}"); }
+            var mcv = (string)inst["mc_version"]; bool modernLogo = App.CmpVer(mcv, "1.19.3") >= 0, sprites = App.CmpVer(mcv, "1.20.2") >= 0; var used = new HashSet<string>();
+            foreach (var f in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
+                foreach (var target in ThemeTargets(Path.GetRelativePath(src, f).Replace('\\', '/'), modernLogo, sprites)) if (used.Add(target)) z.CreateEntryFromFile(f, target);
         }
-        File.Move(dest + ".part", dest, true); OptionsSetPacks(opt, "file/RivenUI.zip");
+        File.Move(dest + ".part", dest, true); OptionsSetPacks(opt, "file/CorbelUI.zip");
     }
 
     // ---- baslatma
@@ -126,11 +149,13 @@ public static class Instances
             }
             if (loader is "optifine" or "forge") try { Mc.EnsureNatives(version, mc); } catch (Exception e) { App.Log("UYARI: natives hazırlanamadı: " + e.Message); }
             var gd = App.InstanceDir(inst); foreach (var s in new[] { "mods", "resourcepacks", "shaderpacks", "saves" }) Directory.CreateDirectory(Path.Combine(gd, s));
-            if (useFabric) try { Directory.CreateDirectory(Path.Combine(gd, "config")); App.WriteJson(Path.Combine(gd, "config", "riven-tag.json"), new JsonObject { ["self"] = new JsonObject { ["uuid"] = auth.uuid, ["name"] = auth.user }, ["friends"] = Friends.Badges() }); InstallTagJar(inst); } catch (Exception e) { App.Log("Riven Tag eklenemedi (oyun yine de başlıyor): " + e.Message); }
-            try { InstallTheme(inst, gd); } catch (Exception e) { App.Log("Riven teması kurulamadı (oyun yine de başlıyor): " + e.Message); }
+            if (useFabric) try { Directory.CreateDirectory(Path.Combine(gd, "config")); App.WriteJson(Path.Combine(gd, "config", "riven-tag.json"), new JsonObject { ["self"] = new JsonObject { ["uuid"] = auth.uuid, ["name"] = auth.user }, ["friends"] = Friends.Badges() }); InstallTagJar(inst); } catch (Exception e) { App.Log("Corbel Tag eklenemedi (oyun yine de başlıyor): " + e.Message); }
+            try { InstallTheme(inst, gd); } catch (Exception e) { App.Log("Corbel teması kurulamadı (oyun yine de başlıyor): " + e.Message); }
             try { InstallSkinPack(inst, gd); } catch (Exception e) { App.Log("Skin oyuna aktarılamadı (oyun yine de başlıyor): " + e.Message); }
             try { Skins.SyncMojang(); } catch (Exception e) { App.Log("Skin Mojang hesabına yüklenemedi (oyun yine de başlıyor): " + e.Message); }
-            var ram = (int)inst["ram"]; var cmd = Mc.BuildCommand(version, new Mc.Opts(auth.user, auth.uuid, auth.token, gd, new[] { $"-Xmx{ram}M", $"-Xms{Math.Min(ram, 2048)}M" }.Concat(App.JvmFast).ToArray()));
+            try { Hardware.OnLaunch(inst, gd); } catch (Exception e) { App.Log("Donanım ayarı uygulanamadı (oyun yine de başlıyor): " + e.Message); }
+            var ram = (int)inst["ram"]; var jv = (inst["jvm_args"] as JsonArray)?.Select(x => (string)x).Where(x => !string.IsNullOrWhiteSpace(x)).ToArray(); int xms = (int?)inst["jvm_xms"] ?? 2048;
+            var cmd = Mc.BuildCommand(version, new Mc.Opts(auth.user, auth.uuid, auth.token, gd, new[] { $"-Xmx{ram}M", $"-Xms{Math.Min(ram, xms)}M" }.Concat(jv is { Length: > 0 } ? jv : App.JvmFast).ToArray()));
             if (!string.IsNullOrWhiteSpace(quickPlayServer)) { cmd.Add("--quickPlayMultiplayer"); cmd.Add(quickPlayServer); }
             if (cmd[0] == "java" && !File.Exists("/usr/bin/java") && !Environment.GetEnvironmentVariable("PATH").Split(Path.PathSeparator).Any(d => File.Exists(Path.Combine(d, "java")) || File.Exists(Path.Combine(d, "java.exe"))))
                 throw new Exception($"{mc} için Java bulunamadı. 'Onar' ile sürümü yeniden kur (Java otomatik indirilir) veya Java yükle.");
@@ -279,23 +304,73 @@ public static class Discord
 public static class Fps
 {
     public static readonly (string slug, string title, string desc)[] Mods = {
-        ("fabric-api", "Fabric API", "Modların çalışması için gereken temel kütüphane"), ("sodium", "Sodium", "Çizim motorunu baştan yazar, en büyük FPS artışı"),
-        ("lithium", "Lithium", "Oyun mantığını hızlandırır (mob yapay zekâsı, fizik)"), ("ferrite-core", "FerriteCore", "RAM kullanımını ciddi şekilde azaltır"),
-        ("modernfix", "ModernFix", "Açılışı hızlandırır, bellek sorunlarını giderir"), ("entityculling", "Entity Culling", "Görünmeyen yaratıkları hiç çizmez"),
-        ("immediatelyfast", "ImmediatelyFast", "Arayüz ve yazı çizimini hızlandırır"), ("moreculling", "More Culling", "Görünmeyen blok yüzeylerini çizmez"),
-        ("dynamic-fps", "Dynamic FPS", "Oyun arka plandayken kaynak kullanımını düşürür"), ("sodium-extra", "Sodium Extra", "Sodium için ek grafik ayarları"), ("krypton", "Krypton", "Çok oyunculu bağlantıyı hafifletir") };
-    static string status = "idle", instance, message = ""; static readonly List<JsonObject> steps = new(); static readonly object L = new();
-    public static JsonObject Snapshot() { lock (L) return new JsonObject { ["status"] = status, ["instance"] = instance, ["message"] = message, ["steps"] = new JsonArray(steps.Select(s => (JsonNode)s.DeepClone()).ToArray()) }; }
+        ("fabric-api", "Fabric API", "Modların çalışması için gereken temel kütüphane"),
+        ("sodium", "Sodium", "Çizim motorunu baştan yazar, en büyük FPS artışı"),
+        ("lithium", "Lithium", "Oyun mantığını hızlandırır (mob yapay zekâsı, fizik, chunk)"),
+        ("ferrite-core", "FerriteCore", "RAM kullanımını ciddi şekilde azaltır"),
+        ("modernfix", "ModernFix", "Açılışı hızlandırır, bellek ve takılma sorunlarını giderir"),
+        ("entityculling", "Entity Culling", "Görünmeyen yaratıkları ve blok varlıklarını hiç çizmez"),
+        ("immediatelyfast", "ImmediatelyFast", "Arayüz, yazı ve sahne çizimini hızlandırır"),
+        ("moreculling", "More Culling", "Görünmeyen blok yüzeylerini çizmez"),
+        ("c2me-fabric", "C2ME", "Chunk üretimini/yüklemesini çok çekirdeğe yayar"),
+        ("scalablelux", "ScalableLux", "Işık hesaplamasını kat kat hızlandırır"),
+        ("noisium", "Noisium", "Dünya üretimini hızlandırır"),
+        ("memoryleakfix", "Memory Leak Fix", "Bellek sızıntılarını kapatır"),
+        ("badoptimizations", "BadOptimizations", "Küçük ama etkili motor optimizasyonları"),
+        ("cull-less-leaves", "Cull Less Leaves", "Yaprakları daha az çizer, görüntü bozulmaz"),
+        ("enhanced-block-entities", "Enhanced Block Entities", "Sandık, tabela gibi blok varlıklarını hızlı çizer"),
+        ("ksyxis", "Ksyxis", "Dünya yükleme süresini kısaltır"),
+        ("dynamic-fps", "Dynamic FPS", "Oyun arka plandayken kaynak kullanımını düşürür"),
+        ("sodium-extra", "Sodium Extra", "Sodium için ek grafik ayarları"),
+        ("krypton", "Krypton", "Ağ yığınını hafifletir (çok oyunculu)"),
+        ("clumps", "Clumps", "XP kürelerini birleştirir, yaratık sayısını azaltır"),
+        ("language-reload", "Language Reload", "Dil / kaynak yenileme süresini kısaltır"),
+        ("saturn", "Saturn", "Bellek kullanımını azaltır"),
+        ("threadtweak", "ThreadTweak", "İş parçacığı önceliklerini düzenler"),
+        ("fastquit", "FastQuit", "Dünyadan çıkışı anında yapar") };
+    static string status = "idle", instance, message = "", hardware = ""; static readonly List<JsonObject> steps = new(); static readonly object L = new();
+    public static JsonObject Snapshot() { lock (L) return new JsonObject { ["status"] = status, ["instance"] = instance, ["message"] = message, ["hardware"] = hardware, ["steps"] = new JsonArray(steps.Select(s => (JsonNode)s.DeepClone()).ToArray()) }; }
+    static void Set(JsonObject st, string state, string detail = "") { lock (L) { st["state"] = state; st["detail"] = detail; } }
     public static JsonObject Start()
     {
-        lock (L) { if (status == "running") return Snapshot(); status = "running"; message = ""; steps.Clear(); foreach (var m in Mods) steps.Add(new JsonObject { ["slug"] = m.slug, ["title"] = m.title, ["desc"] = m.desc, ["state"] = "wait", ["detail"] = "" }); }
+        lock (L)
+        {
+            if (status == "running") return Snapshot(); status = "running"; message = ""; hardware = ""; steps.Clear();
+            foreach (var m in Mods) steps.Add(new JsonObject { ["slug"] = m.slug, ["title"] = m.title, ["desc"] = m.desc, ["state"] = "wait", ["detail"] = "" });
+            steps.Add(new JsonObject { ["slug"] = "__hw", ["title"] = "Donanıma göre ayar", ["desc"] = "Bilgisayarını okuyup RAM, Java bayrakları ve oyun içi grafik ayarlarını yapar", ["state"] = "wait", ["detail"] = "" });
+        }
         JsonObject inst;
         lock (App.DataLock) { var items = App.LoadInstances(); inst = items.OfType<JsonObject>().FirstOrDefault(i => (string)i["name"] == "FPS BOOST" && (string)i["mc_version"] == "1.21.11" && (string)i["loader"] == "fabric"); }
         inst ??= Instances.Create("FPS BOOST", "1.21.11", "fabric", 0, null); instance = (string)inst["id"];
         Task.Run(() =>
         {
-            try { foreach (var st in steps) { st["state"] = "installing"; try { var r = Content.Install(inst, "mod", (string)st["slug"]); st["state"] = "ok"; st["detail"] = (bool)r["skipped"] ? "zaten kurulu" : ""; } catch (Exception e) { st["state"] = "error"; st["detail"] = e.Message; } }
-                lock (L) { status = steps.Any(s => (string)s["state"] == "error") ? "partial" : "done"; } }
+            try
+            {
+                List<JsonObject> list; lock (L) list = steps.ToList();
+                foreach (var st in list)
+                {
+                    if ((string)st["slug"] == "__hw")
+                    {
+                        Set(st, "installing");
+                        try { var hw = Hardware.Detect(); lock (L) hardware = Hardware.Describe(hw); var detail = Hardware.Apply(inst); Set(st, "ok", detail); }
+                        catch (Exception e) { Set(st, "error", e.Message); App.Log("Donanım ayarı başarısız: " + e.Message); }
+                        continue;
+                    }
+                    Set(st, "installing");
+                    try { var r = Content.Install(inst, "mod", (string)st["slug"]); Set(st, "ok", (bool)r["skipped"] ? "zaten kurulu" : ""); }
+                    catch (Exception e)
+                    {
+                        // Bu sürüme henüz çıkmamış / bulunamayan mod: hata değil, atlanır
+                        if (e.Message.Contains("uyumlu") || e.Message.Contains("404")) Set(st, "skip", "1.21.11 için sürümü yok, atlandı");
+                        else { Set(st, "error", e.Message); App.Log($"FPS BOOST: {st["title"]} kurulamadı: {e.Message}"); }
+                    }
+                }
+                lock (L)
+                {
+                    int ok = steps.Count(s => (string)s["state"] == "ok"), err = steps.Count(s => (string)s["state"] == "error");
+                    status = err > 0 ? "partial" : "done"; message = $"{ok} adım tamamlandı" + (err > 0 ? $", {err} hata" : "") + ". FPS BOOST instance'ını aç ve oyna: RAM, Java ve grafik ayarları bilgisayarına göre hazır.";
+                }
+            }
             catch (Exception e) { lock (L) { status = "error"; message = e.Message; } }
         });
         return Snapshot();
@@ -346,7 +421,7 @@ public static class Updater
             State["state"] = "installing";
             if (OperatingSystem.IsWindows())
             {
-                // /VERYSILENT: hiçbir kurulum penceresi açılmaz, soru sormaz. Kurucu bitince RivenLauncher'ı kendisi açar (installer.iss).
+                // /VERYSILENT: hiçbir kurulum penceresi açılmaz, soru sormaz. Kurucu bitince Corbel'i kendisi açar (installer.iss).
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(readyFile, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true });
                 Task.Run(async () => { await Task.Delay(1200); Environment.Exit(0); });
             }
@@ -360,7 +435,7 @@ public static class Updater
                         using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("pkexec", $"dpkg -i \"{f}\"") { UseShellExecute = false });
                         p.WaitForExit();
                         if (p.ExitCode != 0) throw new Exception("dpkg çıkış kodu " + p.ExitCode);
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/usr/bin/riven-launcher") { UseShellExecute = false });
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/usr/bin/corbel") { UseShellExecute = false });
                         Environment.Exit(0);
                     }
                     catch (Exception e) { installing = false; State["state"] = "ready"; State["message"] = $"Otomatik kurulamadı ({e.Message}). Elle: sudo dpkg -i \"{f}\""; App.Log("Güncelleme kurulamadı: " + e.Message); }
@@ -383,4 +458,26 @@ public static class Worlds
     }
     public static string Dir(JsonObject inst, string folder)
     { var s = Path.GetFullPath(Path.Combine(App.InstanceDir(inst), "saves")); var p = Path.GetFullPath(Path.Combine(s, folder ?? "")); if (Path.GetDirectoryName(p) != s || !Directory.Exists(p)) throw new ApiError("Dünya bulunamadı.", 404); return p; }
+}
+
+public static class Screenshots
+{
+    static readonly string[] Ext = { ".png", ".jpg", ".jpeg", ".webp" };
+    public static string Dir(JsonObject inst) => Path.Combine(App.InstanceDir(inst), "screenshots");
+    public static int Count(JsonObject inst)
+    { try { return new DirectoryInfo(Dir(inst)).EnumerateFiles().Count(f => Ext.Contains(f.Extension.ToLower())); } catch { return 0; } }
+    public static JsonArray List(JsonObject inst)
+    {
+        var a = new JsonArray(); var d = new DirectoryInfo(Dir(inst)); if (!d.Exists) return a;
+        foreach (var f in d.EnumerateFiles().Where(x => Ext.Contains(x.Extension.ToLower())).OrderByDescending(x => x.LastWriteTimeUtc).Take(1000))
+            a.Add(new JsonObject { ["file"] = f.Name, ["size"] = f.Length, ["modified"] = new DateTimeOffset(f.LastWriteTimeUtc).ToUnixTimeSeconds() });
+        return a;
+    }
+    // Yalnızca screenshots klasörünün doğrudan altındaki resim dosyaları (yol gezintisi yok)
+    public static string FilePath(JsonObject inst, string name)
+    {
+        var s = Path.GetFullPath(Dir(inst)); var p = Path.GetFullPath(Path.Combine(s, name ?? ""));
+        if (Path.GetDirectoryName(p) != s || !Ext.Contains(Path.GetExtension(p).ToLower()) || !System.IO.File.Exists(p)) throw new ApiError("Ekran görüntüsü bulunamadı.", 404);
+        return p;
+    }
 }

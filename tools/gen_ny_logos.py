@@ -17,12 +17,15 @@ def spark(cx, cy, r, fill='#fff1c2', op=1):
 
 SPARKS = spark(930, 150, 46) + spark(990, 250, 24, '#ffd166') + spark(70, 900, 34) + spark(150, 960, 18, '#ffd166')
 
-HAT = """<g transform="translate(8 -108) rotate(-17 220 180) scale(6.9)">
-<path d='M7 41C9 19 25 5 45 9c9 2 14 10 13 20l-2 12z' fill='#e11d48'/>
-<path d='M7 41C9 19 25 5 45 9c-9 4-17 14-19 32z' fill='#fb4a68' opacity='.55'/>
-<path d='M45 9c9 2 14 10 13 20l-2 12-8 0c3-9 2-22-3-32z' fill='#a50e2c' opacity='.6'/>
-<rect x='3' y='37' width='58' height='13' rx='6.5' fill='#fff'/><rect x='3' y='44' width='58' height='6' rx='3' fill='#dfe8f5'/>
-<circle cx='52' cy='11' r='7' fill='#fff'/><circle cx='50' cy='9' r='2.4' fill='#f4f8ff'/></g>"""
+HAT = """<g transform="translate(150 108) rotate(-36) scale(5.8) translate(-32 -43.5)">
+<ellipse cx="32" cy="50.5" rx="31" ry="4.2" fill="#02040f" opacity=".32"/>
+<path d='M8 40C9 18 26 4 46 8c10 2 14 11 12 22l-2 10z' fill='#e11d48'/>
+<path d='M8 40C9 18 26 4 46 8c-10 4-18 14-20 32z' fill='#fb4a68' opacity='.55'/>
+<path d='M46 8c10 2 14 11 12 22l-2 10-9 0c3-9 2-23-1-32z' fill='#a50e2c' opacity='.6'/>
+<path d='M30 40c2-9 3-17 8-25' stroke='#a50e2c' stroke-width='1.2' fill='none' opacity='.35' stroke-linecap='round'/>
+<rect x='3' y='36' width='58' height='13' rx='6.5' fill='#fff'/><rect x='3' y='43' width='58' height='6' rx='3' fill='#dfe8f5'/>
+<path d='M9 40.2h12M27 40.2h9M43 40.2h10' stroke='#fff' stroke-width='1.6' stroke-linecap='round' opacity='.0'/>
+<circle cx='53' cy='11.5' r='7' fill='#fff'/><circle cx='50.6' cy='9.2' r='2.4' fill='#f4f8ff'/><circle cx='55.4' cy='14.4' r='3' fill='#dfe8f5' opacity='.7'/></g>"""
 
 DRIFT = ('<g clip-path="url(#sq)"><path d="M0 30H1024V92C985 122 945 88 905 112C852 144 800 96 742 120C690 138 650 98 600 122'
          'C540 146 500 102 440 126C390 144 340 102 290 126C230 152 180 106 120 122C80 132 40 104 0 92Z" fill="#fff"/>'
@@ -90,7 +93,11 @@ VARIANTS = {
     'tree': DRIFT + tree() + spark(90, 900, 32) + spark(990, 190, 34, '#ffd166'),
     'star': starlights(),
 }
+import sys
+ONLY = set(sys.argv[1:])
 for k, deco in VARIANTS.items():
+    if ONLY and k not in ONLY:
+        continue
     out = head.replace('</svg>', f'<g id="ny-deco">{deco}</g>\n</svg>')
     (WEB / f'ny-logo-{k}.svg').write_text(out, encoding='utf-8')
     print('yazıldı: ny-logo-%s.svg (%d KB)' % (k, len(out) // 1024))
