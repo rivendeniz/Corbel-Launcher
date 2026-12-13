@@ -1,62 +1,22 @@
-# Riven Launcher — Web Sitesi
+# Corbel v2.5.3 — Web Sitesi
 
-Riven Launcher v2.4.0 tanıtım sitesi. Derleme adımı olmayan, tamamen statik bir sitedir (HTML + CSS + JS); GitHub Pages, Cloudflare Pages veya herhangi bir statik sunucuda doğrudan çalışır.
+[Corbel](https://github.com/rivendeniz/Corbel-Launcher) v2.5.3 tanıtım ve indirme sitesi (`gh-pages`). Derleme adımı gerektirmeyen, tamamen statik HTML + CSS + JS projesidir.
 
 ## İçerik
 
 | Yol | Açıklama |
 |---|---|
-| `index.html` | Tek sayfa: hero, Yılbaşı Stüdyosu, özellikler, sürüm notları ve indirme bölümleri (TR/EN dil değiştirici) |
-| `assets/` | Logo, yılbaşı logoları (SVG) ve favicon'lar |
-| `scripts/bgfx.js` | WebGL sıvı ipek + aurora arka planı |
-| `scripts/newyear-fx.js` | Kar, piksel orman, ışık zinciri ve havai fişekler |
-| `scripts/app.js` | Yılbaşı Stüdyosu, 3B karakter, süsler, dil değiştirici, indirme bağlantıları |
-| `styles/main.css` | Tüm stiller (Liquid Glass, yılbaşı teması, duyarlı düzen) |
-| `server.mjs` | Yalnızca yerel önizleme için opsiyonel Node.js sunucusu (yayına gerek yok) |
+| `index.html` | Tek sayfa tanıtım: Hero, Etkileşimli Corbel 2.5.3 Arayüz Önizlemesi, Mimari & Özellikler, Sürüm Notları ve Doğrudan İndirme |
+| `assets/` | Corbel 2.5.3 logo (`logo.svg`), yılbaşı/kış varyantları ve favicon'lar |
+| `scripts/mcscene.js` | Corbel 2.5.3 piksel Minecraft arka plan sahnesi (120 FPS hedefli, fare paralakslı) |
+| `scripts/newyear-fx.js` | Kış modu kar yağışı ve havai fişek efektleri |
+| `scripts/app.js` | Etkileşimli instance yöneticisi, FPS Boost donanım simülatörü, çökme teşhis örneği, Sağ Shift HUD/tema önizleme, 3B skin görüntüleyici ve TR/EN çeviri |
+| `styles/main.css` | Liquid Glass 2 tasarım sistemi ve duyarlı düzen |
+| `server.mjs` | Opsiyonel yerel önizleme sunucusu (`node server.mjs`) |
 
-## Yerel önizleme
+## Yayın Adresi
 
-Node.js 18+ ile:
-
-```sh
-node server.mjs
-```
-
-Ardından `http://127.0.0.1:4173/` adresini aç.
-
-## GitHub Pages (gh-pages dalı)
-
-Site, launcher deposunun (`rivendeniz/Riven-Launcher-`) `gh-pages` dalından yayınlanır. Bu klasör kendi git geçmişine sahiptir; `gh-pages` ile ortak geçmişi olmadığı için gönderim `--force` ile yapılır.
-
-İlk yayın veya güncelleme:
-
-```sh
-git remote add origin https://github.com/rivendeniz/Riven-Launcher-.git   # ilk seferde
-git push --force origin main:gh-pages
-```
-
-Ardından depo ayarlarında **Settings > Pages > Build and deployment**:
-
-- **Source:** Deploy from a branch
-- **Branch:** `gh-pages` — **Folder:** `/ (root)`
-- **Save**
-
-Yayın adresi: `https://rivendeniz.github.io/Riven-Launcher-/`
-
-> `.nojekyll` dosyası Jekyll işlemesini kapatır; repoda kalmalı. Kurulum paketleri (`.exe`, `.deb`) bu repoya eklenmez; indirme kartları sürüm etiketli dosyaları **doğrudan indirir** (ör. `releases/download/v2.4.0/...`), Releases sayfasına yönlendirmez. `server.mjs` yayında gerekmez; yalnızca yerel önizleme sunucusudur.
-
-## Sürüm güncellerken
-
-Sürüm numarası `index.html` içinde birçok yerde (başlık, alt bilgi, sürüm notları, Linux kurulum komutu) `data-tr` / `data-en` çiftleriyle geçer. Yeni sürümde:
-
-- `index.html` içindeki `2.4.0` ve `v2.4.0` metinlerini güncelle,
-- sürüm notları bölümüne yeni kart ekle,
-- `README.md` ve gerekirse `server.mjs` içinde değişiklik gerekmez.
-
-## Linux kurulumu (site metniyle uyumlu)
-
-```sh
-sudo apt install ./RivenLauncher_2.4.0_amd64.deb
-```
-
-Gerekenler: WebKitGTK 4.1 veya 4.0, GTK 3, zlib1g, libc6 (APT otomatik kurar); `xdg-utils` önerilir.
+- GitHub Pages (`gh-pages` dalı): `https://rivendeniz.github.io/Corbel-Launcher/`
+- Doğrudan İndirme (`v2.5.3`):
+  - Windows x64: `Corbel-2.5.3-Setup.exe`
+  - Linux amd64: `Corbel_2.5.3_amd64.deb` (`sudo apt install ./Corbel_2.5.3_amd64.deb`)
