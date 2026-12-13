@@ -1,5 +1,12 @@
 # Corbel (eski adı Riven Launcher)
 
+## 2.5.3
+- FPS BOOST: hazır liste 24'ten 40'a çıkarıldı ve ayrıca Modrinth'te 1.21.11 + Fabric için "optimization" kategorisindeki en çok indirilen istemci modları (en fazla 60 tane) otomatik bulunup kuruluyor; çizim motorunu değiştiren/çakışan modlar (Iris, Canvas, VulkanMod vb.) hariç tutulur (Alternate Current, Very Many Players, Bobby, Ixeris, Indium, DashLoader, Exordium, Mod Menu, spark vb.). Seçilen sürüm için çıkmamış modlar hata vermeden "atlandı" olur; kurulabilen kadarı kurulur.
+
+## 2.5.2
+- Yeni logo: koyu zemin üzerinde açık altıgen "C" halkası ve ortada zümrüt küp (`web/logo.svg`, favicon'lar, `riven.ico`, tüm yılbaşı logo varyantları yeniden üretildi).
+- Yılbaşı sayacı havai fişeği: ses baştan yazıldı (ortak sıkıştırıcı + yankı, tıklamasız yumuşak atak, paylaşılan gürültü tamponu, aynı anda en fazla 6 patlama sesi, yükseklikle gecikmeli patlama sesi); animasyon: renk paletleri, yeni "çift renk" patlaması, yoğun anda parçacık azaltma, art arda tıklamada roket sınırı.
+
 ## 2.5.1
 - Yılbaşı logosu: şapka yeniden çizildi ve logonun sol üst köşesine oturacak şekilde konumlandırıldı (`tools/gen_ny_logos.py hat`).
 - Yılbaşı sayacı artık gerçekten geriye sayar (gün + saat:dakika:saniye, saniyede bir güncellenir); sayaca tıklayınca sesli, gerçekçi havai fişek gösterisi (iz bırakan roketler, parlayan kıvılcımlar, ışık patlaması, 5 farklı patlama türü).

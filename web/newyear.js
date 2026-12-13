@@ -106,32 +106,60 @@
   /* ------------------------------------------------ havai fişek (gerçekçi: iz bırakan roketler, parlayan kıvılcımlar, ışık patlaması, ses) */
   const FX = { rockets: [], sparks: [], flashes: [] };
   const fxBusy = () => FX.rockets.length || FX.sparks.length || FX.flashes.length;
-  let actx = null;
+  let actx = null, bus = null, noiseBuf = null, booms = 0;
   const audio = () => {
-    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; } catch (_) { return null; }
-  };
-  function noise(a, dur) { const n = Math.max(1, Math.floor(a.sampleRate * dur)), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; }
-  function sndLaunch(pan) {
-    const a = audio(); if (!a) return;
     try {
-      const t = a.currentTime, src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), p = a.createStereoPanner ? a.createStereoPanner() : null;
-      src.buffer = noise(a, .7); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(600, t); f.frequency.exponentialRampToValueAtTime(2400, t + .6);
-      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.09, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + .65);
-      src.connect(f); f.connect(g); if (p) { p.pan.value = pan; g.connect(p); p.connect(a.destination); } else g.connect(a.destination); src.start(t);
+      if (!actx) {
+        actx = new (window.AudioContext || window.webkitAudioContext)();
+        // ortak çıkış: sıkıştırıcı (üst üste patlamalarda bozulma/cızırtı olmasın) + hafif yankı
+        const comp = actx.createDynamicsCompressor();
+        comp.threshold.value = -18; comp.knee.value = 24; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .25;
+        const master = actx.createGain(); master.gain.value = .7;
+        const dry = actx.createGain(); dry.gain.value = 1;
+        bus = actx.createGain(); bus.connect(dry); dry.connect(comp);
+        if (actx.createConvolver) {                                                         // üretilmiş yankı (açık hava gürültüsü gibi sönen)
+          const len = Math.floor(actx.sampleRate * 1.8), ir = actx.createBuffer(2, len, actx.sampleRate);
+          for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+          const cv = actx.createConvolver(); cv.buffer = ir; const wet = actx.createGain(); wet.gain.value = .22;
+          bus.connect(cv); cv.connect(wet); wet.connect(comp);
+        }
+        comp.connect(master); master.connect(actx.destination);
+        const n = actx.sampleRate * 2; noiseBuf = actx.createBuffer(1, n, actx.sampleRate);   // tek paylaşılan gürültü (her seste yeniden üretilmez)
+        const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (actx.state === 'suspended') actx.resume();
+      return actx;
+    } catch (_) { return null; }
+  };
+  const route = (a, node, pan) => { if (a.createStereoPanner) { const p = a.createStereoPanner(); p.pan.value = pan; node.connect(p); p.connect(bus); } else node.connect(bus); };
+  const grain = (a, t, dur, off) => { const s = a.createBufferSource(); s.buffer = noiseBuf; s.start(t, off ?? Math.random() * 1.5, dur); return s; };
+  function sndLaunch(pan) {
+    const a = audio(); if (!a || !bus) return;
+    try {
+      const t = a.currentTime, src = grain(a, t, .75), f = a.createBiquadFilter(), g = a.createGain();
+      f.type = 'bandpass'; f.Q.value = 2.4; f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(2200, t + .7);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .12); g.gain.linearRampToValueAtTime(0, t + .72);
+      src.connect(f); f.connect(g); route(a, g, pan);
     } catch (_) { /* ses yok */ }
   }
-  function sndBoom(size, pan, crackle) {
-    const a = audio(); if (!a) return;
+  function sndBoom(size, pan, crackle, delay) {
+    const a = audio(); if (!a || !bus || booms >= 6) return;       // aynı anda en fazla 6 patlama sesi
+    booms++; setTimeout(() => { booms--; }, 1400);
     try {
-      const t = a.currentTime, p = a.createStereoPanner ? a.createStereoPanner() : null, out = a.createGain(); out.gain.value = .5;
-      if (p) { p.pan.value = pan; out.connect(p); p.connect(a.destination); } else out.connect(a.destination);
-      const o = a.createOscillator(), og = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(110 * (1.3 - size * .4), t); o.frequency.exponentialRampToValueAtTime(34, t + .45);
-      og.gain.setValueAtTime(.0001, t); og.gain.exponentialRampToValueAtTime(.7 * size, t + .01); og.gain.exponentialRampToValueAtTime(.0001, t + .6); o.connect(og); og.connect(out); o.start(t); o.stop(t + .65);
-      const n = a.createBufferSource(), nf = a.createBiquadFilter(), ng = a.createGain(); n.buffer = noise(a, .5); nf.type = 'lowpass'; nf.frequency.setValueAtTime(2600, t); nf.frequency.exponentialRampToValueAtTime(260, t + .4);
-      ng.gain.setValueAtTime(.0001, t); ng.gain.exponentialRampToValueAtTime(.55 * size, t + .005); ng.gain.exponentialRampToValueAtTime(.0001, t + .45); n.connect(nf); nf.connect(ng); ng.connect(out); n.start(t);
-      if (crackle) for (let i = 0; i < 14; i++) {                                           // çıtırtı
-        const c = a.createBufferSource(), cg = a.createGain(), ch = a.createBiquadFilter(), ct = t + .12 + Math.random() * .9; c.buffer = noise(a, .03); ch.type = 'highpass'; ch.frequency.value = 2500;
-        cg.gain.setValueAtTime(.18 * Math.random() + .04, ct); cg.gain.exponentialRampToValueAtTime(.0001, ct + .03); c.connect(ch); ch.connect(cg); cg.connect(out); c.start(ct);
+      const t = a.currentTime + (delay || 0), out = a.createGain(); out.gain.value = .55 * Math.min(1.2, .6 + size * .5); route(a, out, pan);
+      const o = a.createOscillator(), og = a.createGain();                                   // alçak gümbürtü (tıklamasız: yumuşak atak)
+      o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(38, t + .4);
+      og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(.55 * size, t + .012); og.gain.exponentialRampToValueAtTime(.0008, t + .55);
+      o.connect(og); og.connect(out); o.start(t); o.stop(t + .6);
+      const n = grain(a, t, .5), nf = a.createBiquadFilter(), ng = a.createGain();             // patlama gürültüsü
+      nf.type = 'lowpass'; nf.Q.value = .7; nf.frequency.setValueAtTime(1800, t); nf.frequency.exponentialRampToValueAtTime(180, t + .38);
+      ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(.34 * size, t + .006); ng.gain.exponentialRampToValueAtTime(.0008, t + .42);
+      n.connect(nf); nf.connect(ng); ng.connect(out);
+      if (crackle) for (let i = 0; i < 12; i++) {                                              // çıtırtı: kısa, bant geçiren taneler
+        const ct = t + .1 + Math.random() * .8, c = grain(a, ct, .025), ch = a.createBiquadFilter(), cg = a.createGain();
+        ch.type = 'bandpass'; ch.frequency.value = 2200 + Math.random() * 2600; ch.Q.value = .8;
+        cg.gain.setValueAtTime(0, ct); cg.gain.linearRampToValueAtTime(.05 + Math.random() * .08, ct + .002); cg.gain.linearRampToValueAtTime(0, ct + .025);
+        c.connect(ch); ch.connect(cg); cg.connect(out);
       }
     } catch (_) { /* ses yok */ }
   }
@@ -139,33 +167,41 @@
   function spark(x, y, vx, vy, o) {
     FX.sparks.push({ x, y, vx, vy, l: 1, d: o.d, g: o.g, k: o.k, h: o.h, s: o.s ?? 100, li: o.li ?? 60, sz: o.sz, tr: o.tr || 0, tw: !!o.tw, split: !!o.split, shift: o.shift || 0, pts: [] });
   }
+  const PALETTES = [[[45, 100, 62], [28, 100, 58]], [[350, 92, 60], [20, 100, 60]], [[200, 100, 62], [175, 90, 60]], [[130, 80, 58], [75, 90, 58]], [[280, 85, 66], [320, 90, 68]], [[48, 100, 70], [0, 0, 96]], [[212, 100, 66], [0, 0, 96]]];
   function burst(x, y, kind) {
-    const sc = Math.max(.75, Math.min(1.5, H / 800)), h = rnd(0, 360), h2 = (h + rnd(60, 180)) % 360;
-    kind = kind || ['peony', 'peony', 'ring', 'willow', 'crossette', 'chrys'][(Math.random() * 6) | 0];
-    FX.flashes.push({ x, y, l: 1, r: 300 * sc, h });
-    if (FX.sparks.length > 2600) FX.sparks.splice(0, FX.sparks.length - 2600);
+    const sc = Math.max(.75, Math.min(1.5, H / 800)), pal = PALETTES[(Math.random() * PALETTES.length) | 0], A = pal[0], B = pal[1];
+    kind = kind || ['peony', 'peony', 'ring', 'willow', 'crossette', 'chrys', 'double'][(Math.random() * 7) | 0];
+    const heavy = FX.sparks.length > 1500, q = heavy ? .65 : 1;                                 // yoğun anda parçacık azalt: takılma olmasın
+    FX.flashes.push({ x, y, l: 1, r: 260 * sc, h: A[0] });
+    if (FX.sparks.length > 2200) FX.sparks.splice(0, FX.sparks.length - 2200);
+    const S = (a, v, c, o) => spark(x, y, Math.cos(a) * v, Math.sin(a) * v, Object.assign({ h: c[0], s: c[1], li: c[2] }, o));
     if (kind === 'ring') {
-      const n = 72, tilt = rnd(.35, 1), rot = rnd(0, 6.28), sp = 4.6 * sc;
+      const n = Math.round(64 * q), tilt = rnd(.35, 1), rot = rnd(0, 6.28), sp = 4.4 * sc;
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * 6.283, vx = Math.cos(a) * sp, vy = Math.sin(a) * sp * tilt, r = Math.cos(rot) * vx - Math.sin(rot) * vy, q = Math.sin(rot) * vx + Math.cos(rot) * vy;
-        spark(x, y, r, q, { d: .011, g: .03, k: .978, h, li: 62, sz: 2.2 * sc, tr: 7 });
+        const a = (i / n) * 6.283, vx = Math.cos(a) * sp, vy = Math.sin(a) * sp * tilt, r = Math.cos(rot) * vx - Math.sin(rot) * vy, w = Math.sin(rot) * vx + Math.cos(rot) * vy;
+        spark(x, y, r, w, { d: .011, g: .028, k: .978, h: A[0], s: A[1], li: A[2], sz: 2.3 * sc, tr: 7 });
       }
-      for (let i = 0; i < 26; i++) { const a = Math.random() * 6.283, v = rnd(.3, 1.8) * sc; spark(x, y, Math.cos(a) * v, Math.sin(a) * v, { d: .02, g: .02, k: .96, h: h2, li: 75, sz: 1.6 * sc, tw: true }); }
+      for (let i = 0; i < 24 * q; i++) S(Math.random() * 6.283, rnd(.3, 1.8) * sc, B, { d: .02, g: .02, k: .96, sz: 1.6 * sc, tw: true });
     } else if (kind === 'willow') {
-      for (let i = 0; i < 95; i++) { const a = Math.random() * 6.283, v = rnd(1.2, 4.4) * sc; spark(x, y, Math.cos(a) * v, Math.sin(a) * v, { d: rnd(.005, .0075), g: .038, k: .982, h: 42, s: 95, li: 66, sz: 2 * sc, tr: 16, tw: true }); }
+      for (let i = 0; i < 90 * q; i++) S(Math.random() * 6.283, rnd(1.2, 4.2) * sc, [42, 100, 70], { d: rnd(.0045, .0068), g: .036, k: .982, sz: 2 * sc, tr: 15, tw: true });
     } else if (kind === 'crossette') {
-      for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283 + rnd(-.1, .1), v = rnd(3, 4.4) * sc; spark(x, y, Math.cos(a) * v, Math.sin(a) * v, { d: .017, g: .045, k: .975, h: (h + i * 8) % 360, li: 64, sz: 2.4 * sc, tr: 6, split: true }); }
+      for (let i = 0; i < 16; i++) S((i / 16) * 6.283 + rnd(-.1, .1), rnd(3, 4.2) * sc, i & 1 ? A : B, { d: .017, g: .045, k: .975, sz: 2.5 * sc, tr: 6, split: true });
     } else if (kind === 'chrys') {
-      for (let i = 0; i < 130; i++) { const a = Math.random() * 6.283, v = rnd(1.4, 5.4) * sc; spark(x, y, Math.cos(a) * v, Math.sin(a) * v, { d: rnd(.008, .012), g: .04, k: .983, h, li: 58, sz: 2 * sc, tr: 11, shift: (h2 - h) * .004, tw: Math.random() < .4 }); }
+      for (let i = 0; i < 120 * q; i++) S(Math.random() * 6.283, rnd(1.4, 5.2) * sc, A, { d: rnd(.008, .012), g: .04, k: .983, sz: 2 * sc, tr: 11, shift: (B[0] - A[0]) * .003, tw: Math.random() < .4 });
+    } else if (kind === 'double') {
+      for (let i = 0; i < 70 * q; i++) S(Math.random() * 6.283, 2.4 * sc + Math.random() * .4, A, { d: .013, g: .042, k: .98, sz: 2.2 * sc, tr: 6 });
+      for (let i = 0; i < 70 * q; i++) S(Math.random() * 6.283, 4.8 * sc + Math.random() * .6, B, { d: .015, g: .045, k: .981, sz: 2 * sc, tr: 6, tw: Math.random() < .3 });
     } else {
-      for (let i = 0; i < 125; i++) { const a = Math.random() * 6.283, v = Math.sqrt(Math.random()) * 5.2 * sc + .5; spark(x, y, Math.cos(a) * v, Math.sin(a) * v, { d: rnd(.012, .019), g: .045, k: .981, h: i & 1 ? h : h2, li: 62, sz: rnd(1.8, 2.8) * sc, tr: 5, tw: Math.random() < .25 }); }
+      for (let i = 0; i < 115 * q; i++) S(Math.random() * 6.283, Math.sqrt(Math.random()) * 5 * sc + .5, i & 1 ? A : B, { d: rnd(.012, .018), g: .043, k: .981, sz: rnd(1.8, 2.7) * sc, tr: 5, tw: Math.random() < .25 });
     }
-    sndBoom(kind === 'willow' ? .8 : 1, Math.max(-1, Math.min(1, (x / W - .5) * 1.6)), kind !== 'ring');
+    const dist = 1 - Math.min(1, y / H), delay = .04 + dist * .22;                              // yükseklik arttıkça ses biraz gecikir (gerçekçi)
+    sndBoom((kind === 'willow' ? .75 : 1) * (.75 + dist * .35), Math.max(-1, Math.min(1, (x / W - .5) * 1.6)), kind !== 'ring', delay);
   }
   window.nyFireworks = (n = 5) => {
     if (reduce) return;
+    n = Math.max(0, Math.min(n, 16 - FX.rockets.length));
     for (let i = 0; i < n; i++) setTimeout(() => {
-      if (!on()) return;
+      if (!on() || FX.rockets.length > 18) return;
       const x = rnd(W * .14, W * .86);
       FX.rockets.push({ x, y: H + 6, x0: x, ty: rnd(H * .13, H * .46), ph: rnd(0, 6.28) });
       sndLaunch(Math.max(-1, Math.min(1, (x / W - .5) * 1.6)));

@@ -1,100 +1,51 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -210 1244 1244" width="1024" height="1024">
 <defs>
   <linearGradient id="tile" x1="0.1" y1="0" x2="0.9" y2="1">
-    <stop offset="0" stop-color="#46f0d0"/>
-    <stop offset="0.45" stop-color="#2b9cf2"/>
-    <stop offset="1" stop-color="#6b4fe8"/>
+    <stop offset="0" stop-color="#14233f"/>
+    <stop offset="1" stop-color="#070d1c"/>
   </linearGradient>
-  <radialGradient id="glowTL" cx="0.2" cy="0.12" r="0.75">
-    <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/>
-    <stop offset="0.5" stop-color="#ffffff" stop-opacity=".08"/>
-    <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  <radialGradient id="aura" cx="0.5" cy="0.5" r="0.55">
+    <stop offset="0" stop-color="#22d3ee" stop-opacity=".28"/>
+    <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
   </radialGradient>
-  <radialGradient id="glowBR" cx="0.85" cy="0.95" r="0.6">
-    <stop offset="0" stop-color="#ff7ad9" stop-opacity=".55"/>
-    <stop offset="1" stop-color="#ff7ad9" stop-opacity="0"/>
-  </radialGradient>
-  <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#fff" stop-opacity=".62"/>
-    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  <linearGradient id="ring" x1="0.1" y1="0.05" x2="0.9" y2="0.95">
+    <stop offset="0" stop-color="#6bffdc"/>
+    <stop offset="0.5" stop-color="#27d6f2"/>
+    <stop offset="1" stop-color="#2a8cff"/>
   </linearGradient>
   <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#fff" stop-opacity=".95"/>
-    <stop offset="0.5" stop-color="#fff" stop-opacity=".12"/>
-    <stop offset="1" stop-color="#fff" stop-opacity=".6"/>
+    <stop offset="0" stop-color="#fff" stop-opacity=".55"/>
+    <stop offset="0.5" stop-color="#fff" stop-opacity=".06"/>
+    <stop offset="1" stop-color="#fff" stop-opacity=".3"/>
   </linearGradient>
-  <linearGradient id="cBody" x1="0.1" y1="0" x2="0.7" y2="1">
-    <stop offset="0" stop-color="#ffffff" stop-opacity=".97"/>
-    <stop offset="0.55" stop-color="#e6fbff" stop-opacity=".78"/>
-    <stop offset="1" stop-color="#bff0ff" stop-opacity=".55"/>
-  </linearGradient>
-  <linearGradient id="cRim" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#fff" stop-opacity="1"/>
-    <stop offset="0.6" stop-color="#fff" stop-opacity=".25"/>
-    <stop offset="1" stop-color="#fff" stop-opacity=".7"/>
-  </linearGradient>
-  <linearGradient id="cubeTop" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#d9ffe9"/><stop offset="1" stop-color="#5fe8a6"/>
-  </linearGradient>
-  <linearGradient id="cubeL" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#3fd68f"/><stop offset="1" stop-color="#14946a"/>
-  </linearGradient>
-  <linearGradient id="cubeR" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#1fae7a"/><stop offset="1" stop-color="#0b6d57"/>
-  </linearGradient>
-  <filter id="soft" filterUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><feGaussianBlur stdDeviation="14"/></filter>
-  <filter id="soft2" filterUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><feGaussianBlur stdDeviation="3"/></filter>
-  <filter id="drop" filterUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><feGaussianBlur stdDeviation="22"/></filter>
+  <linearGradient id="cTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eafff5"/><stop offset="1" stop-color="#8bf5c8"/></linearGradient>
+  <linearGradient id="cL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34e3a4"/><stop offset="1" stop-color="#14a37a"/></linearGradient>
+  <linearGradient id="cR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16b886"/><stop offset="1" stop-color="#0a6b57"/></linearGradient>
+  <filter id="blur" filterUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><feGaussianBlur stdDeviation="26"/></filter>
   <clipPath id="sq"><rect x="52" y="52" width="920" height="920" rx="232"/></clipPath>
 </defs>
 
-<!-- tile shadow -->
-<rect x="70" y="96" width="884" height="884" rx="232" fill="#0a1a46" opacity=".45" filter="url(#drop)"/>
-<!-- tile body -->
+<!-- tile -->
 <rect x="52" y="52" width="920" height="920" rx="232" fill="url(#tile)"/>
 <g clip-path="url(#sq)">
-  <rect x="52" y="52" width="920" height="920" fill="url(#glowBR)"/>
-  <rect x="52" y="52" width="920" height="920" fill="url(#glowTL)"/>
-  <!-- liquid blobs inside the glass -->
-  <ellipse cx="250" cy="820" rx="260" ry="150" fill="#00ffd0" opacity=".28" filter="url(#soft)"/>
-  <ellipse cx="800" cy="230" rx="200" ry="120" fill="#8a7cff" opacity=".35" filter="url(#soft)"/>
-  <!-- top gloss -->
-  <path d="M52 52 H972 V420 C780 330 600 470 430 400 C280 340 150 400 52 450 Z" fill="url(#gloss)" opacity=".55"/>
+  <rect x="52" y="52" width="920" height="920" fill="url(#aura)"/>
+  <path d="M52 52 H972 V330 C760 250 520 330 52 300 Z" fill="#fff" opacity=".05"/>
 </g>
-<!-- glass rim -->
-<rect x="58" y="58" width="908" height="908" rx="226" fill="none" stroke="url(#rim)" stroke-width="9"/>
-<rect x="76" y="76" width="872" height="872" rx="210" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="3"/>
+<rect x="58" y="58" width="908" height="908" rx="226" fill="none" stroke="url(#rim)" stroke-width="6"/>
 
-<!-- C : shadow -->
-<path d="M643.8 355 A205 205 0 1 0 643.8 669" fill="none" stroke="#052c5e" stroke-opacity=".5" stroke-width="132" stroke-linecap="round" transform="translate(0 22)" filter="url(#drop)"/>
-<!-- C : rim -->
-<path d="M643.8 355 A205 205 0 1 0 643.8 669" fill="none" stroke="url(#cRim)" stroke-width="142" stroke-linecap="round"/>
-<!-- C : glass body -->
-<path d="M643.8 355 A205 205 0 1 0 643.8 669" fill="none" stroke="url(#cBody)" stroke-width="124" stroke-linecap="round"/>
-<!-- C : inner refraction -->
-<path d="M643.8 355 A205 205 0 1 0 643.8 669" fill="none" stroke="#7fe9ff" stroke-opacity=".35" stroke-width="40" stroke-linecap="round" transform="translate(6 10)" filter="url(#soft2)"/>
-<!-- C : specular -->
-<path d="M357.9 440.2 A170 170 0 0 1 482.5 344.6" fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="15" stroke-linecap="round" filter="url(#soft2)"/>
-<path d="M392 640 A170 170 0 0 0 470 700" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="9" stroke-linecap="round"/>
+<!-- C: açık altıgen halka (blok silueti) -->
+<path d="M763 367 L512 222 L261 367 L261 657 L512 802 L763 657" fill="none" stroke="#22d3ee" stroke-opacity=".55" stroke-width="104" stroke-linejoin="round" stroke-linecap="round" filter="url(#blur)"/>
+<path d="M763 367 L512 222 L261 367 L261 657 L512 802 L763 657" fill="none" stroke="url(#ring)" stroke-width="100" stroke-linejoin="round" stroke-linecap="round"/>
 
-<!-- Minecraft-style glass cube -->
-<g transform="translate(700 512)">
-  <ellipse cx="0" cy="92" rx="70" ry="16" fill="#052c5e" opacity=".4" filter="url(#soft2)"/>
-  <polygon points="0,-76 66,-38 0,0 -66,-38" fill="url(#cubeTop)"/>
-  <polygon points="-66,-38 0,0 0,76 -66,38" fill="url(#cubeL)"/>
-  <polygon points="66,-38 0,0 0,76 66,38" fill="url(#cubeR)"/>
-  <polygon points="0,-76 66,-38 66,38 0,76 -66,38 -66,-38" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="5" stroke-linejoin="round"/>
-  <polyline points="-66,-38 0,0 66,-38" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
-  <line x1="0" y1="0" x2="0" y2="76" stroke="#fff" stroke-opacity=".35" stroke-width="3"/>
-  <polygon points="-40,-50 -4,-68 12,-58 -26,-38" fill="#fff" opacity=".6"/>
-  <rect x="-48" y="-14" width="14" height="14" fill="#fff" opacity=".35" transform="skewY(26)"/>
+<!-- merkezde zümrüt küp -->
+<g transform="translate(572 512)">
+  <polygon points="0,-88 76,-44 0,0 -76,-44" fill="url(#cTop)"/>
+  <polygon points="-76,-44 0,0 0,88 -76,44" fill="url(#cL)"/>
+  <polygon points="76,-44 0,0 0,88 76,44" fill="url(#cR)"/>
+  <polygon points="0,-88 76,-44 76,44 0,88 -76,44 -76,-44" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linejoin="round"/>
 </g>
 
-<!-- sparkles -->
-<g fill="#fff">
-  <path d="M790 230 l10 34 34 10 -34 10 -10 34 -10 -34 -34 -10 34 -10z" opacity=".95"/>
-  <path d="M880 330 l5 16 16 5 -16 5 -5 16 -5 -16 -16 -5 16 -5z" opacity=".75"/>
-  <path d="M250 800 l6 20 20 6 -20 6 -6 20 -6 -20 -20 -6 20 -6z" opacity=".6"/>
-</g>
+<!-- ışıltı -->
+<path d="M818 208 l9 30 30 9 -30 9 -9 30 -9 -30 -30 -9 30 -9z" fill="#fff" opacity=".9"/>
 <g id="ny-deco"><defs><radialGradient id="stG"><stop offset="0" stop-color="#ffd166" stop-opacity=".75"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient></defs><circle cx="884" cy="120" r="150" fill="url(#stG)"/><path d="M884.0 38.0L904.0 92.5L962.0 94.7L916.3 130.5L932.2 186.3L884.0 154.0L835.8 186.3L851.7 130.5L806.0 94.7L864.0 92.5Z" fill="#ffd166" stroke="#fff1c2" stroke-width="8" stroke-linejoin="round" transform="rotate(14 884 120)"/><path d="M884 62l16 40" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".6"/><path d="M70 880Q300 1030 512 950T954 880" fill="none" stroke="#0a1224" stroke-width="7" stroke-linecap="round"/><rect x="111" y="919" width="18" height="14" rx="4" fill="#1a2336"/><ellipse cx="120" cy="947" rx="15" ry="22" fill="#ff4d6a"/><ellipse cx="115" cy="939" rx="4" ry="8" fill="#fff" opacity=".6"/><rect x="201" y="962" width="18" height="14" rx="4" fill="#1a2336"/><ellipse cx="210" cy="990" rx="15" ry="22" fill="#ffd166"/><ellipse cx="205" cy="982" rx="4" ry="8" fill="#fff" opacity=".6"/><rect x="301" y="979" width="18" height="14" rx="4" fill="#1a2336"/><ellipse cx="310" cy="1007" rx="15" ry="22" fill="#5eead4"/><ellipse cx="305" cy="999" rx="4" ry="8" fill="#fff" opacity=".6"/><rect x="401" y="966" width="18" height="14" rx="4" fill="#1a2336"/><ellipse cx="410" cy="994" rx="15" ry="22" fill="#7dd3fc"/><ellipse cx="405" cy="986" rx="4" ry="8" fill="#fff" opacity=".6"/><rect x="503" y="944" width="18" height="14" rx="4" fill="#1a2336"/><ellipse cx="512" cy="972" rx="15" ry="22" fill="#fda4af"/><ellipse cx="507" cy="964" rx="4" ry="8" fill="#fff" opacity=".6"/><rect x="605" y="939" width="18" height="14" rx="4" fill="#1a2336"/><ellipse cx="614" cy="967" rx="15" ry="22" fill="#a7f3d0"/><ellipse cx="609" cy="959" rx="4" ry="8" fill="#fff" opacity=".6"/><rect x="705" y="948" width="18" height="14" rx="4" fill="#1a2336"/><ellipse cx="714" cy="976" rx="15" ry="22" fill="#ff4d6a"/><ellipse cx="709" cy="968" rx="4" ry="8" fill="#fff" opacity=".6"/><rect x="805" y="930" width="18" height="14" rx="4" fill="#1a2336"/><ellipse cx="814" cy="958" rx="15" ry="22" fill="#ffd166"/><ellipse cx="809" cy="950" rx="4" ry="8" fill="#fff" opacity=".6"/><rect x="891" y="902" width="18" height="14" rx="4" fill="#1a2336"/><ellipse cx="900" cy="930" rx="15" ry="22" fill="#5eead4"/><ellipse cx="895" cy="922" rx="4" ry="8" fill="#fff" opacity=".6"/><path d="M80 160 Q80 200 120 200 Q80 200 80 240 Q80 200 40 200 Q80 200 80 160Z" fill="#fff1c2" opacity="1"/><path d="M1000 494 Q1000 520 1026 520 Q1000 520 1000 546 Q1000 520 974 520 Q1000 520 1000 494Z" fill="#ffd166" opacity="1"/></g>
 </svg>

@@ -327,7 +327,26 @@ public static class Fps
         ("language-reload", "Language Reload", "Dil / kaynak yenileme süresini kısaltır"),
         ("saturn", "Saturn", "Bellek kullanımını azaltır"),
         ("threadtweak", "ThreadTweak", "İş parçacığı önceliklerini düzenler"),
-        ("fastquit", "FastQuit", "Dünyadan çıkışı anında yapar") };
+        ("fastquit", "FastQuit", "Dünyadan çıkışı anında yapar"),
+        ("alternate-current", "Alternate Current", "Kızıltaş devrelerini çok daha hızlı hesaplar"),
+        ("indium", "Indium", "Sodium ile uyumlu mod çizimlerini sağlar"),
+        ("reeses-sodium-options", "Reese's Sodium Options", "Sodium ayarlarını düzenli bir menüde toplar"),
+        ("vmp-fabric", "Very Many Players", "Çok oyunculu sunucularda oyuncu işlemeyi hızlandırır"),
+        ("fast-ip-ping", "Fast IP Ping", "Sunucu listesi ping'ini hızlandırır"),
+        ("modmenu", "Mod Menu", "Kurulu modları listeler ve ayarlarını açar"),
+        ("bobby", "Bobby", "Uzak chunk'ları saklayıp render mesafesini ucuza artırır"),
+        ("fps-reducer", "FPS Reducer", "Pencere odakta değilken FPS'i düşürür"),
+        ("spark", "spark", "FPS/TPS sorunlarını bulan profil aracı"),
+        ("ixeris", "Ixeris", "OpenGL çağrılarını ayrı iş parçacığına alır"),
+        ("c2me-opts-natives-math", "C2ME Natives", "C2ME için yerel matematik hızlandırması"),
+        ("smoothboot-reloaded", "Smooth Boot", "Açılış ve yükleme iş parçacıklarını düzenler"),
+        ("biomeblend", "BiomeBlend", "Biyom renk geçişlerini hızlı hesaplar"),
+        ("async-locator", "Async Locator", "Harita/yapı arama takılmasını önler"),
+        ("exordium", "Exordium", "Arayüz çizimini önbelleğe alıp FPS kazandırır"),
+        ("dashloader", "DashLoader", "Kaynak yüklemeyi önbellekle hızlandırır") };
+    const int ExtraMax = 60;   // hazır listeye ek olarak en fazla bu kadar mod daha aranıp kurulur
+    // Sodium/ScalableLux ile çakışan veya çizim motorunu değiştiren / FPS modu olmayan projeler kurulmaz
+    static readonly HashSet<string> Block = new() { "optifine", "optifabric", "canvas", "canvas-renderer", "nvidium", "vulkanmod", "embeddium", "rubidium", "oculus", "iris", "starlight", "phosphor", "distanthorizons", "voxy", "sodium-fabric", "lithium-fabric", "fabric-api-fork", "optiforge", "vanillafix", "nvidium-compat" };
     static string status = "idle", instance, message = "", hardware = ""; static readonly List<JsonObject> steps = new(); static readonly object L = new();
     public static JsonObject Snapshot() { lock (L) return new JsonObject { ["status"] = status, ["instance"] = instance, ["message"] = message, ["hardware"] = hardware, ["steps"] = new JsonArray(steps.Select(s => (JsonNode)s.DeepClone()).ToArray()) }; }
     static void Set(JsonObject st, string state, string detail = "") { lock (L) { st["state"] = state; st["detail"] = detail; } }
@@ -346,6 +365,24 @@ public static class Fps
         {
             try
             {
+                // Hazır listeye ek olarak: Modrinth'te bu sürüm + Fabric için "optimization" kategorisindeki en çok indirilen istemci modlarını da bulup kur
+                try
+                {
+                    var have = Mods.Select(m => m.slug).ToHashSet(); var found = new List<JsonObject>();
+                    var facets = new JsonArray { new JsonArray { "project_type:mod" }, new JsonArray { "categories:optimization" }, new JsonArray { "categories:fabric" }, new JsonArray { "versions:1.21.11" }, new JsonArray { "client_side:required", "client_side:optional" } };
+                    for (int off = 0; off < 300 && found.Count < ExtraMax; off += 100)
+                    {
+                        var d = Net.Json($"https://api.modrinth.com/v2/search?query=&facets={Uri.EscapeDataString(facets.ToJsonString())}&limit=100&offset={off}&index=downloads");
+                        var hits = d["hits"]?.AsArray(); if (hits == null || hits.Count == 0) break;
+                        foreach (var h in hits)
+                        {
+                            var slug = (string)h["slug"]; if (string.IsNullOrEmpty(slug) || have.Contains(slug) || Block.Contains(slug) || found.Count >= ExtraMax) continue; have.Add(slug);
+                            found.Add(new JsonObject { ["slug"] = slug, ["title"] = (string)h["title"] ?? slug, ["desc"] = (string)h["description"] ?? "", ["state"] = "wait", ["detail"] = "" });
+                        }
+                    }
+                    lock (L) { int at = steps.FindIndex(x => (string)x["slug"] == "__hw"); if (at < 0) at = steps.Count; steps.InsertRange(at, found); }
+                }
+                catch (Exception e) { App.Log("FPS BOOST: ek mod araması başarısız (hazır liste kurulacak): " + e.Message); }
                 List<JsonObject> list; lock (L) list = steps.ToList();
                 foreach (var st in list)
                 {

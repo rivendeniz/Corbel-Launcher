@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 
-set "REPO=https://github.com/rivendeniz/Riven-Launcher-.git"
+set "REPO=https://github.com/rivendeniz/Corbel-Launcher.git"
 set "BRANCH=main"
 
 where git >nul 2>nul
