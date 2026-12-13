@@ -274,7 +274,7 @@ function renderTopbar() {
       h('span', { class: 'mini' }, skinHead(skinFor(a.name || ''), 26)), h('span', {}, a.name || 'Oyuncu')),
     h('button', { class: 'fps-btn', title: '1.21.11 için en iyi FPS modlarını otomatik kur', onclick: fpsBoost },
       icon('bolt', 15, true), 'FPS'),
-    h('span', { class: 'ver-tag', id: 'ver-tag', title: 'Corbel sürümü' }, icon('tag', 13), h('span', {}, S.app_version ? 'v' + S.app_version : 'v…')));
+    h('span', { class: 'ver-tag', id: 'ver-tag', title: 'Corbel Launcher sürümü' }, icon('tag', 13), h('span', {}, S.app_version ? 'v' + S.app_version : 'v…')));
 }
 
 function buildStatusbar() {
@@ -342,7 +342,7 @@ function renderRail() {
   $('#rail').classList.toggle('expanded', RAIL_OPEN);
   $('#rail').replaceChildren(...[
     h('button', { class: 'logo', title: 'Ana sayfa', onclick: () => { location.hash = '#/home'; } },
-      h('img', { src: '/favicon-512.png', alt: 'Corbel', class: 'logo-img', draggable: 'false' })),
+      h('img', { src: '/favicon-512.png', alt: 'Corbel Launcher', class: 'logo-img', draggable: 'false' })),
     h('div', { class: 'rail-sep' }),
     h('div', { class: 'rail-instances' }, railInstButtons()),
     h('button', { class: 'rail-add', title: 'Yeni instance oluştur', onclick: newInstanceModal }, icon('plus', 20)),
@@ -1743,7 +1743,7 @@ async function pageAccount() {
   const themes = themePanel();
   const gameUi = gameUiPanel();
   const [skins, connections, hud, discord, friends] = await Promise.all([skinSection(a), connectionsCard(), hudCard(), discordCard(), friendsCard()]);
-  return [h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Corbel'),
+  return [h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Corbel Launcher'),
     h('p', { class: 'sub' }, 'Hesap ve Discord • Token\'lar ve API anahtarları düz dosyaya yazılmaz, sistem kimlik deposunda tutulur.'))),
   h('div', { style: 'display:flex;flex-direction:column;gap:18px' }, skins, themes, gameUi,
     h('div', { class: 'acc-cols' }, offline, ms), official, hud, connections, friends, discord)];

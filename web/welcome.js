@@ -15,8 +15,8 @@ showLogin = function () {
 
   const word = [...'CORBEL'].map((c, i) => h('span', { style: `--i:${i}` }, c));
   const logo = h('div', { class: 'wl-logo' }, h('i', { class: 'wl-halo' }), h('i', { class: 'wl-ring' }), h('i', { class: 'wl-ring r2' }),
-    h('img', { src: '/favicon-512.png', alt: 'Corbel', decoding: 'async' }));
-  const title = h('div', { class: 'wl-word' }, h('b', {}, word), h('small', {}, ''));
+    h('img', { src: '/favicon-512.png', alt: 'Corbel Launcher', decoding: 'async' }));
+  const title = h('div', { class: 'wl-word' }, h('b', {}, word), h('small', {}, 'LAUNCHER'));
   const bg = h('div', { class: 'wl-bg' }, h('i', { class: 'a1' }), h('i', { class: 'a2' }), h('i', { class: 'a3' }));
   const center = h('div', { class: 'wl-center' }, logo, title);
   const root = h('div', { id: 'welcome', class: 'wl' + (needName ? ' need' : '') }, bg, center);

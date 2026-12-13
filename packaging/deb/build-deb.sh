@@ -9,12 +9,12 @@ cp build/core/libriven_core.so "$PKG/opt/corbel/"
 cp riven.ico "$PKG/opt/corbel/riven.ico"
 cat > "$PKG/usr/bin/corbel" <<'X'
 #!/bin/sh
-exec /opt/corbel/Corbel "$@"
+exec "/opt/corbel/Corbel Launcher" "$@"
 X
-chmod 755 "$PKG/usr/bin/corbel" "$PKG/opt/corbel/Corbel"
+chmod 755 "$PKG/usr/bin/corbel" "$PKG/opt/corbel/Corbel Launcher"
 cat > "$PKG/usr/share/applications/corbel.desktop" <<X
 [Desktop Entry]
-Name=Corbel
+Name=Corbel Launcher
 Comment=Minecraft launcher
 Exec=corbel
 Icon=corbel
@@ -27,11 +27,11 @@ cat > "$PKG/DEBIAN/control" <<X
 Package: corbel
 Version: $VER
 Architecture: $ARCH
-Maintainer: Corbel <noreply@example.com>
+Maintainer: Corbel Launcher <noreply@example.com>
 Depends: libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37, libgtk-3-0, zlib1g, libc6
 Recommends: xdg-utils
-Description: Corbel
+Description: Corbel Launcher
  Instance'li, Modrinth entegrasyonlu Minecraft launcher (C# + C++).
 X
-dpkg-deb --build --root-owner-group "$PKG" "$OUT/Corbel_${VER}_${ARCH}.deb"
-echo "-> $OUT/Corbel_${VER}_${ARCH}.deb"
+dpkg-deb --build --root-owner-group "$PKG" "$OUT/Corbel-Launcher_${VER}_${ARCH}.deb"
+echo "-> $OUT/Corbel-Launcher_${VER}_${ARCH}.deb"

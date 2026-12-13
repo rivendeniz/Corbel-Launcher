@@ -511,8 +511,8 @@ function showLogin() {
   const word = [...'CORBEL'].map((c, i) => h('span', { class: 'lg-letter', style: `--i:${i}` }, c));
   const card = h('div', { class: 'lg-card' },
     h('div', { class: 'lg-brand' },
-      h('img', { src: '/favicon-180.png', alt: 'Corbel' }),
-      h('div', { class: 'lg-word' }, h('b', {}, word), h('small', {}, ''))),
+      h('img', { src: '/favicon-180.png', alt: 'Corbel Launcher' }),
+      h('div', { class: 'lg-word' }, h('b', {}, word), h('small', {}, 'LAUNCHER'))),
     h('div', { class: 'lg-hello' }, h('i', {}), ms ? 'Hesabın bağlı' : 'Hoş geldin'),
     h('h1', {}, ms ? 'Tekrar hoş geldin' : 'Kim oynuyor?'),
     h('p', { class: 'sub lg-sub' }, ms
@@ -575,7 +575,7 @@ function showLogin() {
   const INTRO_MS = 800;
   const intro = h('div', { class: 'lg-intro' },
     h('div', { class: 'in-flash' }),
-    h('div', { class: 'in-logo' }, h('i', { class: 'in-ring' }), h('i', { class: 'in-ring r2' }), h('img', { src: '/favicon-512.png', alt: 'Corbel' })),
+    h('div', { class: 'in-logo' }, h('i', { class: 'in-ring' }), h('i', { class: 'in-ring r2' }), h('img', { src: '/favicon-512.png', alt: 'Corbel Launcher' })),
     h('div', { class: 'in-word' }, [...'CORBEL'].map((c, i) => h('span', { style: `--i:${i}` }, c))),
     h('div', { class: 'in-tag' }, 'L A U N C H E R'),
     h('div', { class: 'in-bar' }, h('i', { style: `animation-duration:${INTRO_MS}ms` })),

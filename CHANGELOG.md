@@ -1,4 +1,7 @@
-# Corbel (eski adı Riven Launcher)
+# Corbel Launcher (eski adı Riven Launcher)
+
+## 2.5.4
+- İsim düzeltmesi: launcher içinde ve açılış/giriş ekranlarında "Corbel" yerine "Corbel Launcher" yazıyor; exe adı "Corbel Launcher.exe" oldu (kurucu, kısayollar ve .deb paketi de buna göre güncellendi). Minecraft içindeki resource pack'ler ve Corbel Tag modu "Corbel" olarak kaldı.
 
 ## 2.5.3
 - FPS BOOST: hazır liste 24'ten 40'a çıkarıldı ve ayrıca Modrinth'te 1.21.11 + Fabric için "optimization" kategorisindeki en çok indirilen istemci modları (en fazla 60 tane) otomatik bulunup kuruluyor; çizim motorunu değiştiren/çakışan modlar (Iris, Canvas, VulkanMod vb.) hariç tutulur (Alternate Current, Very Many Players, Bobby, Ixeris, Indium, DashLoader, Exordium, Mod Menu, spark vb.). Seçilen sürüm için çıkmamış modlar hata vermeden "atlandı" olur; kurulabilen kadarı kurulur.

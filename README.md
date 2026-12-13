@@ -1,4 +1,4 @@
-# Corbel (C# + C++)
+# Corbel Launcher (C# + C++)
 
 Python sürümünün birebir yeniden yazımı. **Web arayüzü (web/) değişmedi**; yeni arka uç aynı `/api/...` sözleşmesini konuşur.
 
