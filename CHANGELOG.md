@@ -1,6 +1,7 @@
 # Corbel Launcher (eski adı Riven Launcher)
 
 ## 2.5.5
+- Oyun ana ekranı teması yenilendi: yeşil tonlar kaldırıldı (panoramalar lavanta/indigo, butonlar indigo-mor), yeni 'Corbel' logosu (harfler hafif iç içe, degrade + parıltı), mor 'LAUNCHER' rozeti.
 - FPS BOOST sadeleştirildi: 40 hazır mod + 60 otomatik bulunan mod yerine yalnızca en çok FPS kazandıran 10 mod kurulur (Fabric API, Sodium, Lithium, FerriteCore, ModernFix, Entity Culling, ImmediatelyFast, More Culling, ScalableLux, Dynamic FPS). Ek mod araması kapatıldı; kurulum çok daha hızlı ve hafif.
 - Oyun içi Sağ Shift mod menüsü baştan tasarlandı (Corbel Tag 1.4.0): sabit ortalanmış pencere (Auto Clicker menüden çıkarıldı), sekmeler (Tümü/Performans/Savaş/Dünya), kartlı modül ızgarası, animasyonlu aç/kapa anahtarları, renk paleti, opaklık kaydırıcısı ve "Konum düzenle" modu (pencere gizlenir, göstergeleri istediğin yere sürüklersin).
 - Oyun içi tema (CorbelUI) düzeltildi: Minecraft 1.21.9+ eski pack.mcmeta biçimini "bozuk" sayıp paketi hiç yüklemiyordu; artık sürüme göre min_format/max_format yazılıyor. Her açılışta paket yeniden kurulup açık hâle getiriliyor, "uyumsuz paketler" listesinden çıkarılıyor ve oyun dili ilk seferde Türkçe yapılıyor (sonra seçimine dokunulmaz).
