@@ -122,7 +122,7 @@ public static class Hardware
         };
         var full = new Dictionary<string, string>
         {
-            ["graphicsMode"] = tier == "low" ? "0" : "1", ["fancyGraphics"] = tier == "low" ? "false" : "true", ["ao"] = tier == "low" ? "false" : "true",
+            ["graphicsMode"] = tier is "low" or "mid" ? "0" : "1", ["improvedTransparency"] = "false", ["fancyGraphics"] = tier == "low" ? "false" : "true", ["ao"] = tier == "low" ? "false" : "true",
             ["renderClouds"] = tier == "low" ? "\"false\"" : "\"fast\"", ["cloudStatus"] = tier == "low" ? "\"off\"" : "\"fast\"",
         };
         return (safe, full);

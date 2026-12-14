@@ -1,5 +1,13 @@
 # Corbel Launcher (eski adı Riven Launcher)
 
+## 2.5.5
+- FPS BOOST sadeleştirildi: 40 hazır mod + 60 otomatik bulunan mod yerine yalnızca en çok FPS kazandıran 10 mod kurulur (Fabric API, Sodium, Lithium, FerriteCore, ModernFix, Entity Culling, ImmediatelyFast, More Culling, ScalableLux, Dynamic FPS). Ek mod araması kapatıldı; kurulum çok daha hızlı ve hafif.
+- Oyun içi Sağ Shift mod menüsü baştan tasarlandı (Corbel Tag 1.4.0): sabit ortalanmış pencere (Auto Clicker menüden çıkarıldı), sekmeler (Tümü/Performans/Savaş/Dünya), kartlı modül ızgarası, animasyonlu aç/kapa anahtarları, renk paleti, opaklık kaydırıcısı ve "Konum düzenle" modu (pencere gizlenir, göstergeleri istediğin yere sürüklersin).
+- Oyun içi tema (CorbelUI) düzeltildi: Minecraft 1.21.9+ eski pack.mcmeta biçimini "bozuk" sayıp paketi hiç yüklemiyordu; artık sürüme göre min_format/max_format yazılıyor. Her açılışta paket yeniden kurulup açık hâle getiriliyor, "uyumsuz paketler" listesinden çıkarılıyor ve oyun dili ilk seferde Türkçe yapılıyor (sonra seçimine dokunulmaz).
+- Yeni görünüm: ana ekranda CORBEL logosu (zümrüt-turkuaz-mor degrade), renkli degrade butonlar (normal / üzerine gelince / pasif), uyumlu renk ayarlı gündüz-gece arka planı ve genişletilmiş Türkçe splash yazıları.
+- Corbel Tag 1.5.0: 12 yeni gösterge modülü (Tarih, Yükseklik, Nether Koordinatı, Chunk Konumu, Mesafe Sayacı, Gün Sayacı, Ay Fazı, Gece/Gündüz, Eşya Adedi, FPS Grafiği, Sistem Bilgisi, Hız km/sa); toplam 30 modül. Mod, her 1.21.11 instance'a (Forge hariç) oyun açılırken otomatik kurulur ve güncel sürümle değiştirilir.
+- Corbel Tag 1.6.0: 14 yeni modül daha, toplam 44. Görüş: Fullbright (karanlıkta tam aydınlık), Yakınlaştırma (C tuşu). Savaş: Düşük Can, Açlık ve Zırh Kırılma uyarıları, Zırh Özeti, Koşma/Eğilme durumu, Savaş Paneli (FPS+Ping+CPS tek satır). Performans: FPS Düşük %1, Kare Süresi Grafiği, Bellek Grafiği, Çöp Toplama (GC), CPU Yükü, Grafik Ayarları. FPS BOOST orta seviyede de hızlı grafik moduna geçer.
+
 ## 2.5.4
 - İsim düzeltmesi: launcher içinde ve açılış/giriş ekranlarında "Corbel" yerine "Corbel Launcher" yazıyor; exe adı "Corbel Launcher.exe" oldu (kurucu, kısayollar ve .deb paketi de buna göre güncellendi). Minecraft içindeki resource pack'ler ve Corbel Tag modu "Corbel" olarak kaldı.
 

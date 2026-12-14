@@ -24,3 +24,6 @@ yalnızca oyun içi resource pack'i boyar (önceden pack rengi launcher'ı da bo
 
 V52 (launcher 1.8.5): LAUNCHER rozeti ve RIVEN logosu zümrüt bloklardan çizilir (düzgün "C", logo biraz büyük). Butonlar GUI ölçeği 3 için
 inceltildi (daha ince alt çizgi/gölge/hale); GUI 2'de de daha temiz görünür. Renk seçenekleri ayrı kalır: launcher rengi / oyun paketi rengi.
+
+2.5.5: Renkli degrade butonlar (button*.png.mcmeta ile 9-dilim), degrade CORBEL logosu, renk ayarlı panoramalar, Türkçe splashes.
+Minecraft 1.21.9+ için pack.mcmeta artık min_format/max_format ile yazılır (Misc.cs ThemeMcmeta).

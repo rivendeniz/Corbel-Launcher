@@ -46,7 +46,7 @@ public static class Instances
         var md = Path.Combine(App.InstanceDir(inst), "mods"); Directory.CreateDirectory(md);
         var src = Path.Combine(App.Base, "mods", $"corbeltag-{(string)inst["mc_version"]}.jar"); var keep = File.Exists(src) ? Path.GetFileName(src) : null;
         foreach (var old in Directory.GetFiles(md, App.RivenModPrefix + "*.jar").Concat(Directory.GetFiles(md, "riventag-*.jar"))) if (Path.GetFileName(old) != keep) try { File.Delete(old); } catch { }
-        if (keep != null) { var d = Path.Combine(md, keep); if (!File.Exists(d) || new FileInfo(d).Length != new FileInfo(src).Length) File.Copy(src, d, true); }
+        if (keep != null) { var d = Path.Combine(md, keep); if (!File.Exists(d) || new FileInfo(d).Length != new FileInfo(src).Length || File.GetLastWriteTimeUtc(d) != File.GetLastWriteTimeUtc(src)) File.Copy(src, d, true); }
     }
     // ---- options.txt resourcePacks
     static void OptionsSetPacks(string opt, string add = null, string remove = null)
@@ -89,10 +89,44 @@ public static class Instances
             if (rel == "options_background_legacy.png") yield return G + "options_background.png";
             yield break;
         }
-        if (Regex.IsMatch(rel, @"^(button|button_disabled|button_highlighted|slider|slider_highlighted|slider_handle|slider_handle_highlighted|text_field|text_field_highlighted)\.png$")) { yield return G + "sprites/widget/" + rel; yield break; }
+        if (Regex.IsMatch(rel, @"^(button|button_disabled|button_highlighted|slider|slider_highlighted|slider_handle|slider_handle_highlighted|text_field|text_field_highlighted)\.png(\.mcmeta)?$")) { yield return G + "sprites/widget/" + rel; yield break; }
         if (rel == "options_background.png") { yield return G + "menu_background.png"; yield return G + "menu_list_background.png"; yield break; }
         if (rel == "inworld_background.png") { yield return G + "inworld_menu_background.png"; yield return G + "inworld_menu_list_background.png"; yield break; }
         if (rel == "separator.png") { foreach (var n in new[] { "header_separator", "footer_separator", "inworld_header_separator", "inworld_footer_separator" }) yield return G + n + ".png"; yield break; }
+    }
+    // 1.21.9+ yalnizca min_format/max_format kabul eder (eski pack_format/supported_formats ile pack "bozuk" sayilip yuklenmez); eski surumler eski bicimi ister.
+    static string ThemeMcmeta(string mcv)
+    {
+        if (App.CmpVer(mcv, "1.21.9") >= 0) return "{\"pack\":{\"description\":\"Corbel UI\",\"min_format\":[69,0],\"max_format\":[999,0]}}";
+        return "{\"pack\":{\"pack_format\":34,\"supported_formats\":{\"min_inclusive\":1,\"max_inclusive\":999},\"description\":\"Corbel UI\"}}";
+    }
+    // Her acilista: pack "uyumsuz" listesinde ise cikar; oyun dilini bir kereye mahsus Turkce yap (sonra kullanicinin secimine dokunma).
+    static void OptionsFixTheme(string opt)
+    {
+        try
+        {
+            var lines = File.Exists(opt) ? File.ReadAllLines(opt).ToList() : new List<string>(); bool ch = false;
+            int i = lines.FindIndex(l => l.StartsWith("incompatibleResourcePacks:"));
+            if (i >= 0)
+            {
+                try
+                {
+                    var arr = JsonNode.Parse(lines[i].Substring(26)).AsArray().Select(x => (string)x).Where(x => x != "file/CorbelUI.zip").ToList();
+                    var nl = "incompatibleResourcePacks:" + new JsonArray(arr.Select(x => (JsonNode)x).ToArray()).ToJsonString();
+                    if (nl != lines[i]) { lines[i] = nl; ch = true; }
+                }
+                catch { }
+            }
+            if (App.CfgStr("mc_lang_done", "") != "1")
+            {
+                int j = lines.FindIndex(l => l.StartsWith("lang:"));
+                if (j < 0) { lines.Add("lang:tr_tr"); ch = true; }
+                else if (lines[j].Trim() == "lang:en_us") { lines[j] = "lang:tr_tr"; ch = true; }
+                App.Cfg["mc_lang_done"] = "1"; App.SaveCfg();
+            }
+            if (ch) File.WriteAllLines(opt, lines);
+        }
+        catch { }
     }
     static void InstallTheme(JsonObject inst, string gameDir)
     {
@@ -102,12 +136,12 @@ public static class Instances
         if (!Directory.Exists(src)) return;
         using (var fs = File.Create(dest + ".part")) using (var z = new ZipArchive(fs, ZipArchiveMode.Create))
         {
-            var mcm = Path.Combine(src, "pack.mcmeta"); if (!File.Exists(mcm)) { var e = z.CreateEntry("pack.mcmeta"); using var w = new StreamWriter(e.Open()); w.Write("{\"pack\":{\"pack_format\":34,\"supported_formats\":{\"min_inclusive\":1,\"max_inclusive\":999},\"description\":\"Corbel UI\"}}"); }
+            var mcm = Path.Combine(src, "pack.mcmeta"); if (!File.Exists(mcm)) { var e = z.CreateEntry("pack.mcmeta"); using var w = new StreamWriter(e.Open()); w.Write(ThemeMcmeta((string)inst["mc_version"])); }
             var mcv = (string)inst["mc_version"]; bool modernLogo = App.CmpVer(mcv, "1.19.3") >= 0, sprites = App.CmpVer(mcv, "1.20.2") >= 0; var used = new HashSet<string>();
             foreach (var f in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
                 foreach (var target in ThemeTargets(Path.GetRelativePath(src, f).Replace('\\', '/'), modernLogo, sprites)) if (used.Add(target)) z.CreateEntryFromFile(f, target);
         }
-        File.Move(dest + ".part", dest, true); OptionsSetPacks(opt, "file/CorbelUI.zip");
+        File.Move(dest + ".part", dest, true); OptionsSetPacks(opt, "file/CorbelUI.zip"); OptionsFixTheme(opt);
     }
 
     // ---- baslatma
@@ -312,39 +346,9 @@ public static class Fps
         ("entityculling", "Entity Culling", "Görünmeyen yaratıkları ve blok varlıklarını hiç çizmez"),
         ("immediatelyfast", "ImmediatelyFast", "Arayüz, yazı ve sahne çizimini hızlandırır"),
         ("moreculling", "More Culling", "Görünmeyen blok yüzeylerini çizmez"),
-        ("c2me-fabric", "C2ME", "Chunk üretimini/yüklemesini çok çekirdeğe yayar"),
         ("scalablelux", "ScalableLux", "Işık hesaplamasını kat kat hızlandırır"),
-        ("noisium", "Noisium", "Dünya üretimini hızlandırır"),
-        ("memoryleakfix", "Memory Leak Fix", "Bellek sızıntılarını kapatır"),
-        ("badoptimizations", "BadOptimizations", "Küçük ama etkili motor optimizasyonları"),
-        ("cull-less-leaves", "Cull Less Leaves", "Yaprakları daha az çizer, görüntü bozulmaz"),
-        ("enhanced-block-entities", "Enhanced Block Entities", "Sandık, tabela gibi blok varlıklarını hızlı çizer"),
-        ("ksyxis", "Ksyxis", "Dünya yükleme süresini kısaltır"),
-        ("dynamic-fps", "Dynamic FPS", "Oyun arka plandayken kaynak kullanımını düşürür"),
-        ("sodium-extra", "Sodium Extra", "Sodium için ek grafik ayarları"),
-        ("krypton", "Krypton", "Ağ yığınını hafifletir (çok oyunculu)"),
-        ("clumps", "Clumps", "XP kürelerini birleştirir, yaratık sayısını azaltır"),
-        ("language-reload", "Language Reload", "Dil / kaynak yenileme süresini kısaltır"),
-        ("saturn", "Saturn", "Bellek kullanımını azaltır"),
-        ("threadtweak", "ThreadTweak", "İş parçacığı önceliklerini düzenler"),
-        ("fastquit", "FastQuit", "Dünyadan çıkışı anında yapar"),
-        ("alternate-current", "Alternate Current", "Kızıltaş devrelerini çok daha hızlı hesaplar"),
-        ("indium", "Indium", "Sodium ile uyumlu mod çizimlerini sağlar"),
-        ("reeses-sodium-options", "Reese's Sodium Options", "Sodium ayarlarını düzenli bir menüde toplar"),
-        ("vmp-fabric", "Very Many Players", "Çok oyunculu sunucularda oyuncu işlemeyi hızlandırır"),
-        ("fast-ip-ping", "Fast IP Ping", "Sunucu listesi ping'ini hızlandırır"),
-        ("modmenu", "Mod Menu", "Kurulu modları listeler ve ayarlarını açar"),
-        ("bobby", "Bobby", "Uzak chunk'ları saklayıp render mesafesini ucuza artırır"),
-        ("fps-reducer", "FPS Reducer", "Pencere odakta değilken FPS'i düşürür"),
-        ("spark", "spark", "FPS/TPS sorunlarını bulan profil aracı"),
-        ("ixeris", "Ixeris", "OpenGL çağrılarını ayrı iş parçacığına alır"),
-        ("c2me-opts-natives-math", "C2ME Natives", "C2ME için yerel matematik hızlandırması"),
-        ("smoothboot-reloaded", "Smooth Boot", "Açılış ve yükleme iş parçacıklarını düzenler"),
-        ("biomeblend", "BiomeBlend", "Biyom renk geçişlerini hızlı hesaplar"),
-        ("async-locator", "Async Locator", "Harita/yapı arama takılmasını önler"),
-        ("exordium", "Exordium", "Arayüz çizimini önbelleğe alıp FPS kazandırır"),
-        ("dashloader", "DashLoader", "Kaynak yüklemeyi önbellekle hızlandırır") };
-    const int ExtraMax = 60;   // hazır listeye ek olarak en fazla bu kadar mod daha aranıp kurulur
+        ("dynamic-fps", "Dynamic FPS", "Oyun arka plandayken kaynak kullanımını düşürür") };
+    const int ExtraMax = 0;   // ek mod araması kapalı: yalnızca yukarıdaki kısa, en etkili liste kurulur
     // Sodium/ScalableLux ile çakışan veya çizim motorunu değiştiren / FPS modu olmayan projeler kurulmaz
     static readonly HashSet<string> Block = new() { "optifine", "optifabric", "canvas", "canvas-renderer", "nvidium", "vulkanmod", "embeddium", "rubidium", "oculus", "iris", "starlight", "phosphor", "distanthorizons", "voxy", "sodium-fabric", "lithium-fabric", "fabric-api-fork", "optiforge", "vanillafix", "nvidium-compat" };
     static string status = "idle", instance, message = "", hardware = ""; static readonly List<JsonObject> steps = new(); static readonly object L = new();
@@ -366,7 +370,7 @@ public static class Fps
             try
             {
                 // Hazır listeye ek olarak: Modrinth'te bu sürüm + Fabric için "optimization" kategorisindeki en çok indirilen istemci modlarını da bulup kur
-                try
+                if (ExtraMax > 0) try
                 {
                     var have = Mods.Select(m => m.slug).ToHashSet(); var found = new List<JsonObject>();
                     var facets = new JsonArray { new JsonArray { "project_type:mod" }, new JsonArray { "categories:optimization" }, new JsonArray { "categories:fabric" }, new JsonArray { "versions:1.21.11" }, new JsonArray { "client_side:required", "client_side:optional" } };
