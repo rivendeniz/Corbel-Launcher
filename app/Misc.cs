@@ -40,11 +40,22 @@ public static class Instances
         }
     }
     // ---- Corbel Tag modu
-    public static bool TagAvailable(JsonObject i) => File.Exists(Path.Combine(App.Base, "mods", $"corbeltag-{(string)i["mc_version"]}.jar"));
+    // 1.21 - 1.21.x -> evrensel jar, 26.x -> Mojang adlariyla derlenen jar
+    public static string TagJarName(string mc)
+    {
+        if (mc == "1.21" || (mc ?? "").StartsWith("1.21.")) return "corbeltag-1.21.x.jar";
+        if ((mc ?? "").StartsWith("26."))
+        {
+            var parts = mc.Split('.');
+            if (parts.Length >= 2) return "corbeltag-" + parts[0] + "." + parts[1] + ".jar";
+        }
+        return "corbeltag-" + mc + ".jar";
+    }
+    public static bool TagAvailable(JsonObject i) => File.Exists(Path.Combine(App.Base, "mods", TagJarName((string)i["mc_version"])));
     public static void InstallTagJar(JsonObject inst)
     {
         var md = Path.Combine(App.InstanceDir(inst), "mods"); Directory.CreateDirectory(md);
-        var src = Path.Combine(App.Base, "mods", $"corbeltag-{(string)inst["mc_version"]}.jar"); var keep = File.Exists(src) ? Path.GetFileName(src) : null;
+        var src = Path.Combine(App.Base, "mods", TagJarName((string)inst["mc_version"])); var keep = File.Exists(src) ? Path.GetFileName(src) : null;
         foreach (var old in Directory.GetFiles(md, App.RivenModPrefix + "*.jar").Concat(Directory.GetFiles(md, "riventag-*.jar"))) if (Path.GetFileName(old) != keep) try { File.Delete(old); } catch { }
         if (keep != null) { var d = Path.Combine(md, keep); if (!File.Exists(d) || new FileInfo(d).Length != new FileInfo(src).Length || File.GetLastWriteTimeUtc(d) != File.GetLastWriteTimeUtc(src)) File.Copy(src, d, true); }
     }

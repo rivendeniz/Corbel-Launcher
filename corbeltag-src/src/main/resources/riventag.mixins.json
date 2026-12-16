@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.riven.tag.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "InGameHudMixin",
+    "TitleScreenMixin",
+    "BadgeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "riventag",
+  "version": "1.8.0",
+  "name": "Corbel Tag",
+  "description": "Corbel kullanan arkadaşlarının isminin yanında küçük bir Corbel rozeti gösterir. Ayrıca Sağ Shift ile açılan mod menüsü ve özelleştirilebilir HUD göstergeleri içerir. Sadece görsel, sunucuya veri göndermez.",
+  "authors": [
+    "Corbel"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/riventag/icon/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.riven.tag.RivenTagClient"
+    ]
+  },
+  "mixins": [
+    "riventag.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "${minecraftRange}",
+    "java": ">=25"
+  }
+}

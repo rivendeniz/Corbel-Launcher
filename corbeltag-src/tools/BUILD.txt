@@ -1,0 +1,9 @@
+Corbel Tag 1.8.0 - derleme notu
+1) Projeyi (Fabric Loom, intermediary/Yarn, Java 21) derle; jar'ı bir klasöre aç.
+2) Sürümler arası uyum için drawText çağrılarını Compat sınıfına yönlendir (JDK 21):
+   javac --add-exports java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED \
+         --add-exports java.base/jdk.internal.org.objectweb.asm.tree=ALL-UNNAMED -d . Rw.java
+   java  --add-exports java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED \
+         --add-exports java.base/jdk.internal.org.objectweb.asm.tree=ALL-UNNAMED -cp . Rw <acilmis-jar-klasoru>
+3) Klasörü tekrar jar'la -> mods/corbeltag-1.21.x.jar
+(Neden: DrawContext.drawText 1.21.5'e kadar int, 1.21.6'dan itibaren void döndürür; çağrı imzası farklı olunca NoSuchMethodError olur.)

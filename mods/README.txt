@@ -1,6 +1,3 @@
-Bu klasör Corbel'in gömülü modunu tutar.
-
-corbeltag-1.21.11.jar  ->  Corbel Tag (arkadaş rozeti + arkadaş simgesi + Sağ Shift mod menüsü)
-
-Corbel açılırken ve her oyun başlatılırken bu dosyayı tüm Fabric 1.21.11 instance'larının mods klasörüne kendisi kopyalar
-(içerik farklıysa günceller) ve eski riventag-*.jar dosyalarını siler. Elle bir şey eklemene gerek yok.
+corbeltag-1.21.x.jar -> Fabric 1.21 ... 1.21.11
+corbeltag-26.jar     -> Fabric 26.x (corbeltag-src/tools/port26.py ile derlenir, buraya kopyalanir)
+Launcher uygun olani instance'in mods klasorune kendisi kopyalar.

@@ -1,0 +1,278 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.8.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Fabric Loom: 1.19.7
+
+> Task :compileJava
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:35: error: package org.lwjgl.glfw does not exist
+import org.lwjgl.glfw.GLFW;
+                     ^
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:36: error: package org.lwjgl.glfw does not exist
+import org.lwjgl.glfw.GLFWMouseButtonCallback;
+                     ^
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:37: error: package org.lwjgl.glfw does not exist
+import org.lwjgl.glfw.GLFWMouseButtonCallbackI;
+                     ^
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\Extra.java:23: error: package org.lwjgl.glfw does not exist
+import org.lwjgl.glfw.GLFW;
+                     ^
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\HudManager.java:44: error: package org.lwjgl.glfw does not exist
+import org.lwjgl.glfw.GLFW;
+                     ^
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\More2.java:39: error: package org.lwjgl.glfw does not exist
+import org.lwjgl.glfw.GLFW;
+                     ^
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\RivenMenuScreen.java:13: error: package org.lwjgl.glfw does not exist
+import org.lwjgl.glfw.GLFW;
+                     ^
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\WelcomeScreen.java:9: error: package org.lwjgl.glfw does not exist
+import org.lwjgl.glfw.GLFW;
+                     ^
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:241: error: cannot find symbol
+            GLFWMouseButtonCallback gLFWMouseButtonCallback = GLFW.glfwSetMouseButtonCallback((long)l, null);
+            ^
+  symbol:   class GLFWMouseButtonCallback
+  location: class AutoClicker
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:241: error: cannot find symbol
+            GLFWMouseButtonCallback gLFWMouseButtonCallback = GLFW.glfwSetMouseButtonCallback((long)l, null);
+                                                              ^
+  symbol:   variable GLFW
+  location: class AutoClicker
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:246: error: cannot find symbol
+                GLFW.glfwSetMouseButtonCallback((long)l, (GLFWMouseButtonCallbackI)gLFWMouseButtonCallback);
+                                                          ^
+  symbol:   class GLFWMouseButtonCallbackI
+  location: class AutoClicker
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:246: error: cannot find symbol
+                GLFW.glfwSetMouseButtonCallback((long)l, (GLFWMouseButtonCallbackI)gLFWMouseButtonCallback);
+                ^
+  symbol:   variable GLFW
+  location: class AutoClicker
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:341: error: cannot find symbol
+            boolean bl2 = bl = n3 != 0 && GLFW.glfwGetKey((long)l2, (int)n3) == 1;
+                                          ^
+  symbol:   variable GLFW
+  location: class AutoClicker
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:353: error: cannot find symbol
+            boolean bl3 = leftOn && (!hold || GLFW.glfwGetMouseButton((long)l2, (int)0) == 1);
+                                              ^
+  symbol:   variable GLFW
+  location: class AutoClicker
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:364: error: cannot find symbol
+            if (!(!rightOn || hold && GLFW.glfwGetMouseButton((long)l2, (int)1) != 1 || AutoClicker.usingItem(class_3102.player))) {
+                                      ^
+  symbol:   variable GLFW
+  location: class AutoClicker
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\Extra.java:148: error: cannot find symbol
+                boolean bl2 = GLFW.glfwGetMouseButton((long)l, (int)0) == 1;
+                              ^
+  symbol:   variable GLFW
+  location: class Clicks
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\Extra.java:149: error: cannot find symbol
+                boolean bl3 = bl = GLFW.glfwGetMouseButton((long)l, (int)1) == 1;
+                                   ^
+  symbol:   variable GLFW
+  location: class Clicks
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\HudManager.java:133: error: cannot find symbol
+        boolean bl = menuKey = GLFW.glfwGetKey((long)mc.getWindow().handle(), (int)344) == 1;
+                               ^
+  symbol:   variable GLFW
+  location: class HudManager
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\More2.java:280: error: cannot find symbol
+                boolean bl = com.riven.tag.Compat.screen(class_3102) == null && GLFW.glfwGetKey((long)l, (int)67) == 1;
+                                                                                ^
+  symbol:   variable GLFW
+  location: class Zoom
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\RivenMenuScreen.java:410: error: cannot find symbol
+        boolean down = GLFW.glfwGetMouseButton(win, 0) == 1;
+                       ^
+  symbol:   variable GLFW
+  location: class RivenMenuScreen
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\RivenMenuScreen.java:411: error: cannot find symbol
+        boolean rdown = GLFW.glfwGetMouseButton(win, 1) == 1;
+                        ^
+  symbol:   variable GLFW
+  location: class RivenMenuScreen
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\RivenMenuScreen.java:412: error: cannot find symbol
+        boolean shift = GLFW.glfwGetKey(win, 344) == 1;
+                        ^
+  symbol:   variable GLFW
+  location: class RivenMenuScreen
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\RivenMenuScreen.java:599: error: cannot find symbol
+        if (GLFW.glfwGetKey(win, 265) == 1) {
+            ^
+  symbol:   variable GLFW
+  location: class RivenMenuScreen
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\RivenMenuScreen.java:602: error: cannot find symbol
+        if (GLFW.glfwGetKey(win, 264) == 1) {
+            ^
+  symbol:   variable GLFW
+  location: class RivenMenuScreen
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\WelcomeScreen.java:142: error: cannot find symbol
+        boolean down = GLFW.glfwGetMouseButton(win, 0) == 1;
+                       ^
+  symbol:   variable GLFW
+  location: class WelcomeScreen
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\WelcomeScreen.java:143: error: cannot find symbol
+        boolean key = GLFW.glfwGetKey(win, 257) == 1 || GLFW.glfwGetKey(win, 32) == 1 || GLFW.glfwGetKey(win, 335) == 1;
+                      ^
+  symbol:   variable GLFW
+  location: class WelcomeScreen
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\WelcomeScreen.java:143: error: cannot find symbol
+        boolean key = GLFW.glfwGetKey(win, 257) == 1 || GLFW.glfwGetKey(win, 32) == 1 || GLFW.glfwGetKey(win, 335) == 1;
+                                                        ^
+  symbol:   variable GLFW
+  location: class WelcomeScreen
+C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\WelcomeScreen.java:143: error: cannot find symbol
+        boolean key = GLFW.glfwGetKey(win, 257) == 1 || GLFW.glfwGetKey(win, 32) == 1 || GLFW.glfwGetKey(win, 335) == 1;
+                                                                                         ^
+  symbol:   variable GLFW
+  location: class WelcomeScreen
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+28 errors
+
+> Task :compileJava FAILED
+
+[Incubating] Problems report is available at: file:///C:/Users/onder/Desktop/Corbel-2_5_8/Corbel-Launcher/corbeltag-26/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
+> Compilation failed; see the compiler output below.
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:35: error: package org.lwjgl.glfw does not exist
+  import org.lwjgl.glfw.GLFW;
+                       ^
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:36: error: package org.lwjgl.glfw does not exist
+  import org.lwjgl.glfw.GLFWMouseButtonCallback;
+                       ^
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:37: error: package org.lwjgl.glfw does not exist
+  import org.lwjgl.glfw.GLFWMouseButtonCallbackI;
+                       ^
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\Extra.java:23: error: package org.lwjgl.glfw does not exist
+  import org.lwjgl.glfw.GLFW;
+                       ^
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\HudManager.java:44: error: package org.lwjgl.glfw does not exist
+  import org.lwjgl.glfw.GLFW;
+                       ^
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\More2.java:39: error: package org.lwjgl.glfw does not exist
+  import org.lwjgl.glfw.GLFW;
+                       ^
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\RivenMenuScreen.java:13: error: package org.lwjgl.glfw does not exist
+  import org.lwjgl.glfw.GLFW;
+                       ^
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\WelcomeScreen.java:9: error: package org.lwjgl.glfw does not exist
+  import org.lwjgl.glfw.GLFW;
+                       ^
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:241: error: cannot find symbol
+              GLFWMouseButtonCallback gLFWMouseButtonCallback = GLFW.glfwSetMouseButtonCallback((long)l, null);
+              ^
+    symbol:   class GLFWMouseButtonCallback
+    location: class AutoClicker
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:241: error: cannot find symbol
+              GLFWMouseButtonCallback gLFWMouseButtonCallback = GLFW.glfwSetMouseButtonCallback((long)l, null);
+                                                                ^
+    symbol:   variable GLFW
+    location: class AutoClicker
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:246: error: cannot find symbol
+                  GLFW.glfwSetMouseButtonCallback((long)l, (GLFWMouseButtonCallbackI)gLFWMouseButtonCallback);
+                                                            ^
+    symbol:   class GLFWMouseButtonCallbackI
+    location: class AutoClicker
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:246: error: cannot find symbol
+                  GLFW.glfwSetMouseButtonCallback((long)l, (GLFWMouseButtonCallbackI)gLFWMouseButtonCallback);
+                  ^
+    symbol:   variable GLFW
+    location: class AutoClicker
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:341: error: cannot find symbol
+              boolean bl2 = bl = n3 != 0 && GLFW.glfwGetKey((long)l2, (int)n3) == 1;
+                                            ^
+    symbol:   variable GLFW
+    location: class AutoClicker
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:353: error: cannot find symbol
+              boolean bl3 = leftOn && (!hold || GLFW.glfwGetMouseButton((long)l2, (int)0) == 1);
+                                                ^
+    symbol:   variable GLFW
+    location: class AutoClicker
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\AutoClicker.java:364: error: cannot find symbol
+              if (!(!rightOn || hold && GLFW.glfwGetMouseButton((long)l2, (int)1) != 1 || AutoClicker.usingItem(class_3102.player))) {
+                                        ^
+    symbol:   variable GLFW
+    location: class AutoClicker
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\Extra.java:148: error: cannot find symbol
+                  boolean bl2 = GLFW.glfwGetMouseButton((long)l, (int)0) == 1;
+                                ^
+    symbol:   variable GLFW
+    location: class Clicks
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\Extra.java:149: error: cannot find symbol
+                  boolean bl3 = bl = GLFW.glfwGetMouseButton((long)l, (int)1) == 1;
+                                     ^
+    symbol:   variable GLFW
+    location: class Clicks
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\HudManager.java:133: error: cannot find symbol
+          boolean bl = menuKey = GLFW.glfwGetKey((long)mc.getWindow().handle(), (int)344) == 1;
+                                 ^
+    symbol:   variable GLFW
+    location: class HudManager
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\More2.java:280: error: cannot find symbol
+                  boolean bl = com.riven.tag.Compat.screen(class_3102) == null && GLFW.glfwGetKey((long)l, (int)67) == 1;
+                                                                                  ^
+    symbol:   variable GLFW
+    location: class Zoom
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\RivenMenuScreen.java:410: error: cannot find symbol
+          boolean down = GLFW.glfwGetMouseButton(win, 0) == 1;
+                         ^
+    symbol:   variable GLFW
+    location: class RivenMenuScreen
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\RivenMenuScreen.java:411: error: cannot find symbol
+          boolean rdown = GLFW.glfwGetMouseButton(win, 1) == 1;
+                          ^
+    symbol:   variable GLFW
+    location: class RivenMenuScreen
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\RivenMenuScreen.java:412: error: cannot find symbol
+          boolean shift = GLFW.glfwGetKey(win, 344) == 1;
+                          ^
+    symbol:   variable GLFW
+    location: class RivenMenuScreen
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\RivenMenuScreen.java:599: error: cannot find symbol
+          if (GLFW.glfwGetKey(win, 265) == 1) {
+              ^
+    symbol:   variable GLFW
+    location: class RivenMenuScreen
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\RivenMenuScreen.java:602: error: cannot find symbol
+          if (GLFW.glfwGetKey(win, 264) == 1) {
+              ^
+    symbol:   variable GLFW
+    location: class RivenMenuScreen
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\WelcomeScreen.java:142: error: cannot find symbol
+          boolean down = GLFW.glfwGetMouseButton(win, 0) == 1;
+                         ^
+    symbol:   variable GLFW
+    location: class WelcomeScreen
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\WelcomeScreen.java:143: error: cannot find symbol
+          boolean key = GLFW.glfwGetKey(win, 257) == 1 || GLFW.glfwGetKey(win, 32) == 1 || GLFW.glfwGetKey(win, 335) == 1;
+                        ^
+    symbol:   variable GLFW
+    location: class WelcomeScreen
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\WelcomeScreen.java:143: error: cannot find symbol
+          boolean key = GLFW.glfwGetKey(win, 257) == 1 || GLFW.glfwGetKey(win, 32) == 1 || GLFW.glfwGetKey(win, 335) == 1;
+                                                          ^
+    symbol:   variable GLFW
+    location: class WelcomeScreen
+  C:\Users\onder\Desktop\Corbel-2_5_8\Corbel-Launcher\corbeltag-26\src\main\java\com\riven\tag\hud\WelcomeScreen.java:143: error: cannot find symbol
+          boolean key = GLFW.glfwGetKey(win, 257) == 1 || GLFW.glfwGetKey(win, 32) == 1 || GLFW.glfwGetKey(win, 335) == 1;
+                                                                                           ^
+    symbol:   variable GLFW
+    location: class WelcomeScreen
+  Note: Some input files use unchecked or unsafe operations.
+  Note: Recompile with -Xlint:unchecked for details.
+  28 errors
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 54s
+1 actionable task: 1 executed

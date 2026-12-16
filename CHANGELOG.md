@@ -1,5 +1,9 @@
 # Corbel Launcher (eski adı Riven Launcher)
 
+## 2.5.6
+- Giriş ekranı: arka plan indigo-mor-gül aurora + yıldız tozu ile yenilendi; "Corbel" yazısı harfleri hafif iç içe, degrade ve ince kenarlı olarak yeniden tasarlandı. Vurgu rengi yeşil seçilse bile giriş ekranı yeşile dönmez (`web/login-corbel.css`).
+- Corbel Tag 1.7.0: mod menüsü yeniden tasarlandı. Başlık "Corbel"; daha büyük, hafif şeffaf pencere; Lunar tarzı aşağı kaydırılabilir kart listesi (tekerlek, ok/PageUp/PageDown tuşları, kaydırma çubuğu); sekmeler (Tümü/Açık/Performans/Savaş/Dünya). Bir karta sağ tıklayınca modülün ayarları ayrı sayfada açılır (sol üstte Geri düğmesi): açma/kapama, önizleme, seçenekler, renk, arka plan + opaklık, yazı gölgesi, konum. 12 yeni gösterge (Java Sürümü, İşletim Sistemi, CPU Çekirdeği, İş Parçacığı, Oyun Açık Süresi, Bellek Kullanımı, Ayrılan Bellek, Yılbaşına Kalan, Yılın Günü, Blok Konumu, Bakış Açısı, Merkeze Uzaklık); toplam 56 modül. Kaynaklar `mods-src/` klasöründe.
+
 ## 2.5.5
 - Oyun ana ekranı teması yenilendi: yeşil tonlar kaldırıldı (panoramalar lavanta/indigo, butonlar indigo-mor), yeni 'Corbel' logosu (harfler hafif iç içe, degrade + parıltı), mor 'LAUNCHER' rozeti.
 - FPS BOOST sadeleştirildi: 40 hazır mod + 60 otomatik bulunan mod yerine yalnızca en çok FPS kazandıran 10 mod kurulur (Fabric API, Sodium, Lithium, FerriteCore, ModernFix, Entity Culling, ImmediatelyFast, More Culling, ScalableLux, Dynamic FPS). Ek mod araması kapatıldı; kurulum çok daha hızlı ve hafif.
