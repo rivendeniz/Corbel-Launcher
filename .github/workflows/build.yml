@@ -11,15 +11,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mc: '26.1.2', jar: corbeltag-26 }
-          - { mc: '26.2', jar: corbeltag-26.2 }
-          - { mc: '26.3', jar: corbeltag-26.3 }
+          - { mc: '26.1.2', jar: corbeltag-26, gradle: '9.4.0' }
+          - { mc: '26.2', jar: corbeltag-26.2, gradle: '9.4.0' }
+          - { mc: '26.3', jar: corbeltag-26.3, gradle: '9.6.0' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '25' }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '9.4.0' }
+        with: { gradle-version: '${{ matrix.gradle }}' }
       - run: python3 corbeltag-src/tools/port26.py ${{ matrix.mc }}
       - run: gradle build --stacktrace
         working-directory: corbeltag-26
