@@ -109,7 +109,7 @@ public final class Modules {
             if (mc.level == null) {
                 return List.of("Oyun saati: -");
             }
-            long ticks = Math.floorMod(mc.level.getOverworldClockTime(), 24000L);
+            long ticks = Math.floorMod(mc.level.getDefaultClockTime(), 24000L);
             long hour = (ticks / 1000L + 6L) % 24L;
             long minute = ticks % 1000L * 60L / 1000L;
             return List.of(String.format(Locale.ROOT, "Oyun saati: %02d:%02d", hour, minute));

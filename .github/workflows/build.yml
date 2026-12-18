@@ -5,10 +5,36 @@ on:
 env:
   MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
 jobs:
+  tag26:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mc: '26.1.2', jar: corbeltag-26 }
+          - { mc: '26.2', jar: corbeltag-26.2 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '25' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '9.4.0' }
+      - run: python3 corbeltag-src/tools/port26.py ${{ matrix.mc }}
+      - run: gradle build --stacktrace
+        working-directory: corbeltag-26
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tag-${{ matrix.jar }}
+          path: corbeltag-26/build/libs/${{ matrix.jar }}.jar
+          if-no-files-found: error
   windows:
+    needs: tag26
+    if: ${{ !cancelled() }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: tag-*, path: mods, merge-multiple: true }
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '8.0.x' }
       - name: "C++ cekirdek (zlib vcpkg)"
@@ -36,9 +62,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: build/installer/*.exe }
   linux-deb:
+    needs: tag26
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: tag-*, path: mods, merge-multiple: true }
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '8.0.x' }
       - name: Microsoft Client ID (secret varsa)

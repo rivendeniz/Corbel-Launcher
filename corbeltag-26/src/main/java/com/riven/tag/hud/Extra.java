@@ -20,6 +20,7 @@ import java.util.Locale;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import org.lwjgl.glfw.GLFW;
 
 public final class Extra {
     private Extra() {
@@ -144,9 +145,9 @@ public final class Extra {
             try {
                 boolean bl;
                 long l = class_3102.getWindow().handle();
-                boolean bl2 = com.riven.tag.Compat.mouseDown(l, 0);
-                boolean bl3 = bl = com.riven.tag.Compat.mouseDown(l, 1);
-                if (com.riven.tag.Compat.screen(class_3102) == null) {
+                boolean bl2 = GLFW.glfwGetMouseButton((long)l, (int)0) == 1;
+                boolean bl3 = bl = GLFW.glfwGetMouseButton((long)l, (int)1) == 1;
+                if (class_3102.screen == null) {
                     if (bl2 && !this.pl) {
                         ++this.l;
                     }

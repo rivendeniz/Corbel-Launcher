@@ -152,7 +152,7 @@ public final class More {
             if (class_3102.level == null) {
                 return List.of("G\u00fcn: -");
             }
-            return List.of("G\u00fcn: " + (class_3102.level.getOverworldClockTime() / 24000L + 1L));
+            return List.of("G\u00fcn: " + (class_3102.level.getDefaultClockTime() / 24000L + 1L));
         }
     }
 
@@ -167,7 +167,7 @@ public final class More {
             if (class_3102.level == null) {
                 return List.of("Ay: -");
             }
-            int n = (int)Math.floorMod(class_3102.level.getOverworldClockTime() / 24000L, 8L);
+            int n = (int)Math.floorMod(class_3102.level.getDefaultClockTime() / 24000L, 8L);
             return List.of("Ay: " + MOON[n]);
         }
     }
@@ -189,7 +189,7 @@ public final class More {
             if (class_3102.level == null) {
                 return List.of("G\u00fcnd\u00fcz/Gece: -");
             }
-            long l = Math.floorMod(class_3102.level.getOverworldClockTime(), 24000L);
+            long l = Math.floorMod(class_3102.level.getDefaultClockTime(), 24000L);
             ArrayList<String> arrayList = new ArrayList<String>();
             if (l < 12542L) {
                 arrayList.add("G\u00fcnd\u00fcz  (gece i\u00e7in " + DayNight.mmss(12542L - l) + ")");

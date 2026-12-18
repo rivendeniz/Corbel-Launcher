@@ -251,16 +251,9 @@ public static class Mc
 
     // ---------- komut
     public record Opts(string Username, string Uuid, string Token, string GameDir, string[] JvmArgs);
-    static bool IsReadableJar(string id)
-    {
-        var path = Dir("versions", id, id + ".jar");
-        if (!File.Exists(path)) return false;
-        try { using var jar = ZipFile.OpenRead(path); return jar.Entries.Count > 0; }
-        catch { return false; }
-    }
     public static List<string> BuildCommand(string id, Opts o)
     {
-        var v = Resolved(id); var root = id; while (!IsReadableJar(root) && VersionJson(root)["inheritsFrom"] != null) root = (string)VersionJson(root)["inheritsFrom"];
+        var v = Resolved(id); var baseId = (string)v["inheritsFrom"] ?? id; var root = id; while (!File.Exists(Dir("versions", root, root + ".jar")) && VersionJson(root)["inheritsFrom"] != null) root = (string)VersionJson(root)["inheritsFrom"];
         var jarPath = Dir("versions", root, root + ".jar"); var cp = new List<string>(); var seen = new HashSet<string>();
         foreach (var lib in v["libraries"].AsArray())
         {

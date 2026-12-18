@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Corbel mod menusu (v1.7)
@@ -392,7 +393,7 @@ public final class RivenMenuScreen extends Screen {
     // ------------------------------------------------------------ ana cizim
     private int failures;
 
-    public void render(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         try {
             this.renderInner(g, mx, my, delta);
         } catch (Throwable t) {
@@ -406,9 +407,9 @@ public final class RivenMenuScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
         long win = mc.getWindow().handle();
-        boolean down = com.riven.tag.Compat.mouseDown(win, 0);
-        boolean rdown = com.riven.tag.Compat.mouseDown(win, 1);
-        boolean shift = com.riven.tag.Compat.keyDown(win, 344);
+        boolean down = GLFW.glfwGetMouseButton(win, 0) == 1;
+        boolean rdown = GLFW.glfwGetMouseButton(win, 1) == 1;
+        boolean shift = GLFW.glfwGetKey(win, 344) == 1;
         if (shift && !this.prevShift) {
             this.onClose();
             return;
@@ -595,10 +596,10 @@ public final class RivenMenuScreen extends Screen {
     // ------------------------------------------------------------ modul listesi
     private void keyScroll(long win, float dt, boolean list) {
         float d = 0.0f;
-        if (com.riven.tag.Compat.keyDown(win, 265)) {
+        if (GLFW.glfwGetKey(win, 265) == 1) {
             d -= dt * 420.0f;
         }
-        if (com.riven.tag.Compat.keyDown(win, 264)) {
+        if (GLFW.glfwGetKey(win, 264) == 1) {
             d += dt * 420.0f;
         }
         if (list) {

@@ -41,16 +41,10 @@ public static class Instances
     }
     // ---- Corbel Tag modu
     // 1.21 - 1.21.x -> evrensel jar, 26.x -> Mojang adlariyla derlenen jar
-    public static string TagJarName(string mc)
-    {
-        if (mc == "1.21" || (mc ?? "").StartsWith("1.21.")) return "corbeltag-1.21.x.jar";
-        if ((mc ?? "").StartsWith("26."))
-        {
-            var parts = mc.Split('.');
-            if (parts.Length >= 2) return "corbeltag-" + parts[0] + "." + parts[1] + ".jar";
-        }
-        return "corbeltag-" + mc + ".jar";
-    }
+    public static string TagJarName(string mc) =>
+        mc == "1.21" || (mc ?? "").StartsWith("1.21.") ? "corbeltag-1.21.x.jar" :
+        mc == "26.1" || (mc ?? "").StartsWith("26.1.") ? "corbeltag-26.jar" :
+        mc == "26.2" || (mc ?? "").StartsWith("26.2.") ? "corbeltag-26.2.jar" : "corbeltag-" + mc + ".jar";
     public static bool TagAvailable(JsonObject i) => File.Exists(Path.Combine(App.Base, "mods", TagJarName((string)i["mc_version"])));
     public static void InstallTagJar(JsonObject inst)
     {

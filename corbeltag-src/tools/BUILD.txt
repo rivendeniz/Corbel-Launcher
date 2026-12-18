@@ -7,3 +7,5 @@ Corbel Tag 1.8.0 - derleme notu
          --add-exports java.base/jdk.internal.org.objectweb.asm.tree=ALL-UNNAMED -cp . Rw <acilmis-jar-klasoru>
 3) Klasörü tekrar jar'la -> mods/corbeltag-1.21.x.jar
 (Neden: DrawContext.drawText 1.21.5'e kadar int, 1.21.6'dan itibaren void döndürür; çağrı imzası farklı olunca NoSuchMethodError olur.)
+(Rw ayrica mixin siniflarindaki @Mixin aciklamasini RuntimeInvisibleAnnotations icine alir; aksi halde oyun
+ "The mixin ... is missing an @Mixin annotation" hatasiyla acilmaz. Jar'i tekrar paketlemeden once Rw mutlaka calistirilmali.)

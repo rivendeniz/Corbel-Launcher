@@ -31,9 +31,9 @@ public final class Compat {
         ready = true;
         try {
             for (Method m : class_332.class.getMethods()) {
-                if (m.getName().equals("method_51433") && m.getParameterCount() == 6) {
+                if (m.getName().equals("method_51433") && m.getParameterCount() == 6 && m.getParameterTypes()[1] == String.class) {
                     text = adapt(m);
-                } else if (m.getName().equals("method_25303") && m.getParameterCount() == 5) {
+                } else if (m.getName().equals("method_25303") && m.getParameterCount() == 5 && m.getParameterTypes()[1] == String.class) {
                     shadow = adapt(m);
                 }
             }

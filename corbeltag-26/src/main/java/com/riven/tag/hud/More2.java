@@ -36,6 +36,7 @@ import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import org.lwjgl.glfw.GLFW;
 
 public final class More2 {
     private static final Map<String, Object> OPT = new HashMap<String, Object>();
@@ -55,7 +56,7 @@ public final class More2 {
     }
 
     private static boolean menuOpen(Minecraft class_3102) {
-        return com.riven.tag.Compat.screen(class_3102) instanceof RivenMenuScreen;
+        return class_3102.screen instanceof RivenMenuScreen;
     }
 
     private static String textOf(Object object) {
@@ -276,7 +277,7 @@ public final class More2 {
         protected List<String> lines(Minecraft class_3102) {
             try {
                 long l = class_3102.getWindow().handle();
-                boolean bl = com.riven.tag.Compat.screen(class_3102) == null && com.riven.tag.Compat.keyDown(l, 67);
+                boolean bl = class_3102.screen == null && GLFW.glfwGetKey((long)l, (int)67) == 1;
                 Object object = More2.getOpt(class_3102, "options.fov");
                 if (bl) {
                     Integer n;
@@ -514,22 +515,25 @@ public final class More2 {
             this.flag("avg", "Ortalamay\u0131 da g\u00f6ster", true);
         }
 
-        /*
-         * WARNING - void declaration
-         */
         @Override
         protected List<String> lines(Minecraft class_3102) {
             More2.frameTick();
-            long[] frames = More2.frames();
-            if (frames.length < 30) return List.of("%1 D\u00fc\u015f\u00fck: ...");
-            long[] sortedFrames = frames.clone();
-            Arrays.sort(sortedFrames);
-            long p99FrameNanos = sortedFrames[Math.min(sortedFrames.length - 1, (int)(sortedFrames.length * 0.99))];
-            long totalFrameNanos = 0L;
-            for (long frameNanos : frames) totalFrameNanos += frameNanos;
-            String line = "%1 D\u00fc\u015f\u00fck: " + Math.round(1.0E9 / (double)p99FrameNanos);
-            if (this.flag("avg")) line += "  Ort: " + Math.round(1.0E9 / ((double)totalFrameNanos / frames.length));
-            return List.of(line);
+            long[] lArray = More2.frames();
+            if (lArray.length < 30) {
+                return List.of("%1 D\u00fc\u015f\u00fck: ...");
+            }
+            long[] lArray2 = (long[])lArray.clone();
+            Arrays.sort(lArray2);
+            long l = lArray2[Math.min(lArray2.length - 1, (int)((double)lArray2.length * 0.99))];
+            long l2 = 0L;
+            for (long l3 : lArray) {
+                l2 += l3;
+            }
+            String string = "%1 D\u00fc\u015f\u00fck: " + Math.round(1.0E9 / (double)l);
+            if (this.flag("avg")) {
+                string = string + "  Ort: " + Math.round(1.0E9 / ((double)l2 / (double)lArray.length));
+            }
+            return List.of(string);
         }
     }
 

@@ -208,7 +208,6 @@ public final class More2 {
                     catch (Throwable throwable) {
                         continue;
                     }
-                    break;
                 }
             }, "Corbel-Gorus");
             watcher.setDaemon(true);
@@ -516,12 +515,8 @@ public final class More2 {
             this.flag("avg", "Ortalamay\u0131 da g\u00f6ster", true);
         }
 
-        /*
-         * WARNING - void declaration
-         */
         @Override
         protected List<String> lines(class_310 class_3102) {
-            void var8_9;
             More2.frameTick();
             long[] lArray = More2.frames();
             if (lArray.length < 30) {
@@ -536,9 +531,9 @@ public final class More2 {
             }
             String string = "%1 D\u00fc\u015f\u00fck: " + Math.round(1.0E9 / (double)l);
             if (this.flag("avg")) {
-                String string2 = string + "  Ort: " + Math.round(1.0E9 / ((double)l2 / (double)lArray.length));
+                string = string + "  Ort: " + Math.round(1.0E9 / ((double)l2 / (double)lArray.length));
             }
-            return List.of(var8_9);
+            return List.of(string);
         }
     }
 
@@ -730,7 +725,7 @@ public final class More2 {
 
         @Override
         protected List<String> lines(class_310 class_3102) {
-            Object object = null;
+            String object = null;
             try {
                 object = this.warn(class_3102);
             }

@@ -32,6 +32,9 @@ import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWMouseButtonCallback;
+import org.lwjgl.glfw.GLFWMouseButtonCallbackI;
 
 public final class AutoClicker {
     static boolean leftOn = true;
@@ -82,8 +85,8 @@ public final class AutoClicker {
                 return;
             }
             Properties properties = new Properties();
-            try (InputStream input = Files.newInputStream(path)) {
-                properties.load(input);
+            try (InputStream in = Files.newInputStream(path, new OpenOption[0])) {
+                properties.load(in);
             }
             leftOn = Boolean.parseBoolean(properties.getProperty("leftOn", "true"));
             rightOn = Boolean.parseBoolean(properties.getProperty("rightOn", "false"));
@@ -92,9 +95,9 @@ public final class AutoClicker {
             rcps = AutoClicker.clampCps(Integer.parseInt(properties.getProperty("rcps", "10")));
             keyIdx = Math.max(0, Math.min(KEY_CODES.length - 1, Integer.parseInt(properties.getProperty("key", "0"))));
             px = Integer.parseInt(properties.getProperty("px", "6"));
-            String savedPy = properties.getProperty("py");
-            if (savedPy != null) {
-                py = Integer.parseInt(savedPy);
+            String pyValue = properties.getProperty("py");
+            if (pyValue != null) {
+                py = Integer.parseInt(pyValue);
             }
         }
         catch (Throwable throwable) {
@@ -234,15 +237,19 @@ public final class AutoClicker {
 
     private static boolean inject(Minecraft class_3102, int n) {
         try {
-            long window = class_3102.getWindow().handle();
-            Class<?> glfw = Class.forName("org.lwjgl.glfw.GLFW");
-            Class<?> callbackType = Class.forName("org.lwjgl.glfw.GLFWMouseButtonCallbackI");
-            Object callback = glfw.getMethod("glfwSetMouseButtonCallback", long.class, callbackType).invoke(null, window, null);
-            if (callback == null) return false;
-            glfw.getMethod("glfwSetMouseButtonCallback", long.class, callbackType).invoke(null, window, callback);
-            Method invoke = callback.getClass().getMethod("invoke", long.class, int.class, int.class, int.class);
-            invoke.invoke(callback, window, n, 1, 0);
-            invoke.invoke(callback, window, n, 0, 0);
+            long l = class_3102.getWindow().handle();
+            GLFWMouseButtonCallback gLFWMouseButtonCallback = GLFW.glfwSetMouseButtonCallback((long)l, null);
+            if (gLFWMouseButtonCallback == null) {
+                return false;
+            }
+            try {
+                GLFW.glfwSetMouseButtonCallback((long)l, (GLFWMouseButtonCallbackI)gLFWMouseButtonCallback);
+            }
+            catch (Throwable throwable) {
+                err = "Callback geri yuklenemedi";
+            }
+            gLFWMouseButtonCallback.invoke(l, n, 1, 0);
+            gLFWMouseButtonCallback.invoke(l, n, 0, 0);
             return true;
         }
         catch (Throwable throwable) {
@@ -331,19 +338,19 @@ public final class AutoClicker {
             }
             long l2 = class_3102.getWindow().handle();
             int n3 = KEY_CODES[keyIdx];
-            boolean bl2 = bl = n3 != 0 && com.riven.tag.Compat.keyDown(l2, n3);
-            if (bl && !pk && com.riven.tag.Compat.screen(class_3102) == null) {
+            boolean bl2 = bl = n3 != 0 && GLFW.glfwGetKey((long)l2, (int)n3) == 1;
+            if (bl && !pk && class_3102.screen == null) {
                 AutoClicker.mod.enabled = !AutoClicker.mod.enabled;
                 AutoClicker.saveModule();
                 AutoClicker.notify(class_3102, "Auto Clicker: " + (AutoClicker.mod.enabled ? "A\u00c7IK" : "KAPALI"));
             }
             pk = bl;
-            if (!AutoClicker.mod.enabled || com.riven.tag.Compat.screen(class_3102) != null) {
+            if (!AutoClicker.mod.enabled || class_3102.screen != null) {
                 accL = 0.0;
                 accR = 0.0;
                 return;
             }
-            boolean bl3 = leftOn && (!hold || com.riven.tag.Compat.mouseDown(l2, 0));
+            boolean bl3 = leftOn && (!hold || GLFW.glfwGetMouseButton((long)l2, (int)0) == 1);
             boolean bl4 = skipBlock = bl3 && AutoClicker.lookingAtBlock(class_3102);
             if (bl3 && !skipBlock) {
                 n2 = Math.min((int)(accL += d * (double)lcps), 6);
@@ -354,7 +361,7 @@ public final class AutoClicker {
             } else {
                 accL = 0.0;
             }
-            if (!(!rightOn || hold && !com.riven.tag.Compat.mouseDown(l2, 1) || AutoClicker.usingItem(class_3102.player))) {
+            if (!(!rightOn || hold && GLFW.glfwGetMouseButton((long)l2, (int)1) != 1 || AutoClicker.usingItem(class_3102.player))) {
                 n2 = Math.min((int)(accR += d * (double)rcps), 6);
                 accR -= (double)((int)accR);
                 for (n = 0; n < n2; ++n) {

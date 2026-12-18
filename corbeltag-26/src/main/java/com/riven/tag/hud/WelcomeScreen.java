@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import org.lwjgl.glfw.GLFW;
 
 /** Corbel karsilama ekrani - oyun her acildiginda ana menude yalnizca bir kez gosterilir. */
 public final class WelcomeScreen extends Screen {
@@ -34,7 +35,7 @@ public final class WelcomeScreen extends Screen {
         }
         shown = true;
         try {
-            com.riven.tag.Compat.setScreen(Minecraft.getInstance(), new WelcomeScreen(title));
+            Minecraft.getInstance().setScreen(new WelcomeScreen(title));
         } catch (Throwable t) {
             // acilamazsa sessizce gec
         }
@@ -45,7 +46,7 @@ public final class WelcomeScreen extends Screen {
     }
 
     public void onClose() {
-        com.riven.tag.Compat.setScreen(Minecraft.getInstance(), this.parent);
+        Minecraft.getInstance().setScreen(this.parent);
     }
 
     private static int mix(int a, int b, float f) {
@@ -124,7 +125,7 @@ public final class WelcomeScreen extends Screen {
 
     private int failures;
 
-    public void render(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         try {
             this.renderInner(g, mx, my, delta);
         } catch (Throwable t) {
@@ -138,8 +139,8 @@ public final class WelcomeScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
         long win = mc.getWindow().handle();
-        boolean down = com.riven.tag.Compat.mouseDown(win, 0);
-        boolean key = com.riven.tag.Compat.keyDown(win, 257) || com.riven.tag.Compat.keyDown(win, 32) || com.riven.tag.Compat.keyDown(win, 335);
+        boolean down = GLFW.glfwGetMouseButton(win, 0) == 1;
+        boolean key = GLFW.glfwGetKey(win, 257) == 1 || GLFW.glfwGetKey(win, 32) == 1 || GLFW.glfwGetKey(win, 335) == 1;
         boolean click = down && !this.prevDown;
         boolean press = key && !this.prevKey;
         this.prevDown = down;

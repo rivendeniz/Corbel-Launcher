@@ -1,24 +1,8 @@
-plugins { id "net.fabricmc.fabric-loom" version "1.19-SNAPSHOT" }
-
-def mcVersion = providers.environmentVariable("MC_BUILD_VERSION").getOrElse("26.1.2")
-def firstDot = mcVersion.indexOf(".")
-def secondDot = mcVersion.indexOf(".", firstDot + 1)
-def majorVersion = Integer.parseInt(mcVersion.substring(0, firstDot))
-def minorVersion = Integer.parseInt(mcVersion.substring(firstDot + 1, secondDot >= 0 ? secondDot : mcVersion.length()))
-def mcLine = "${majorVersion}.${minorVersion}"
-def nextLine = "${majorVersion}.${minorVersion + 1}"
-def minecraftRange = ">=${mcLine} <${nextLine}"
-layout.buildDirectory = file(System.getenv("CORBEL_BUILD_DIR") ?: "${projectDir}/build")
-
+plugins { id "net.fabricmc.fabric-loom" version "1.16-SNAPSHOT" }
 dependencies {
-    minecraft "com.mojang:minecraft:${mcVersion}"
-    implementation "net.fabricmc:fabric-loader:0.20.1"
-    compileOnly files("${gradle.gradleUserHomeDir}/caches/fabric-loom/${mcVersion}/minecraft-client.jar")
+    minecraft "com.mojang:minecraft:26.1.2"
+    implementation "net.fabricmc:fabric-loader:0.19.2"
 }
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
-tasks.withType(JavaCompile).configureEach { options.encoding = "UTF-8"; options.release = 25 }
-base { archivesName = "corbeltag-${mcLine}" }
-processResources {
-    inputs.property "minecraftRange", minecraftRange
-    filesMatching("fabric.mod.json") { expand minecraftRange: minecraftRange }
-}
+tasks.withType(JavaCompile).configureEach { options.encoding = "UTF-8" }
+base { archivesName = "corbeltag-26" }

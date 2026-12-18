@@ -14,6 +14,8 @@ METHODS = {
                     "renderItemDecorations": "itemDecorations", "renderOutline": "outline"},
     "Screen": {"render": "extractRenderState", "renderBackground": "extractBackground"},
     "Gui": {"render": "extractRenderState"},
+    # render() ara adi Renderable arayuzunde tanimli: Screen override'lari da buradan cevrilir
+    "Renderable": {"render": "extractRenderState"},
 }
 
 def get(url):
@@ -65,24 +67,52 @@ def compose(moj, tiny):
         elif len(p) >= 5 and p[1] in ("m", "f"):
             hit = members.get((obf_owner, p[3], p[2]))
             if hit:
-                names[p[4]] = METHODS.get(hit[0], {}).get(hit[1], hit[1])
+                # Ayni intermediary ad (orn. method_25394) tum alt siniflarda tekrar eder.
+                # Yeniden adlandirilan (Screen.render -> extractRenderState) KAZANIR;
+                # aksi halde siniflarin sirasina gore rastgele "render" ile ezilirdi.
+                ren = METHODS.get(hit[0], {}).get(hit[1])
+                if ren:
+                    names[p[4]] = ren
+                else:
+                    names.setdefault(p[4], hit[1])
     return full, names
 
 def translate(text, full, names):
     text = re.sub(r"net\.minecraft\.class_\d+(?:[.$]class_\d+)*", lambda m: full.get(m[0].replace("$", "."), m[0]), text)
     return re.sub(r"\b(?:class|method|field|comp)_\d+\b", lambda m: names.get(m[0], m[0]), text)
 
+def patch(name, text, target):
+    """Ceviriden once (intermediary adlar uzerinde) surume ozel API degisiklikleri."""
+    text = text.replace(".method_8532()", ".getDefaultClockTime()")
+    if target.startswith("26.2"):
+        # 26.2: ekran Gui'ye, HUD ise yeni Hud sinifina tasindi
+        mc = r"(\b\w+(?:\.method_1551\(\))?)"
+        text = re.sub(mc + r"\.field_1690\.field_1842\b", r"\1.gui.hud.isHidden()", text)
+        text = re.sub(mc + r"\.field_1755\b", r"\1.gui.screen()", text)
+        text = re.sub(mc + r"\.method_1507\(", r"\1.gui.setScreen(", text)
+        if name == "InGameHudMixin.java":
+            text = text.replace("net.minecraft.class_329", "net.minecraft.client.gui.Hud").replace("class_329", "Hud")
+    return text
+
 def main():
     target = sys.argv[1] if len(sys.argv) > 1 else "26.1.2"
+    if not target.startswith(("26.1", "26.2")):
+        sys.exit("Yalnizca 26.1.x ve 26.2.x destekleniyor (26.3 GLFW yerine SDL kullaniyor).")
+    jar = "corbeltag-26.2" if target.startswith("26.2") else "corbeltag-26"
     full, names = compose(*mappings())
+    # Hizli dogrulama: kritik adlar dogru cevrildi mi? (yanlissa build bos yere calismasin)
+    for k, v in {"method_25394": "extractRenderState", "method_1753": "extractRenderState",
+                 "method_51433": "text", "class_332": "GuiGraphicsExtractor"}.items():
+        if names.get(k) != v:
+            sys.exit(f"Esleme hatasi: {k} -> {names.get(k)!r} (beklenen {v!r})")
     shutil.rmtree(OUT / "src", ignore_errors=True)
     shutil.copytree(SRC / "src", OUT / "src")
     left = set()
     for f in OUT.rglob("*"):
         if f.suffix in (".java", ".json"):
-            t = translate(f.read_text(encoding="utf-8"), full, names)
+            t = translate(patch(f.name, f.read_text(encoding="utf-8"), target), full, names)
             if f.name == "fabric.mod.json":
-                j = json.loads(t); j["depends"].update(minecraft=">=26.1", java=">=25"); t = json.dumps(j, indent=2, ensure_ascii=False)
+                j = json.loads(t); j["depends"].update(minecraft=">=26.2- <26.3-" if target.startswith("26.2") else ">=26.1- <26.2-", java=">=25"); t = json.dumps(j, indent=2, ensure_ascii=False)
             t = t.replace("JAVA_21", "JAVA_25")
             f.write_text(t, encoding="utf-8")
             left.update(re.findall(r"\b(?:class|method|field|comp)_\d+\b", t))
@@ -96,7 +126,7 @@ dependencies {{
 }}
 java {{ toolchain {{ languageVersion = JavaLanguageVersion.of(25) }} }}
 tasks.withType(JavaCompile).configureEach {{ options.encoding = "UTF-8" }}
-base {{ archivesName = "corbeltag-26" }}
+base {{ archivesName = "{jar}" }}
 ''')
     print("Hazir:", OUT, "| cevrilemeyen:", sorted(left) or "yok")
 

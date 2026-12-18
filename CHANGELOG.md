@@ -1,5 +1,10 @@
 # Corbel Launcher (eski adı Riven Launcher)
 
+## 2.5.7
+- Düzeltme: `mods/corbeltag-1.21.x.jar` içindeki üç mixin sınıfında (`InGameHudMixin`, `TitleScreenMixin`, `BadgeMixin`) `@Mixin` açıklaması yanlış yerde (`RuntimeVisibleAnnotations`) duruyordu; Mixin yalnızca `RuntimeInvisibleAnnotations` içinde aradığı için 1.21.11'de oyun "Mixin transformation of net.minecraft.client.main.Main failed / missing an @Mixin annotation" hatasıyla açılmıyordu. Jar düzeltildi; `corbeltag-src/tools/Rw.java` bu durumu derleme sırasında otomatik onaracak şekilde güncellendi.
+- Düzeltme (26.1 / 26.2): `corbeltag-src` dekompile çıktısı olduğu için derlenmiyordu; GitHub Actions `tag26` işi `AutoClicker.java:88-100` (`try (Object ...)`), `More2.java:211` (ulaşılamayan `break`) ve `More2.java:740` (`List.of(Object)` tür hatası) yüzünden başarısız olup `corbeltag-26.jar` / `corbeltag-26.2.jar` üretemiyordu. Üçü de `corbeltag-src` ve `corbeltag-26` içinde düzeltildi (davranış değişmedi).
+- Not: Minecraft 26.3+ GLFW yerine SDL kullandığı için Corbel Tag henüz desteklenmiyor; launcher bu sürümlerde modu kurmaz (oyun çökmez).
+
 ## 2.5.6
 - Giriş ekranı: arka plan indigo-mor-gül aurora + yıldız tozu ile yenilendi; "Corbel" yazısı harfleri hafif iç içe, degrade ve ince kenarlı olarak yeniden tasarlandı. Vurgu rengi yeşil seçilse bile giriş ekranı yeşile dönmez (`web/login-corbel.css`).
 - Corbel Tag 1.7.0: mod menüsü yeniden tasarlandı. Başlık "Corbel"; daha büyük, hafif şeffaf pencere; Lunar tarzı aşağı kaydırılabilir kart listesi (tekerlek, ok/PageUp/PageDown tuşları, kaydırma çubuğu); sekmeler (Tümü/Açık/Performans/Savaş/Dünya). Bir karta sağ tıklayınca modülün ayarları ayrı sayfada açılır (sol üstte Geri düğmesi): açma/kapama, önizleme, seçenekler, renk, arka plan + opaklık, yazı gölgesi, konum. 12 yeni gösterge (Java Sürümü, İşletim Sistemi, CPU Çekirdeği, İş Parçacığı, Oyun Açık Süresi, Bellek Kullanımı, Ayrılan Bellek, Yılbaşına Kalan, Yılın Günü, Blok Konumu, Bakış Açısı, Merkeze Uzaklık); toplam 56 modül. Kaynaklar `mods-src/` klasöründe.

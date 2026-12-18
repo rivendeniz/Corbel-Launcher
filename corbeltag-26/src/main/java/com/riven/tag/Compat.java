@@ -3,11 +3,8 @@ package com.riven.tag;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
-import java.nio.ByteBuffer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
 
 /**
  * Surumler arasi uyumluluk katmani (Minecraft 1.21 - 1.21.11, Fabric).
@@ -22,90 +19,6 @@ public final class Compat {
     private Compat() {
     }
 
-    /** Minecraft 26.2 moved the active screen from Minecraft to Gui. */
-    public static Screen screen(Minecraft mc) {
-        try {
-            try { return (Screen) Minecraft.class.getField("screen").get(mc); }
-            catch (NoSuchFieldException ignored) {
-                Object gui = Minecraft.class.getField("gui").get(mc);
-                return (Screen) gui.getClass().getMethod("screen").invoke(gui);
-            }
-        } catch (Throwable ignored) { return null; }
-    }
-
-    /** Minecraft 26.2 renamed setScreen to setScreenAndShow. */
-    public static void setScreen(Minecraft mc, Screen screen) {
-        try {
-            try { Minecraft.class.getMethod("setScreen", Screen.class).invoke(mc, screen); }
-            catch (NoSuchMethodException ignored) { Minecraft.class.getMethod("setScreenAndShow", Screen.class).invoke(mc, screen); }
-        } catch (Throwable ignored) { }
-    }
-
-    /** The hide-HUD option moved to Hud.isHidden() in Minecraft 26.2. */
-    public static boolean hudHidden(Minecraft mc) {
-        try {
-            return Minecraft.class.getField("options").get(mc).getClass().getField("hideGui").getBoolean(Minecraft.class.getField("options").get(mc));
-        } catch (Throwable ignored) {
-            try {
-                Object gui = Minecraft.class.getField("gui").get(mc);
-                Object hud = gui.getClass().getField("hud").get(gui);
-                return (boolean) hud.getClass().getMethod("isHidden").invoke(hud);
-            } catch (Throwable ignoredAgain) { return false; }
-        }
-    }
-
-    /** Reads a held key using GLFW on 26.1/26.2 and SDL3 on 26.3+. */
-    public static boolean keyDown(long window, int glfwCode) {
-        try {
-            Class<?> glfw = Class.forName("org.lwjgl.glfw.GLFW");
-            return (int) glfw.getMethod("glfwGetKey", long.class, int.class).invoke(null, window, glfwCode) == 1;
-        } catch (Throwable noGlfw) {
-            int scancode = switch (glfwCode) {
-                case 82 -> 21; // R
-                case 71 -> 10; // G
-                case 72 -> 11; // H
-                case 74 -> 13; // J
-                case 75 -> 14; // K
-                case 86 -> 25; // V
-                case 66 -> 5;  // B
-                case 88 -> 27; // X
-                case 90 -> 29; // Z
-                case 67 -> 6;  // C
-                case 295 -> 59; // F6
-                case 296 -> 60; // F7
-                case 297 -> 61; // F8
-                case 344 -> 229; // Right Shift
-                case 257 -> 40; // Enter
-                case 335 -> 88; // Keypad Enter
-                case 32 -> 44; // Space
-                case 265 -> 82; // Up
-                case 264 -> 81; // Down
-                default -> -1;
-            };
-            if (scancode < 0) return false;
-            try {
-                Class<?> sdlKeyboard = Class.forName("org.lwjgl.sdl.SDLKeyboard");
-                ByteBuffer state = (ByteBuffer) sdlKeyboard.getMethod("SDL_GetKeyboardState").invoke(null);
-                return state != null && scancode < state.limit() && state.get(scancode) != 0;
-            } catch (Throwable ignored) { return false; }
-        }
-    }
-
-    /** Reads held mouse buttons through Minecraft's input handler on SDL builds. */
-    public static boolean mouseDown(long window, int button) {
-        try {
-            Class<?> glfw = Class.forName("org.lwjgl.glfw.GLFW");
-            return (int) glfw.getMethod("glfwGetMouseButton", long.class, int.class).invoke(null, window, button) == 1;
-        } catch (Throwable noGlfw) {
-            try {
-                Object mc = Minecraft.class.getMethod("getInstance").invoke(null);
-                Object handler = Minecraft.class.getField("mouseHandler").get(mc);
-                String method = button == 0 ? "isLeftPressed" : button == 1 ? "isRightPressed" : "isMiddlePressed";
-                return (boolean) handler.getClass().getMethod(method).invoke(handler);
-            } catch (Throwable ignored) { return false; }
-        }
-    }
-
     private static MethodHandle adapt(Method m) throws Exception {
         MethodHandle mh = MethodHandles.publicLookup().unreflect(m);
         return mh.asType(mh.type().changeReturnType(void.class));
@@ -118,9 +31,9 @@ public final class Compat {
         ready = true;
         try {
             for (Method m : GuiGraphicsExtractor.class.getMethods()) {
-                if (m.getName().equals("text") && m.getParameterCount() == 6) {
+                if (m.getName().equals("text") && m.getParameterCount() == 6 && m.getParameterTypes()[1] == String.class) {
                     text = adapt(m);
-                } else if (m.getName().equals("text") && m.getParameterCount() == 5) {
+                } else if (m.getName().equals("text") && m.getParameterCount() == 5 && m.getParameterTypes()[1] == String.class) {
                     shadow = adapt(m);
                 }
             }

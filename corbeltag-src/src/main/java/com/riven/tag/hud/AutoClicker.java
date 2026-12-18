@@ -85,8 +85,8 @@ public final class AutoClicker {
                 return;
             }
             Properties properties = new Properties();
-            try (Object object = Files.newInputStream(path, new OpenOption[0]);){
-                properties.load((InputStream)object);
+            try (InputStream in = Files.newInputStream(path, new OpenOption[0])) {
+                properties.load(in);
             }
             leftOn = Boolean.parseBoolean(properties.getProperty("leftOn", "true"));
             rightOn = Boolean.parseBoolean(properties.getProperty("rightOn", "false"));
@@ -95,9 +95,9 @@ public final class AutoClicker {
             rcps = AutoClicker.clampCps(Integer.parseInt(properties.getProperty("rcps", "10")));
             keyIdx = Math.max(0, Math.min(KEY_CODES.length - 1, Integer.parseInt(properties.getProperty("key", "0"))));
             px = Integer.parseInt(properties.getProperty("px", "6"));
-            object = properties.getProperty("py");
-            if (object != null) {
-                py = Integer.parseInt((String)object);
+            String pyValue = properties.getProperty("py");
+            if (pyValue != null) {
+                py = Integer.parseInt(pyValue);
             }
         }
         catch (Throwable throwable) {
