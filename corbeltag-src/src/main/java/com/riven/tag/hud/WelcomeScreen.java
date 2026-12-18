@@ -1,12 +1,13 @@
 package com.riven.tag.hud;
 
+import com.riven.tag.Input;
+
 import com.riven.tag.Compat;
 import net.minecraft.class_2561;
 import net.minecraft.class_310;
 import net.minecraft.class_327;
 import net.minecraft.class_332;
 import net.minecraft.class_437;
-import org.lwjgl.glfw.GLFW;
 
 /** Corbel karsilama ekrani - oyun her acildiginda ana menude yalnizca bir kez gosterilir. */
 public final class WelcomeScreen extends class_437 {
@@ -138,9 +139,8 @@ public final class WelcomeScreen extends class_437 {
     private void renderInner(class_332 g, int mx, int my, float delta) {
         class_310 mc = class_310.method_1551();
         class_327 font = mc.field_1772;
-        long win = mc.method_22683().method_4490();
-        boolean down = GLFW.glfwGetMouseButton(win, 0) == 1;
-        boolean key = GLFW.glfwGetKey(win, 257) == 1 || GLFW.glfwGetKey(win, 32) == 1 || GLFW.glfwGetKey(win, 335) == 1;
+        boolean down = Input.getMouse(0) == 1;
+        boolean key = Input.getKey(257) == 1 || Input.getKey(32) == 1 || Input.getKey(335) == 1;
         boolean click = down && !this.prevDown;
         boolean press = key && !this.prevKey;
         this.prevDown = down;

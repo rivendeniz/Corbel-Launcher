@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Intermediary adli 1.21.11 kaynagini Mojang adlarina cevirip ../corbeltag-26 projesi uretir.
-Kullanim: python port26.py [mc26_surumu]   (varsayilan 26.1.2). Internet gerekir."""
+Kullanim: python port26.py [mc26_surumu]   (varsayilan 26.1.2; 26.1.x / 26.2.x / 26.3.x). Internet gerekir.
+26.3: GLFW yerine SDL3 (tus kodlari = SDL scancode); girdi com.riven.tag.Input uzerinden surumden bagimsiz okunur."""
 import io, json, re, shutil, sys, zipfile, urllib.request
 from pathlib import Path
 
@@ -84,8 +85,8 @@ def translate(text, full, names):
 def patch(name, text, target):
     """Ceviriden once (intermediary adlar uzerinde) surume ozel API degisiklikleri."""
     text = text.replace(".method_8532()", ".getDefaultClockTime()")
-    if target.startswith("26.2"):
-        # 26.2: ekran Gui'ye, HUD ise yeni Hud sinifina tasindi
+    if target.startswith(("26.2", "26.3")):
+        # 26.2+: ekran Gui'ye, HUD ise yeni Hud sinifina tasindi
         mc = r"(\b\w+(?:\.method_1551\(\))?)"
         text = re.sub(mc + r"\.field_1690\.field_1842\b", r"\1.gui.hud.isHidden()", text)
         text = re.sub(mc + r"\.field_1755\b", r"\1.gui.screen()", text)
@@ -96,9 +97,11 @@ def patch(name, text, target):
 
 def main():
     target = sys.argv[1] if len(sys.argv) > 1 else "26.1.2"
-    if not target.startswith(("26.1", "26.2")):
-        sys.exit("Yalnizca 26.1.x ve 26.2.x destekleniyor (26.3 GLFW yerine SDL kullaniyor).")
-    jar = "corbeltag-26.2" if target.startswith("26.2") else "corbeltag-26"
+    if not target.startswith(("26.1", "26.2", "26.3")):
+        sys.exit("Yalnizca 26.1.x, 26.2.x ve 26.3.x destekleniyor.")
+    jar = "corbeltag-26.3" if target.startswith("26.3") else "corbeltag-26.2" if target.startswith("26.2") else "corbeltag-26"
+    loom, loader = ("1.17-SNAPSHOT", "0.19.5") if target.startswith("26.3") else ("1.16-SNAPSHOT", "0.19.2")
+    mcrange, fl = ((">=26.3- <26.4-", ">=0.19.5") if target.startswith("26.3") else (">=26.2- <26.3-", ">=0.16.0") if target.startswith("26.2") else (">=26.1- <26.2-", ">=0.16.0"))
     full, names = compose(*mappings())
     # Hizli dogrulama: kritik adlar dogru cevrildi mi? (yanlissa build bos yere calismasin)
     for k, v in {"method_25394": "extractRenderState", "method_1753": "extractRenderState",
@@ -112,17 +115,17 @@ def main():
         if f.suffix in (".java", ".json"):
             t = translate(patch(f.name, f.read_text(encoding="utf-8"), target), full, names)
             if f.name == "fabric.mod.json":
-                j = json.loads(t); j["depends"].update(minecraft=">=26.2- <26.3-" if target.startswith("26.2") else ">=26.1- <26.2-", java=">=25"); t = json.dumps(j, indent=2, ensure_ascii=False)
+                j = json.loads(t); j["depends"].update(minecraft=mcrange, fabricloader=fl, java=">=25"); t = json.dumps(j, indent=2, ensure_ascii=False)
             t = t.replace("JAVA_21", "JAVA_25")
             f.write_text(t, encoding="utf-8")
             left.update(re.findall(r"\b(?:class|method|field|comp)_\d+\b", t))
     (OUT / "settings.gradle").write_text('''pluginManagement { repositories { maven { url = "https://maven.fabricmc.net/" }; gradlePluginPortal() } }
 rootProject.name = "corbeltag"
 ''')
-    (OUT / "build.gradle").write_text(f'''plugins {{ id "net.fabricmc.fabric-loom" version "1.16-SNAPSHOT" }}
+    (OUT / "build.gradle").write_text(f'''plugins {{ id "net.fabricmc.fabric-loom" version "{loom}" }}
 dependencies {{
     minecraft "com.mojang:minecraft:{target}"
-    implementation "net.fabricmc:fabric-loader:0.19.2"
+    implementation "net.fabricmc:fabric-loader:{loader}"
 }}
 java {{ toolchain {{ languageVersion = JavaLanguageVersion.of(25) }} }}
 tasks.withType(JavaCompile).configureEach {{ options.encoding = "UTF-8" }}

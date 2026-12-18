@@ -14,6 +14,8 @@
  */
 package com.riven.tag.hud;
 
+import com.riven.tag.Input;
+
 import com.riven.tag.hud.HudManager;
 import com.riven.tag.hud.HudModule;
 import java.io.InputStream;
@@ -32,9 +34,6 @@ import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.glfw.GLFWMouseButtonCallback;
-import org.lwjgl.glfw.GLFWMouseButtonCallbackI;
 
 public final class AutoClicker {
     static boolean leftOn = true;
@@ -236,25 +235,7 @@ public final class AutoClicker {
     }
 
     private static boolean inject(Minecraft class_3102, int n) {
-        try {
-            long l = class_3102.getWindow().handle();
-            GLFWMouseButtonCallback gLFWMouseButtonCallback = GLFW.glfwSetMouseButtonCallback((long)l, null);
-            if (gLFWMouseButtonCallback == null) {
-                return false;
-            }
-            try {
-                GLFW.glfwSetMouseButtonCallback((long)l, (GLFWMouseButtonCallbackI)gLFWMouseButtonCallback);
-            }
-            catch (Throwable throwable) {
-                err = "Callback geri yuklenemedi";
-            }
-            gLFWMouseButtonCallback.invoke(l, n, 1, 0);
-            gLFWMouseButtonCallback.invoke(l, n, 0, 0);
-            return true;
-        }
-        catch (Throwable throwable) {
-            return false;
-        }
+        return Input.injectClick(n);
     }
 
     private static void click(Minecraft class_3102, boolean bl) {
@@ -336,9 +317,8 @@ public final class AutoClicker {
             if (d > 0.25) {
                 d = 0.25;
             }
-            long l2 = class_3102.getWindow().handle();
             int n3 = KEY_CODES[keyIdx];
-            boolean bl2 = bl = n3 != 0 && GLFW.glfwGetKey((long)l2, (int)n3) == 1;
+            boolean bl2 = bl = n3 != 0 && Input.getKey(n3) == 1;
             if (bl && !pk && class_3102.screen == null) {
                 AutoClicker.mod.enabled = !AutoClicker.mod.enabled;
                 AutoClicker.saveModule();
@@ -350,7 +330,7 @@ public final class AutoClicker {
                 accR = 0.0;
                 return;
             }
-            boolean bl3 = leftOn && (!hold || GLFW.glfwGetMouseButton((long)l2, (int)0) == 1);
+            boolean bl3 = leftOn && (!hold || Input.getMouse(0) == 1);
             boolean bl4 = skipBlock = bl3 && AutoClicker.lookingAtBlock(class_3102);
             if (bl3 && !skipBlock) {
                 n2 = Math.min((int)(accL += d * (double)lcps), 6);
@@ -361,7 +341,7 @@ public final class AutoClicker {
             } else {
                 accL = 0.0;
             }
-            if (!(!rightOn || hold && GLFW.glfwGetMouseButton((long)l2, (int)1) != 1 || AutoClicker.usingItem(class_3102.player))) {
+            if (!(!rightOn || hold && Input.getMouse(1) != 1 || AutoClicker.usingItem(class_3102.player))) {
                 n2 = Math.min((int)(accR += d * (double)rcps), 6);
                 accR -= (double)((int)accR);
                 for (n = 0; n < n2; ++n) {

@@ -14,6 +14,8 @@
  */
 package com.riven.tag.hud;
 
+import com.riven.tag.Input;
+
 import com.riven.tag.hud.HudManager;
 import com.riven.tag.hud.HudModule;
 import com.riven.tag.hud.RivenMenuScreen;
@@ -36,7 +38,6 @@ import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import org.lwjgl.glfw.GLFW;
 
 public final class More2 {
     private static final Map<String, Object> OPT = new HashMap<String, Object>();
@@ -276,8 +277,7 @@ public final class More2 {
         @Override
         protected List<String> lines(Minecraft class_3102) {
             try {
-                long l = class_3102.getWindow().handle();
-                boolean bl = class_3102.screen == null && GLFW.glfwGetKey((long)l, (int)67) == 1;
+                boolean bl = class_3102.screen == null && Input.getKey(67) == 1;
                 Object object = More2.getOpt(class_3102, "options.fov");
                 if (bl) {
                     Integer n;

@@ -1,5 +1,7 @@
 package com.riven.tag.hud;
 
+import com.riven.tag.Input;
+
 import com.riven.tag.Compat;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -10,7 +12,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Corbel mod menusu (v1.7)
@@ -406,10 +407,10 @@ public final class RivenMenuScreen extends Screen {
     private void renderInner(GuiGraphicsExtractor g, int mx, int my, float delta) {
         Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
-        long win = mc.getWindow().handle();
-        boolean down = GLFW.glfwGetMouseButton(win, 0) == 1;
-        boolean rdown = GLFW.glfwGetMouseButton(win, 1) == 1;
-        boolean shift = GLFW.glfwGetKey(win, 344) == 1;
+        long win = 0L; // pencere tutamaci artik kullanilmiyor (GLFW/SDL bagimsiz Input)
+        boolean down = Input.getMouse(0) == 1;
+        boolean rdown = Input.getMouse(1) == 1;
+        boolean shift = Input.getKey(344) == 1;
         if (shift && !this.prevShift) {
             this.onClose();
             return;
@@ -596,10 +597,10 @@ public final class RivenMenuScreen extends Screen {
     // ------------------------------------------------------------ modul listesi
     private void keyScroll(long win, float dt, boolean list) {
         float d = 0.0f;
-        if (GLFW.glfwGetKey(win, 265) == 1) {
+        if (Input.getKey(265) == 1) {
             d -= dt * 420.0f;
         }
-        if (GLFW.glfwGetKey(win, 264) == 1) {
+        if (Input.getKey(264) == 1) {
             d += dt * 420.0f;
         }
         if (list) {

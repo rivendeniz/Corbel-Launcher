@@ -1,12 +1,13 @@
 package com.riven.tag.hud;
 
+import com.riven.tag.Input;
+
 import com.riven.tag.Compat;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import org.lwjgl.glfw.GLFW;
 
 /** Corbel karsilama ekrani - oyun her acildiginda ana menude yalnizca bir kez gosterilir. */
 public final class WelcomeScreen extends Screen {
@@ -138,9 +139,8 @@ public final class WelcomeScreen extends Screen {
     private void renderInner(GuiGraphicsExtractor g, int mx, int my, float delta) {
         Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
-        long win = mc.getWindow().handle();
-        boolean down = GLFW.glfwGetMouseButton(win, 0) == 1;
-        boolean key = GLFW.glfwGetKey(win, 257) == 1 || GLFW.glfwGetKey(win, 32) == 1 || GLFW.glfwGetKey(win, 335) == 1;
+        boolean down = Input.getMouse(0) == 1;
+        boolean key = Input.getKey(257) == 1 || Input.getKey(32) == 1 || Input.getKey(335) == 1;
         boolean click = down && !this.prevDown;
         boolean press = key && !this.prevKey;
         this.prevDown = down;

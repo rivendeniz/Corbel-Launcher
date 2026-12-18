@@ -15,6 +15,8 @@
  */
 package com.riven.tag.hud;
 
+import com.riven.tag.Input;
+
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -41,7 +43,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.class_310;
 import net.minecraft.class_332;
 import net.minecraft.class_437;
-import org.lwjgl.glfw.GLFW;
 
 public final class HudManager {
     public static final List<HudModule> MODULES = Extr2.build(new HudModule[]{new Modules.Fps(), new Modules.Keystrokes(), new Modules.Cps(), new Modules.Ping(), new Modules.Coords(), new Modules.Speed(), new Modules.Clock(), new Modules.Session(), new Modules.Ram(), new Modules.Server(), new Modules.WorldTime(), new Modules.Armor()});
@@ -130,7 +131,7 @@ public final class HudManager {
             return;
         }
         HudManager.measure(mc);
-        boolean bl = menuKey = GLFW.glfwGetKey((long)mc.method_22683().method_4490(), (int)344) == 1;
+        boolean bl = menuKey = Input.getKey(344) == 1;
         if (menuKey && !prevMenuKey && mc.field_1755 == null) {
             mc.method_1507((class_437)new RivenMenuScreen());
         }

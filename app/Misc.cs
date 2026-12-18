@@ -36,20 +36,33 @@ public static class Instances
             if (b.ContainsKey("color")) inst["color"] = (((int)b["color"]) % 8 + 8) % 8;
             if (b.ContainsKey("icon_key")) { var k = (string)b["icon_key"]; if (!App.IconKeys.Contains(k)) throw new ApiError("Geçersiz ikon."); inst["icon_key"] = k;
                 if ((bool?)inst["custom_icon"] == true) { inst["custom_icon"] = false; inst["icon_rev"] = ((int?)inst["icon_rev"] ?? 0) + 1; try { File.Delete(Path.Combine(App.InstanceDir(inst), "icon.png")); } catch { } } }
-            App.WriteJson(App.InstancesFile, items); return inst;
+            App.WriteJson(App.InstancesFile, items); try { InstallTagJar(inst); } catch { } return inst;
         }
     }
     // ---- Corbel Tag modu
-    // 1.21 - 1.21.x -> evrensel jar, 26.x -> Mojang adlariyla derlenen jar
-    public static string TagJarName(string mc) =>
-        mc == "1.21" || (mc ?? "").StartsWith("1.21.") ? "corbeltag-1.21.x.jar" :
-        mc == "26.1" || (mc ?? "").StartsWith("26.1.") ? "corbeltag-26.jar" :
-        mc == "26.2" || (mc ?? "").StartsWith("26.2.") ? "corbeltag-26.2.jar" : "corbeltag-" + mc + ".jar";
+    // 1.21 - 1.21.x -> evrensel jar, 26.1 / 26.2 / 26.3 -> Mojang adlariyla derlenen ayri jar'lar.
+    // Surum adi "26.3-rc1", "1.21.11-pre3", "26.2-snapshot-4" gibi on surumler olsa bile bas kisimdan (major.minor) eslenir.
+    public static string TagJarName(string mc)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(mc ?? "", @"^(\d+)\.(\d+)");
+        if (m.Success)
+        {
+            int a = int.Parse(m.Groups[1].Value), b = int.Parse(m.Groups[2].Value);
+            if (a == 1 && b == 21) return "corbeltag-1.21.x.jar";
+            if (a == 26 && b == 1) return "corbeltag-26.jar";
+            if (a == 26 && b == 2) return "corbeltag-26.2.jar";
+            if (a == 26 && b == 3) return "corbeltag-26.3.jar";
+        }
+        return "corbeltag-" + mc + ".jar";
+    }
     public static bool TagAvailable(JsonObject i) => File.Exists(Path.Combine(App.Base, "mods", TagJarName((string)i["mc_version"])));
+    // Corbel Tag Fabric modudur: Forge instance'larina konmaz (varsa eski kopya silinir); diger tum surumlerde instance'in mods klasorune kopyalanir.
     public static void InstallTagJar(JsonObject inst)
     {
-        var md = Path.Combine(App.InstanceDir(inst), "mods"); Directory.CreateDirectory(md);
-        var src = Path.Combine(App.Base, "mods", TagJarName((string)inst["mc_version"])); var keep = File.Exists(src) ? Path.GetFileName(src) : null;
+        var mc = (string)inst["mc_version"]; var md = Path.Combine(App.InstanceDir(inst), "mods"); Directory.CreateDirectory(md);
+        var src = Path.Combine(App.Base, "mods", TagJarName(mc));
+        bool want = (string)inst["loader"] != "forge" && App.McSupportsFabric(mc) && File.Exists(src);
+        var keep = want ? Path.GetFileName(src) : null;
         foreach (var old in Directory.GetFiles(md, App.RivenModPrefix + "*.jar").Concat(Directory.GetFiles(md, "riventag-*.jar"))) if (Path.GetFileName(old) != keep) try { File.Delete(old); } catch { }
         if (keep != null) { var d = Path.Combine(md, keep); if (!File.Exists(d) || new FileInfo(d).Length != new FileInfo(src).Length || File.GetLastWriteTimeUtc(d) != File.GetLastWriteTimeUtc(src)) File.Copy(src, d, true); }
     }

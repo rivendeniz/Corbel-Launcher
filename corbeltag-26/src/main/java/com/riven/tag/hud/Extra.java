@@ -9,6 +9,8 @@
  */
 package com.riven.tag.hud;
 
+import com.riven.tag.Input;
+
 import com.riven.tag.hud.AutoClicker;
 import com.riven.tag.hud.HudManager;
 import com.riven.tag.hud.HudModule;
@@ -20,7 +22,6 @@ import java.util.Locale;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import org.lwjgl.glfw.GLFW;
 
 public final class Extra {
     private Extra() {
@@ -144,9 +145,8 @@ public final class Extra {
         protected List<String> lines(Minecraft class_3102) {
             try {
                 boolean bl;
-                long l = class_3102.getWindow().handle();
-                boolean bl2 = GLFW.glfwGetMouseButton((long)l, (int)0) == 1;
-                boolean bl3 = bl = GLFW.glfwGetMouseButton((long)l, (int)1) == 1;
+                boolean bl2 = Input.getMouse(0) == 1;
+                boolean bl3 = bl = Input.getMouse(1) == 1;
                 if (class_3102.screen == null) {
                     if (bl2 && !this.pl) {
                         ++this.l;
