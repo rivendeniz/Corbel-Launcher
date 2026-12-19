@@ -6,9 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Corbel Launcher</AssemblyName>
     <RootNamespace>Riven</RootNamespace>
-    <Version>2.6.02</Version>
-    <AssemblyVersion>2.6.02.0</AssemblyVersion>
-    <FileVersion>2.6.02.0</FileVersion>
+    <Version>2.6.3</Version>
+    <AssemblyVersion>2.6.3.0</AssemblyVersion>
+    <FileVersion>2.6.3.0</FileVersion>
     <ApplicationIcon>../riven.ico</ApplicationIcon>
     <InvariantGlobalization>true</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

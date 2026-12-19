@@ -9,6 +9,8 @@ import java.time.temporal.IsoFields;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * Corbel Tag - ek moduller (v1.7).
@@ -36,14 +38,48 @@ public final class More3 {
     }
 
     public static final class Watermark extends HudModule {
+        // Corbel logosu: blok karakterler icerisinden olusturulmus "C" simgesi.
+        private static final String[] CORBEL_LOGO = new String[]{
+            "  CCCCC  ",
+            " CC   CC ",
+            "C       C",
+            "C       C",
+            "C       C",
+            "C       C",
+            "C       C",
+            " CC   CC ",
+            "  CCCCC  "
+        };
+
         public Watermark() {
-            super("filigran", "Corbel Filigran\u0131", "Ekranda k\u00fc\u00e7\u00fck bir Corbel yaz\u0131s\u0131 g\u00f6sterir", false, 460, 6);
+            super("filigran", "Corbel Filigran\u0131", "Ekranda k\u00fc\u00e7\u00fck bir Corbel logosu ve yaz\u0131s\u0131 g\u00f6sterir", false, 460, 6);
             this.flag("sub", "Alt sat\u0131rda 'Corbel Launcher' yaz", true);
         }
 
         @Override
         protected List<String> lines(Minecraft mc) {
             return this.flag("sub") ? List.of("Corbel", "Corbel Launcher") : List.of("Corbel");
+        }
+
+        @Override
+        public int height(Font font, Minecraft mc) {
+            return Math.max(this.lines(mc).size() * 10, CORBEL_LOGO.length * 9) + 4;
+        }
+
+        @Override
+        protected void drawBody(GuiGraphicsExtractor ctx, Font font, Minecraft mc, int dx, int dy, int w, int h) {
+            int col = this.color();
+            int t = dy + 3;
+            for (String row : CORBEL_LOGO) {
+                this.text(ctx, font, row, dx + 4, t, col);
+                t += 9;
+            }
+            t = dy + 3;
+            int tx = dx + 4 + 44;
+            for (String s : this.lines(mc)) {
+                this.text(ctx, font, s, tx, t, col);
+                t += 10;
+            }
         }
     }
 

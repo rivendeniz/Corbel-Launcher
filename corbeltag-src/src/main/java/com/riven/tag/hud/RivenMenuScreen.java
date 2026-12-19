@@ -354,7 +354,7 @@ public final class RivenMenuScreen extends class_437 {
                 String ch = String.valueOf(t.charAt(i));
                 int col = L[3] == 0xFF ? mix(0xFFFFFFFF, 0xFFE0D6FF, i / 5.0f) : L[2];
                 this.text(g, f, ch, cx + L[0], by + L[1], alpha(col, L[3]));
-                cx += f.method_1727(ch) - 1;
+                cx += f.method_1727(ch) + 2;
             }
             total = cx - bx;
         }

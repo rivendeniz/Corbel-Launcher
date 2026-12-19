@@ -156,8 +156,35 @@ public final class Input {
             if (sdlMouse != null) {
                 Object mask = sdlMouse.invoke(null, null, null);
                 int bits = ((Number) mask).intValue();
-                int sdlButton = button == 0 ? 1 : button == 1 ? 3 : 2;
+                int sdlButton = button == 0 ? 1 : button == 1 ? 2 : 3;
                 return (bits & (1 << (sdlButton - 1))) != 0 ? 1 : 0;
+            }
+            // SDL3'de SDLMouse yuklenememis: Minecraft'in kendi fare durumunu dene.
+            try {
+                Class<?> mc = cls("net.minecraft.class_310", "net.minecraft.client.Minecraft");
+                Object inst = mc.getMethod(java.util.Arrays.asList(mc.getMethods()).stream().anyMatch(m -> m.getName().equals("getInstance")) ? "getInstance" : "method_1551").invoke(null);
+                Object mouse = null;
+                for (java.lang.reflect.Field f : mc.getDeclaredFields()) {
+                    if (f.getName().equals("mouse") || f.getName().equals("field_2165")) {
+                        f.setAccessible(true);
+                        mouse = f.get(inst);
+                        break;
+                    }
+                }
+                if (mouse != null) {
+                    Method pressed = null;
+                    for (Method m : mouse.getClass().getMethods()) {
+                        if (m.getName().equals("buttonPressed") || m.getName().equals("method_15983") || m.getName().equals("isButtonDown")) {
+                            pressed = m;
+                            break;
+                        }
+                    }
+                    if (pressed != null) {
+                        return Boolean.TRUE.equals(pressed.invoke(mouse, button)) ? 1 : 0;
+                    }
+                }
+            } catch (Throwable t) {
+                // okunamadi
             }
         } catch (Throwable t) {
             // okunamadi
