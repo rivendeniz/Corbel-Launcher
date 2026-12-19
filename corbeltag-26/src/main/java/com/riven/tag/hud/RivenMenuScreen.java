@@ -514,7 +514,7 @@ public final class RivenMenuScreen extends Screen {
             this.rr(g, lx + 5, wy + 15, 8, 8, 2, ACCENT2);
             lx += 26;
         }
-        int tw = this.title(g, font, lx, wy + 9, 2.0f);
+        int tw = this.title(g, font, lx, wy + 11, 2.0f);
         if (this.page == 1) {
             this.text(g, font, ">", lx + tw + 8, wy + 14, MUTED);
             String nm = fit(font, this.selected.name, Math.max(40, ww - (lx - wx) - tw - 130));

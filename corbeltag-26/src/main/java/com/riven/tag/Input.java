@@ -1,6 +1,8 @@
 package com.riven.tag;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.FloatBuffer;
 
 /**
  * Surumden bagimsiz klavye/fare okuma katmani (1.21 - 26.3).
@@ -16,6 +18,10 @@ public final class Input {
     private static Method glfwMouse;
     private static Method glfwSetCb;
     private static Method keyDown1;
+    // SDL3: SDL_GetMouseState via LWJGL function pointer (SDLMouse$Functions.GetMouseState is a long address)
+    private static Object sdlMouseFunc;
+    private static Method sdlMouseInvoke;
+    // SDL3 fallback: direct static method (if LWJGL exposes one)
     private static Method sdlMouse;
     private static Object mouseHandlerHolder;
 
@@ -70,9 +76,34 @@ public final class Input {
             // tus okunamaz
         }
         try {
-            Class<?> sm = cls("org.lwjgl.sdl.SDLMouse");
+            Class<?> sm = cls("org.lwjgl.sdl.SDLMouse", "org.lwjgl.sdl.SDL");
             if (sm != null) {
-                sdlMouse = sm.getMethod("SDL_GetMouseState", float[].class, float[].class);
+                // SDL3'de SDL_GetMouseState bir Java static metodu degil, SDLMouse$Functions.GetMouseState
+                // alaninda tutulur bir fonksiyon isaretcisi (long) adresidir.
+                // org.lwjgl.system.Function.create(address, interface) ile cagirilebilir hale getiririz.
+                try {
+                    Class<?> funcs = cls("org.lwjgl.sdl.SDLMouse$Functions");
+                    if (funcs != null) {
+                        Field fptr = funcs.getField("GetMouseState");
+                        long ptr = fptr.getLong(null);
+                        if (ptr != 0L) {
+                            Class<?> functionCls = cls("org.lwjgl.system.Function");
+                            Method create = functionCls.getMethod("create", long.class, Class.class);
+                            sdlMouseFunc = create.invoke(null, ptr, SDLGetMouseState.class);
+                            sdlMouseInvoke = sdlMouseFunc.getClass().getMethod("invoke", FloatBuffer.class, FloatBuffer.class);
+                        }
+                    }
+                } catch (Throwable t) {
+                    // isaretci yolu calismadi, direct static method denenecek
+                }
+                // Direct static method fallback (some LWJGL builds expose SDL_GetMouseState as a Java method)
+                if (sdlMouseInvoke == null) {
+                    try {
+                        sdlMouse = sm.getMethod("SDL_GetMouseState", FloatBuffer.class, FloatBuffer.class);
+                    } catch (NoSuchMethodException e) {
+                        // yok, sdlMouse null kalir
+                    }
+                }
             }
         } catch (Throwable t) {
             // fare okunamaz
@@ -82,7 +113,12 @@ public final class Input {
     private static long handle() {
         try {
             Class<?> mc = cls("net.minecraft.class_310", "net.minecraft.client.Minecraft");
-            Object inst = mc.getMethod(java.util.Arrays.asList(mc.getMethods()).stream().anyMatch(m -> m.getName().equals("getInstance")) ? "getInstance" : "method_1551").invoke(null);
+            Object inst;
+            try {
+                inst = mc.getMethod("getInstance").invoke(null);
+            } catch (NoSuchMethodException e) {
+                inst = mc.getMethod("method_1551").invoke(null);
+            }
             Object win = call(inst, mc, "method_22683", "getWindow");
             Object h = call(win, win.getClass(), "method_4490", "handle", "getHandle");
             return h instanceof Long ? (Long) h : 0L;
@@ -151,8 +187,21 @@ public final class Input {
         try {
             if (glfw) {
                 long h = handle();
-                return h != 0L ? ((Integer) glfwMouse.invoke(null, h, button)) : 0;
+                if (h != 0L) {
+                    return ((Integer) glfwMouse.invoke(null, h, button));
+                }
+                // GLFW class var fakat pencere yok (SDL3 ortami): SDL3'ye dus.
             }
+            // SDL3: fonksiyon isaretcisi yolu (SDLMouse$Functions.GetMouseState -> org.lwjgl.system.Function)
+            if (sdlMouseFunc != null && sdlMouseInvoke != null) {
+                FloatBuffer xb = FloatBuffer.allocate(1);
+                FloatBuffer yb = FloatBuffer.allocate(1);
+                Object mask = sdlMouseInvoke.invoke(sdlMouseFunc, xb, yb);
+                int bits = ((Number) mask).intValue();
+                int sdlButton = button == 0 ? 1 : button == 1 ? 2 : 3;
+                return (bits & (1 << (sdlButton - 1))) != 0 ? 1 : 0;
+            }
+            // SDL3: direct static method fallback
             if (sdlMouse != null) {
                 Object mask = sdlMouse.invoke(null, null, null);
                 int bits = ((Number) mask).intValue();
@@ -162,21 +211,33 @@ public final class Input {
             // SDL3'de SDLMouse yuklenememis: Minecraft'in kendi fare durumunu dene.
             try {
                 Class<?> mc = cls("net.minecraft.class_310", "net.minecraft.client.Minecraft");
-                Object inst = mc.getMethod(java.util.Arrays.asList(mc.getMethods()).stream().anyMatch(m -> m.getName().equals("getInstance")) ? "getInstance" : "method_1551").invoke(null);
+                Object inst;
+                try {
+                    inst = mc.getMethod("getInstance").invoke(null);
+                } catch (NoSuchMethodException e) {
+                    inst = mc.getMethod("method_1551").invoke(null);
+                }
                 Object mouse = null;
-                for (java.lang.reflect.Field f : mc.getDeclaredFields()) {
-                    if (f.getName().equals("mouse") || f.getName().equals("field_2165")) {
+                for (Field f : mc.getDeclaredFields()) {
+                    String fn = f.getName();
+                    if (fn.equals("mouse") || fn.equals("field_2165") || fn.startsWith("field_")) {
                         f.setAccessible(true);
-                        mouse = f.get(inst);
-                        break;
+                        Object v = f.get(inst);
+                        if (v != null) {
+                            mouse = v;
+                            break;
+                        }
                     }
                 }
                 if (mouse != null) {
                     Method pressed = null;
                     for (Method m : mouse.getClass().getMethods()) {
-                        if (m.getName().equals("buttonPressed") || m.getName().equals("method_15983") || m.getName().equals("isButtonDown")) {
-                            pressed = m;
-                            break;
+                        String mn = m.getName();
+                        if (mn.equals("buttonPressed") || mn.equals("method_15983") || mn.equals("isButtonDown") || mn.startsWith("method_")) {
+                            if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == int.class) {
+                                pressed = m;
+                                break;
+                            }
                         }
                     }
                     if (pressed != null) {
@@ -231,5 +292,10 @@ public final class Input {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /** SDL_GetMouseState(float* x, float* y) -> Uint32 button mask imzasi. */
+    private interface SDLGetMouseState {
+        int invoke(FloatBuffer x, FloatBuffer y);
     }
 }
