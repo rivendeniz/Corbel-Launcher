@@ -70,10 +70,12 @@ public static class Program
         App.Cfg = App.ReadJson(App.ConfigFile, new JsonObject()) as JsonObject ?? new JsonObject();
         Define();
         var listener = StartServer(); var url = $"http://127.0.0.1:{App.Port}/";
-        Task.Run(() => { try { Instances_TagAll(); } catch { } });
-        Task.Run(async () => { await Task.Delay(6000); try { Crash.ScanOnStartup(); } catch { } });
+        using var bgCts = new CancellationTokenSource();
+        Task.Run(() => { try { Instances_TagAll(); } catch (Exception e) { App.Log("Başlangıçta Corbel Tag eşitlenemedi: " + e.Message); } });
+        Task.Run(async () => { await Task.Delay(6000, bgCts.Token); try { Crash.ScanOnStartup(); } catch (Exception e) { App.Log("Çökme taraması başarısız: " + e.Message); } }, bgCts.Token);
         if (!Native.CoreReady) App.Log("Yerel çekirdek (riven_core) bulunamadı; dahili C# çekirdeği kullanılıyor, tüm özellikler çalışır.");
-        Task.Run(Auth.AutoLogin); Discord.Start(); Task.Run(async () => { await Task.Delay(8000); while (true) { Updater.Cycle(); await Task.Delay(TimeSpan.FromMinutes(10)); } });
+        Task.Run(Auth.AutoLogin); Discord.Start();
+        Task.Run(async () => { await Task.Delay(8000, bgCts.Token); while (!bgCts.IsCancellationRequested) { Updater.Cycle(); await Task.Delay(TimeSpan.FromMinutes(10), bgCts.Token); } }, bgCts.Token);
         try
         {
             var win = new PhotinoWindow();
@@ -94,9 +96,10 @@ public static class Program
         }
         catch (Exception e) { App.Log("Pencere açılamadı, tarayıcı kullanılıyor: " + e.Message); BrowserFallback(url); while ((DateTime.UtcNow - App.Ping).TotalSeconds < 120 && App.Bye == null) Thread.Sleep(1000); }
         foreach (var pid in App.Running.Values.ToList()) { /* oyunlar launcher kapansa da devam eder */ }
+        bgCts.Cancel();
         listener.Close();
     }
-    static void Instances_TagAll() { foreach (var i in App.LoadInstances().OfType<JsonObject>()) try { Instances.InstallTagJar(i); } catch { } }
+    static void Instances_TagAll() { foreach (var i in App.LoadInstances().OfType<JsonObject>()) try { Instances.InstallTagJar(i); } catch (Exception e) { App.Log($"Corbel Tag atlandı ({i["name"]}): {e.Message}"); } }
     static void BrowserFallback(string url)
     {
         foreach (var n in new[] { "microsoft-edge", "google-chrome", "chromium", "chromium-browser", "msedge", "chrome" })

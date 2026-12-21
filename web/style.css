@@ -1020,10 +1020,15 @@ h2::after { background: linear-gradient(90deg, rgba(var(--glow), .5), transparen
 /* Pencere odakta değilken hiçbir animasyon çalışmasın */
 .idle *, .idle *::before, .idle *::after { animation-play-state: paused !important; }
 
-.afk-levels { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.afk-levels { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
 .afk-lv { display: inline-flex; align-items: center; gap: 8px; border-color: color-mix(in srgb, var(--lv) 45%, var(--line)); }
 .afk-lv b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--lv); color: #0b1410; font-size: 13px; }
 .afk-lv.on { background: color-mix(in srgb, var(--lv) 22%, transparent); box-shadow: 0 0 0 1px var(--lv) inset; }
+.afk-skins { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+.afk-skins-lbl { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--muted); margin-right: 4px; text-transform: uppercase; }
+.afk-sk { display: inline-flex; align-items: center; gap: 7px; border-color: color-mix(in srgb, var(--sk) 40%, var(--line)); }
+.afk-sk i { width: 10px; height: 10px; border-radius: 50%; background: var(--sk); box-shadow: 0 0 8px color-mix(in srgb, var(--sk) 70%, transparent); }
+.afk-sk.on { background: color-mix(in srgb, var(--sk) 24%, transparent); box-shadow: 0 0 0 1px var(--sk) inset; color: #fff; }
 
 .server-manager { display: grid; gap: 16px; }.server-thumb { background: rgba(255,255,255,.08); color: #92e9d3; }.server-address { font-family: ui-monospace, Consolas, monospace; }
 .server-ico { width: 26px; height: 26px; border-radius: 6px; image-rendering: pixelated; object-fit: cover; }

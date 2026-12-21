@@ -18,13 +18,13 @@ public static class Instances
             ["created"] = Now(), ["last_played"] = 0, ["icon_key"] = iconKey, ["custom_icon"] = false, ["icon_rev"] = 0 };
         lock (App.DataLock) { var a = App.LoadInstances(); a.Add(inst.DeepClone()); App.WriteJson(App.InstancesFile, a); }
         foreach (var s in new[] { "mods", "resourcepacks", "shaderpacks", "saves" }) Directory.CreateDirectory(Path.Combine(App.InstanceDir(inst), s));
-        try { InstallTagJar(inst); } catch { } return inst;
+        try { InstallTagJar(inst); } catch (Exception e) { App.Log("Corbel Tag kopyalanamadı: " + e.Message); } return inst;
     }
     public static double Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0;
     public static void Remove(JsonObject inst)
     {
         lock (App.DataLock) { var a = new JsonArray(App.LoadInstances().Where(i => (string)i["id"] != (string)inst["id"]).Select(i => i.DeepClone()).ToArray()); App.WriteJson(App.InstancesFile, a); }
-        var t = Path.GetFullPath(App.InstanceDir(inst)); if (Path.GetDirectoryName(t) == Path.GetFullPath(App.InstancesDir) && Directory.Exists(t)) try { Directory.Delete(t, true); } catch { }
+        var t = Path.GetFullPath(App.InstanceDir(inst)); if (Path.GetDirectoryName(t) == Path.GetFullPath(App.InstancesDir) && Directory.Exists(t)) try { Directory.Delete(t, true); } catch (Exception e) { App.Log("Instance klasörü silinemedi: " + e.Message); }
     }
     public static JsonObject Update(string id, JsonObject b)
     {
@@ -35,8 +35,8 @@ public static class Instances
             if (b.ContainsKey("ram")) { int r = (int)b["ram"]; if (r < 1024 || r > 32768) throw new ApiError("RAM 1024-32768 MB arasında olmalı."); inst["ram"] = r; }
             if (b.ContainsKey("color")) inst["color"] = (((int)b["color"]) % 8 + 8) % 8;
             if (b.ContainsKey("icon_key")) { var k = (string)b["icon_key"]; if (!App.IconKeys.Contains(k)) throw new ApiError("Geçersiz ikon."); inst["icon_key"] = k;
-                if ((bool?)inst["custom_icon"] == true) { inst["custom_icon"] = false; inst["icon_rev"] = ((int?)inst["icon_rev"] ?? 0) + 1; try { File.Delete(Path.Combine(App.InstanceDir(inst), "icon.png")); } catch { } } }
-            App.WriteJson(App.InstancesFile, items); try { InstallTagJar(inst); } catch { } return inst;
+                if ((bool?)inst["custom_icon"] == true) { inst["custom_icon"] = false; inst["icon_rev"] = ((int?)inst["icon_rev"] ?? 0) + 1; try { File.Delete(Path.Combine(App.InstanceDir(inst), "icon.png")); } catch (Exception e) { App.Log("Özel ikon silinemedi: " + e.Message); } } }
+            App.WriteJson(App.InstancesFile, items); try { InstallTagJar(inst); } catch (Exception e) { App.Log("Corbel Tag güncellenemedi: " + e.Message); } return inst;
         }
     }
     // ---- Corbel Tag modu
@@ -56,14 +56,14 @@ public static class Instances
         return "corbeltag-" + mc + ".jar";
     }
     public static bool TagAvailable(JsonObject i) => File.Exists(Path.Combine(App.Base, "mods", TagJarName((string)i["mc_version"])));
-    // Corbel Tag Fabric modudur: Forge instance'larina konmaz (varsa eski kopya silinir); diger tum surumlerde instance'in mods klasorune kopyalanir.
+    // Corbel Tag Fabric modudur: yalnizca Fabric instance'larina kopyalanir (digerlerinde varsa eski kopya silinir).
     public static void InstallTagJar(JsonObject inst)
     {
         var mc = (string)inst["mc_version"]; var md = Path.Combine(App.InstanceDir(inst), "mods"); Directory.CreateDirectory(md);
         var src = Path.Combine(App.Base, "mods", TagJarName(mc));
-        bool want = (string)inst["loader"] != "forge" && App.McSupportsFabric(mc) && File.Exists(src);
+        bool want = (string)inst["loader"] == "fabric" && App.McSupportsFabric(mc) && File.Exists(src);
         var keep = want ? Path.GetFileName(src) : null;
-        foreach (var old in Directory.GetFiles(md, App.RivenModPrefix + "*.jar").Concat(Directory.GetFiles(md, "riventag-*.jar"))) if (Path.GetFileName(old) != keep) try { File.Delete(old); } catch { }
+        foreach (var old in Directory.GetFiles(md, App.RivenModPrefix + "*.jar").Concat(Directory.GetFiles(md, "riventag-*.jar"))) if (Path.GetFileName(old) != keep) try { File.Delete(old); } catch (Exception e) { App.Log("Eski Corbel Tag silinemedi: " + e.Message); }
         if (keep != null) { var d = Path.Combine(md, keep); if (!File.Exists(d) || new FileInfo(d).Length != new FileInfo(src).Length || File.GetLastWriteTimeUtc(d) != File.GetLastWriteTimeUtc(src)) File.Copy(src, d, true); }
     }
     // ---- options.txt resourcePacks
@@ -83,7 +83,7 @@ public static class Instances
             using (var z = new ZipArchive(ms, ZipArchiveMode.Create, true))
             {
                 void Add(string n, byte[] d) { var e = z.CreateEntry(n); using var s = e.Open(); s.Write(d); }
-                Add("pack.mcmeta", Encoding.UTF8.GetBytes("{\"pack\":{\"pack_format\":34,\"supported_formats\":{\"min_inclusive\":1,\"max_inclusive\":999},\"description\":\"Corbel skin\"}}"));
+                Add("pack.mcmeta", Encoding.UTF8.GetBytes(ThemeMcmeta((string)inst["mc_version"], "Corbel skin")));
                 foreach (var n in new[] { "alex", "ari", "efe", "kai", "makena", "noor", "steve", "sunny", "zuri" }) { Add($"assets/minecraft/textures/entity/player/wide/{n}.png", skin); Add($"assets/minecraft/textures/entity/player/slim/{n}.png", skin); }
                 Add("assets/minecraft/textures/entity/steve.png", skin); Add("assets/minecraft/textures/entity/alex.png", skin);
             }
@@ -113,10 +113,10 @@ public static class Instances
         if (rel == "separator.png") { foreach (var n in new[] { "header_separator", "footer_separator", "inworld_header_separator", "inworld_footer_separator" }) yield return G + n + ".png"; yield break; }
     }
     // 1.21.9+ yalnizca min_format/max_format kabul eder (eski pack_format/supported_formats ile pack "bozuk" sayilip yuklenmez); eski surumler eski bicimi ister.
-    static string ThemeMcmeta(string mcv)
+    static string ThemeMcmeta(string mcv, string desc = "Corbel UI")
     {
-        if (App.CmpVer(mcv, "1.21.9") >= 0) return "{\"pack\":{\"description\":\"Corbel UI\",\"min_format\":[69,0],\"max_format\":[999,0]}}";
-        return "{\"pack\":{\"pack_format\":34,\"supported_formats\":{\"min_inclusive\":1,\"max_inclusive\":999},\"description\":\"Corbel UI\"}}";
+        if (App.CmpVer(mcv, "1.21.9") >= 0) return $"{{\"pack\":{{\"description\":\"{desc}\",\"min_format\":[69,0],\"max_format\":[999,0]}}}}";
+        return $"{{\"pack\":{{\"pack_format\":34,\"supported_formats\":{{\"min_inclusive\":1,\"max_inclusive\":999}},\"description\":\"{desc}\"}}}}";
     }
     // Her acilista: pack "uyumsuz" listesinde ise cikar; oyun dilini bir kereye mahsus Turkce yap (sonra kullanicinin secimine dokunma).
     static void OptionsFixTheme(string opt)
@@ -366,7 +366,7 @@ public static class Fps
         ("moreculling", "More Culling", "Görünmeyen blok yüzeylerini çizmez"),
         ("scalablelux", "ScalableLux", "Işık hesaplamasını kat kat hızlandırır"),
         ("dynamic-fps", "Dynamic FPS", "Oyun arka plandayken kaynak kullanımını düşürür") };
-    const int ExtraMax = 0;   // ek mod araması kapalı: yalnızca yukarıdaki kısa, en etkili liste kurulur
+    static readonly int ExtraMax = 0;   // ek mod araması kapalı: yalnızca yukarıdaki kısa, en etkili liste kurulur
     // Sodium/ScalableLux ile çakışan veya çizim motorunu değiştiren / FPS modu olmayan projeler kurulmaz
     static readonly HashSet<string> Block = new() { "optifine", "optifabric", "canvas", "canvas-renderer", "nvidium", "vulkanmod", "embeddium", "rubidium", "oculus", "iris", "starlight", "phosphor", "distanthorizons", "voxy", "sodium-fabric", "lithium-fabric", "fabric-api-fork", "optiforge", "vanillafix", "nvidium-compat" };
     static string status = "idle", instance, message = "", hardware = ""; static readonly List<JsonObject> steps = new(); static readonly object L = new();

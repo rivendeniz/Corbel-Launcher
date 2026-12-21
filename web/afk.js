@@ -30,8 +30,29 @@ const AFKGame = (() => {
   const rnd = Math.random;
   const pick = (a) => a[(rnd() * a.length) | 0];
   const T_ = (s) => (typeof tr === 'function' ? tr(s) : s);
-  /* Yılbaşı teması açıkken koşucu Noel Baba olur, sahne de süslenir (ağaç, ışık zinciri, hediye, kar). */
+  /* Yılbaşı teması açıkken "Otomatik" skin Noel Baba olur; diğer skin'ler her zaman seçilebilir. */
   const XMAS = () => { try { return document.documentElement.getAttribute('data-theme') === 'newyear'; } catch (_) { return false; } };
+  const SKINS = [
+    { id: 'auto',     name: 'Klasik',     col: '#2bb5b5' },
+    { id: 'sonic',    name: 'Sonic',      col: '#2563eb' },
+    { id: 'v1',       name: 'V1 (ULTRA)', col: '#facc15' },
+    { id: 'steve',    name: 'Steve',      col: '#00b4d8' },
+    { id: 'santa',    name: 'Noel Baba',  col: '#ef4444' },
+    { id: 'creeper',  name: 'Creeper',    col: '#4ade80' },
+    { id: 'shadow',   name: 'Shadow',     col: '#dc2626' },
+    { id: 'enderman', name: 'Enderman',   col: '#a855f7' },
+  ];
+  let skinId = 'auto';
+  try {
+    const sv = localStorage.getItem('corbel_afk_skin');
+    if (sv && SKINS.some((s) => s.id === sv)) skinId = sv;
+  } catch (_) { /* depolama kapalı */ }
+  const activeSkin = () => (skinId === 'auto' ? (XMAS() ? 'santa' : 'classic') : skinId);
+  function setSkin(id) {
+    if (!SKINS.some((s) => s.id === id)) return;
+    skinId = id;
+    try { localStorage.setItem('corbel_afk_skin', id); } catch (_) { /* yoksay */ }
+  }
 
   const BIOMES = [
     { name: 'Çim Ovası', skyTop: '#3d9bff', skyBot: '#c3e8ff', hillA: '#86cd80', hillB: '#5fae5f', top: '#5dbb3c', topHi: '#92e65e',
@@ -938,7 +959,8 @@ const AFKGame = (() => {
     ctx.restore();
   }
 
-  function drawScarf(air, a, lean) {
+  function drawScarf(air, a, lean, sk) {
+    if (sk === 'steve' || sk === 'creeper') return;
     const n = 7, spd = clamp(R.sf || 1, 0.7, 1.5);
     const pts = [];
     for (let i = 0; i <= n; i++) {
@@ -946,32 +968,62 @@ const AFKGame = (() => {
       pts.push([-2 - i * (5.2 + spd * 1.6), -34 + Math.sin(time * 11 - i * 0.9) * (1.1 + i * 0.7)
         + (air ? -a * f * 9 : f * 1.2) - lean * f * 7]);
     }
-    for (const [wd, col] of XMAS() ? [[6, '#15803d'], [3.4, '#4ade80']] : [[6, '#c93b3b'], [3.4, '#ff6b6b']]) {
+    const cols = sk === 'santa' ? [[6, '#15803d'], [3.4, '#4ade80']]
+      : sk === 'sonic' ? [[7, '#1d4ed8'], [3.5, '#60a5fa']]
+      : sk === 'shadow' ? [[6.5, '#7f1d1d'], [3.2, '#ef4444']]
+      : sk === 'v1' ? [[5.5, '#1e3a8a'], [2.8, '#facc15']]
+      : sk === 'enderman' ? [[5.5, '#581c87'], [2.6, '#c084fc']]
+      : [[6, '#c93b3b'], [3.4, '#ff6b6b']];
+    for (const [wd, col] of cols) {
       ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
       ctx.beginPath(); pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.stroke();
     }
   }
 
+  function drawV1Wings(air) {
+    const flap = air ? Math.sin(time * 18) * 0.14 : Math.sin(time * 4) * 0.05;
+    const spread = air ? 1.15 : 0.78;
+    ctx.save(); ctx.translate(-7, -27);
+    const angs = [-1.05, -0.7, -0.35, 0.0];
+    for (let i = 0; i < angs.length; i++) {
+      ctx.save(); ctx.rotate(angs[i] * spread + flap * (i + 1) * 0.45);
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-22 - (i % 2) * 5, -3); ctx.lineTo(-18 - (i % 2) * 4, 3); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = i % 2 === 0 ? '#facc15' : '#38bdf8'; ctx.fillRect(-16 - (i % 2) * 3, -0.8, 7, 1.5);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function drawPlayer() {
     if (R.hidden) return;
     const x = R.px - view.cam, y = R.py, air = !R.onGround, ph = R.run;
-    const xm = XMAS();
-    const coat = xm ? '#d92b2b' : '#2bb5b5', coatHi = xm ? '#ff6d5c' : '#4fd6d6', beltCol = xm ? '#241014' : '#1f6f6f';
-    const armBkCol = xm ? '#b81f1f' : '#238f8f', glove = xm ? '#f7f3ee' : null;
-    const legBkCol = xm ? '#7e1515' : '#2a3a7a', bootBk = xm ? '#241014' : '#1b2248';
-    const legFrCol = xm ? '#c22424' : '#3b4fa0', bootFr = xm ? '#241014' : '#20284f';
-    const hairCol = xm ? '#f4f2ee' : '#6b4423';
-    const a = clamp(R.vy / 700, -1, 1), k = (a + 1) / 2;                 // -1 yükseliyor ... +1 düşüyor
+    const sk = activeSkin();
+    const xm = sk === 'santa';
+    const SKIN_PAL = {
+      classic:  { coat: '#2bb5b5', coatHi: '#4fd6d6', belt: '#1f6f6f', armBk: '#238f8f', glove: null,      hand: '#e0ac82', handBk: '#c4936b', legBk: '#2a3a7a', legFr: '#3b4fa0', bootBk: '#1b2248', bootFr: '#20284f', skin: '#e0ac82', hair: '#6b4423', buckle: '#ffd24a' },
+      santa:    { coat: '#d92b2b', coatHi: '#ff6d5c', belt: '#241014', armBk: '#b81f1f', glove: '#f7f3ee', hand: '#f7f3ee', handBk: '#f7f3ee', legBk: '#7e1515', legFr: '#c22424', bootBk: '#241014', bootFr: '#241014', skin: '#e0ac82', hair: '#f4f2ee', buckle: '#ffd24a' },
+      sonic:    { coat: '#1d63ff', coatHi: '#60a5fa', belt: '#1d63ff', armBk: '#1e40af', glove: '#ffffff', hand: '#ffffff', handBk: '#e2e8f0', legBk: '#1e40af', legFr: '#1d63ff', bootBk: '#b91c1c', bootFr: '#ef4444', skin: '#f6d1a8', hair: '#1d63ff', buckle: '#f6d1a8' },
+      shadow:   { coat: '#111827', coatHi: '#ef4444', belt: '#1f2937', armBk: '#090d16', glove: '#f8fafc', hand: '#f8fafc', handBk: '#e2e8f0', legBk: '#0b0f19', legFr: '#111827', bootBk: '#991b1b', bootFr: '#ef4444', skin: '#e7c4a0', hair: '#111827', buckle: '#facc15' },
+      v1:       { coat: '#1d4ed8', coatHi: '#60a5fa', belt: '#334155', armBk: '#1e3a8a', glove: '#475569', hand: '#facc15', handBk: '#ca8a04', legBk: '#1e3a8a', legFr: '#2563eb', bootBk: '#0f172a', bootFr: '#334155', skin: '#1e293b', hair: '#1e3a8a', buckle: '#facc15' },
+      steve:    { coat: '#00b4d8', coatHi: '#48cae4', belt: '#0096c7', armBk: '#b07b55', glove: null,      hand: '#d09468', handBk: '#b07b55', legBk: '#3346a8', legFr: '#3f51b5', bootBk: '#475569', bootFr: '#64748b', skin: '#d09468', hair: '#4a2e19', buckle: '#3f51b5' },
+      creeper:  { coat: '#2ea843', coatHi: '#4ade80', belt: '#1d7a2d', armBk: '#238c35', glove: '#1a6b27', hand: '#1a6b27', handBk: '#165a20', legBk: '#1f7d30', legFr: '#2ea843', bootBk: '#14532d', bootFr: '#166534', skin: '#38c74f', hair: '#1d7a2d', buckle: '#4ade80' },
+      enderman: { coat: '#111116', coatHi: '#272733', belt: '#111116', armBk: '#0b0b0f', glove: '#111116', hand: '#a855f7', handBk: '#7e22ce', legBk: '#0a0a0e', legFr: '#14141b', bootBk: '#09090d', bootFr: '#1f1f2b', skin: '#111116', hair: '#111116', buckle: '#c084fc' },
+    };
+    const P = SKIN_PAL[sk] || SKIN_PAL.classic;
+    const coat = P.coat, coatHi = P.coatHi, beltCol = P.belt;
+    const armBkCol = P.armBk, glove = P.glove;
+    const legBkCol = P.legBk, bootBk = P.bootBk;
+    const legFrCol = P.legFr, bootFr = P.bootFr;
+    const hairCol = P.hair;
+    const a = clamp(R.vy / 700, -1, 1), k = (a + 1) / 2;
     const sin = Math.sin(ph), cos = Math.cos(ph);
     const spd = clamp(R.sf || 1, 0.7, 1.5);
     const lean = (air ? clamp(R.vy / 2600, -0.12, 0.2) : 0.1 + (spd - 1) * 0.12) + R.squash * 0.18;
     const bob = air ? 0 : -Math.abs(sin) * 3.2;
-    // çift zıplama taklası
     const spin = air && R.spinT < 0.5 ? smooth(R.spinT / 0.5) * Math.PI * 2 : 0;
-    // yer çekimi gölgesi (zemine yakınken karakterin altında yumuşak elips)
     ctx.save();
     ctx.translate(x + PW / 2, y);
-    const br = mode === 'ready' || mode === 'paused' ? Math.sin(time * 2.6) * 0.014 : 0;   // bekleme nefesi
+    const br = mode === 'ready' || mode === 'paused' ? Math.sin(time * 2.6) * 0.014 : 0;
     ctx.scale(1 + R.squash * 0.35 - br, 1 - R.squash * 0.35 + br);
     ctx.translate(0, bob);
     ctx.translate(0, -22); ctx.rotate(lean + spin); ctx.translate(0, 22);
@@ -981,69 +1033,143 @@ const AFKGame = (() => {
     const armFa = air ? lerp(-2.6, -1.3, k) + Math.sin(time * 16) * 0.12 * k : sin * 0.95;
     const armBa = air ? lerp(-2.1, 1.4, k) - Math.sin(time * 16) * 0.12 * k : -sin * 0.95;
     const armFk = air ? -0.45 : -(0.5 + 0.55 * Math.max(0, -sin)), armBk = air ? -0.7 : -(0.5 + 0.55 * Math.max(0, sin));
-    drawScarf(air, a, lean);
-    // arka kol ve bacak (koyu tonlar)
-    limb2(0, -30, 7, 6.5, armBa, 6.5, armBk, armBkCol, glove || '#c4936b', 4);
-    limb2(-3, -14, 9, 7, legBa, 7, legBk, legBkCol, bootBk, 4);
+    drawScarf(air, a, lean, sk);
+    if (sk === 'v1') drawV1Wings(air);
+    // arka kol ve bacak
+    limb2(0, -30, 7, 6.5, armBa, 6.5, armBk, armBkCol, glove || P.handBk, 4);
+    limb2(-3, -14, 9, 7, legBa, 7, legBk, legBkCol, bootBk, sk === 'sonic' || sk === 'shadow' ? 5.5 : 4);
     // gövde
     ctx.fillStyle = coat; ctx.fillRect(-10, -31, 20, 17);
     ctx.fillStyle = coatHi; ctx.fillRect(-10, -31, 20, 4);
     ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(-10, -27, 3, 11);
     ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(7, -27, 3, 11);
-    if (xm) {                                                                // Noel Baba ceketi: kürk etek, ilik ve altın düğmeler
+    if (xm) {
       ctx.fillStyle = '#f4f2ee'; ctx.fillRect(-10, -15.5, 20, 2);
       ctx.fillStyle = '#d8d2c8'; ctx.fillRect(-10, -14.2, 20, .7);
-      ctx.fillStyle = '#8f1414'; ctx.fillRect(-10, -31, 2.2, 15.5);          // ön patlet
+      ctx.fillStyle = '#8f1414'; ctx.fillRect(-10, -31, 2.2, 15.5);
       ctx.fillStyle = '#ffd24a';
       ctx.fillRect(-1.4, -27.5, 3, 3); ctx.fillRect(-1.4, -22.5, 3, 3);
       ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(-1.4, -25.4, 3, .8);
+    } else if (sk === 'sonic') {
+      ctx.fillStyle = '#f6d1a8'; ctx.fillRect(-4, -28, 12, 11); // şeftali göğüs/karın
+      ctx.fillStyle = '#eab676'; ctx.fillRect(-4, -19, 12, 2);
+    } else if (sk === 'shadow') {
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(1, -29, 7, 5);    // beyaz göğüs tüyü
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(-10, -22, 20, 2.2);
+    } else if (sk === 'v1') {
+      ctx.fillStyle = '#facc15'; ctx.fillRect(-6, -28, 14, 3.2); // sarı göğüs şeridi
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(-4, -23, 10, 5.5);
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(-1, -21.5, 4, 2.4); // enerji çekirdeği
+    } else if (sk === 'creeper') {
+      ctx.fillStyle = '#1b6d29'; ctx.fillRect(-8, -28, 4, 4); ctx.fillRect(3, -24, 4, 4); ctx.fillRect(-3, -20, 5, 3);
+    } else if (sk === 'enderman') {
+      ctx.fillStyle = 'rgba(168,85,247,.5)'; ctx.fillRect(-12, -26 + Math.sin(time * 8) * 3, 2.5, 2.5);
+      ctx.fillRect(10, -22 - Math.sin(time * 7) * 3, 2.5, 2.5);
     }
-    ctx.fillStyle = beltCol; ctx.fillRect(-10, -18.5, 20, 3.4);              // kemer
-    ctx.fillStyle = '#ffd24a'; ctx.fillRect(-2.4, -18.5, 4.8, 3.4);          // toka
-    if (xm) { ctx.fillStyle = '#8f1414'; ctx.fillRect(-1, -17.8, 2, 2); }
+    if (sk !== 'sonic' && sk !== 'creeper' && sk !== 'enderman' && sk !== 'steve') {
+      ctx.fillStyle = beltCol; ctx.fillRect(-10, -18.5, 20, 3.4);
+      ctx.fillStyle = P.buckle; ctx.fillRect(-2.4, -18.5, 4.8, 3.4);
+      if (xm) { ctx.fillStyle = '#8f1414'; ctx.fillRect(-1, -17.8, 2, 2); }
+    }
     // ön bacak
-    limb2(3, -14, 9, 7, legFa, 7, legFk, legFrCol, bootFr, 4);
-    // kafa (hafif sekme ve gövde eğimine ters dönüş)
+    limb2(3, -14, 9, 7, legFa, 7, legFk, legFrCol, bootFr, sk === 'sonic' || sk === 'shadow' ? 5.5 : 4);
+    if (sk === 'sonic' || sk === 'shadow') {
+      ctx.fillStyle = sk === 'sonic' ? '#ffffff' : '#facc15';
+      ctx.fillRect(-4, -5.5, 8, 2); // ayakkabı şeridi
+    }
+    // kafa
     ctx.save(); ctx.translate(0, -31); ctx.rotate(-lean * 0.6 + (air ? -a * 0.08 : sin * 0.03)); ctx.translate(0, 31);
-    ctx.fillStyle = '#e0ac82'; ctx.fillRect(-9, -PH, 18, 14);
-    ctx.fillStyle = hairCol; ctx.fillRect(-9, -PH, 18, 5); ctx.fillRect(-9, -PH + 5, 4, 4); ctx.fillRect(-9, -PH + 9, 2, 2);
-    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-9, -PH, 18, 1);
-    if (xm) {                                                                // Noel Baba yüzü: dolgun sakal, bıyık, allık
-      ctx.fillStyle = 'rgba(240,110,110,.32)'; ctx.fillRect(3, -PH + 7.6, 4.6, 1.8);
-      ctx.fillStyle = '#f4f2ee'; ctx.fillRect(-9, -PH + 9.8, 16, 5.8);     // sakal
-      ctx.fillStyle = '#e8e3d8'; ctx.fillRect(-7, -PH + 13.6, 12, 1.2);    // sakal gölgesi
-      ctx.fillStyle = '#f9f7f2'; ctx.fillRect(-8.4, -PH + 8.2, 6.6, 2); ctx.fillRect(0.6, -PH + 8.2, 7, 2);   // bıyık
-      ctx.fillStyle = '#c22a2a'; ctx.fillRect(2.8, -PH + 10.3, 4.6, 1.5); // ağız (bıyığın altında)
-      ctx.fillStyle = '#f7f4ef'; ctx.fillRect(2, -PH + 2.2, 6.6, 1.6);     // beyaz kaş
-    }
-    const eyeY = -PH + (xm ? 4.2 : 6);
-    const blink = (time % 3.4) < 0.11;
-    if (blink) { ctx.fillStyle = '#3a2a2a'; ctx.fillRect(2, eyeY + 2, 6, 1.5); }
-    else {
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(2, eyeY, 6, 4);
-      ctx.fillStyle = '#2a2a55'; ctx.fillRect(5, eyeY + (air && a > 0.3 ? 1 : 0), 3, 4);
-      if (xm) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(5.4, eyeY + .4 + (air && a > 0.3 ? 1 : 0), 1.2, 1.2); }
-    }
-    if (xm) {                                                                // patates burun
-      ctx.fillStyle = '#e88b8b'; ctx.fillRect(7, -PH + 5.8, 3.8, 2.6);
-      ctx.fillStyle = '#d97777'; ctx.fillRect(7, -PH + 8, 3.8, .6);
-      ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(7.6, -PH + 6.2, 1.2, 1.2);
-    }
-    if (!xm) { ctx.fillStyle = '#c9855f'; ctx.fillRect(-1, -PH + 11, 5, 1.5); }   // ağız
-    if (xm) {                                                                // Noel Baba şapkası: kalın kürk, kıvrık uç, iri ponpon
-      ctx.fillStyle = '#f7f3ee'; ctx.fillRect(-11, -PH - 6, 22, 5.2);
-      ctx.fillStyle = '#e2dcd0'; ctx.fillRect(-11, -PH - 1.2, 22, 1.2);
-      ctx.fillStyle = '#d92b2b'; ctx.fillRect(-9, -PH - 15, 18, 9.4);
-      ctx.fillStyle = '#ff6d5c'; ctx.fillRect(-9, -PH - 15, 18, 2);
-      ctx.fillStyle = '#b81f1f'; ctx.fillRect(-9, -PH - 6.4, 18, 1);
-      ctx.fillStyle = '#d92b2b'; ctx.fillRect(-3, -PH - 19.4, 14, 5) ; ctx.fillRect(7, -PH - 22.4, 11, 5);
-      ctx.fillStyle = '#ff6d5c'; ctx.fillRect(-3, -PH - 19.4, 14, 1.2);
-      ctx.beginPath(); ctx.arc(20, -PH - 21.4, 4, 0, 6.283); ctx.fillStyle = '#f7f3ee'; ctx.fill();
-      ctx.beginPath(); ctx.arc(18.8, -PH - 22.4, 1.3, 0, 6.283); ctx.fillStyle = '#ffffff'; ctx.fill();
+    if (sk === 'sonic' || sk === 'shadow') {
+      const spCol = sk === 'sonic' ? '#1d63ff' : '#111827';
+      const stCol = sk === 'sonic' ? '#60a5fa' : '#ef4444';
+      // 3 arkaya sarkan diken
+      ctx.fillStyle = spCol;
+      ctx.beginPath(); ctx.moveTo(-5, -PH + 1); ctx.lineTo(-21, -PH - 2); ctx.lineTo(-8, -PH + 7); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-6, -PH + 5); ctx.lineTo(-23, -PH + 6); ctx.lineTo(-7, -PH + 12); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-5, -PH + 9); ctx.lineTo(-17, -PH + 14); ctx.lineTo(-5, -PH + 14); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = stCol;
+      ctx.fillRect(-17, -PH + 0.5, 11, 2); ctx.fillRect(-18, -PH + 6.5, 11, 2);
+      // kafa + ağız/kulak
+      ctx.fillStyle = spCol; ctx.fillRect(-9, -PH, 19, 14.5);
+      ctx.fillStyle = P.skin; ctx.fillRect(0, -PH + 7.5, 11, 6.5); // ağız bölgesi
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(9.5, -PH + 7.8, 3, 2.2); // burun
+      // sivri kulak
+      ctx.fillStyle = spCol; ctx.beginPath(); ctx.moveTo(-2, -PH); ctx.lineTo(3, -PH - 8); ctx.lineTo(6, -PH); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = P.skin; ctx.beginPath(); ctx.moveTo(0, -PH); ctx.lineTo(3, -PH - 5); ctx.lineTo(4.5, -PH); ctx.closePath(); ctx.fill();
+      // göz
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(1.5, -PH + 2.2, 8.2, 6.2);
+      ctx.fillStyle = sk === 'sonic' ? '#16a34a' : '#ef4444'; ctx.fillRect(5.8, -PH + 3, 3.2, 5);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(7.2, -PH + 3.8, 1.8, 3.2);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(6.2, -PH + 3.4, 1.1, 1.1);
+    } else if (sk === 'v1') {
+      // V1 kamera kafa + parlayan sarı tek lens göz + yan kulak/antenler
+      ctx.fillStyle = '#1e3a8a'; ctx.fillRect(-10, -PH - 1, 20, 14.5);
+      ctx.fillStyle = '#60a5fa'; ctx.fillRect(-10, -PH - 1, 20, 3);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, -PH + 1, 12, 10.5); // ön kamera bloğu
+      ctx.fillStyle = '#334155'; ctx.fillRect(-2, -PH - 4, 5, 4);    // üst sensör
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.arc(7.5, -PH + 6.2, 4.2, 0, 6.283); ctx.fill(); // sarı tek optik göz
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(8.4, -PH + 5.2, 1.6, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(250,204,21,.28)';
+      ctx.beginPath(); ctx.arc(7.5, -PH + 6.2, 6.8, 0, 6.283); ctx.fill();
+    } else if (sk === 'creeper') {
+      // İkonik Minecraft Creeper kafası
+      ctx.fillStyle = '#38c74f'; ctx.fillRect(-9.5, -PH - 1, 19, 15.5);
+      ctx.fillStyle = '#4ade80'; ctx.fillRect(-9.5, -PH - 1, 19, 3); ctx.fillRect(4, -PH + 9, 4, 4);
+      ctx.fillStyle = '#166534'; ctx.fillRect(-9, -PH + 10, 4, 4);
+      ctx.fillStyle = '#0a0a0a';
+      ctx.fillRect(-5, -PH + 3, 4, 4); ctx.fillRect(3, -PH + 3, 4, 4); // kare gözler
+      ctx.fillRect(-1, -PH + 7, 4, 3);                                // burun
+      ctx.fillRect(-3.5, -PH + 9.2, 9, 2.6);                          // ağız üstü
+      ctx.fillRect(-3.5, -PH + 11.2, 2.8, 2.5); ctx.fillRect(2.7, -PH + 11.2, 2.8, 2.5);
+    } else if (sk === 'enderman') {
+      ctx.fillStyle = '#111116'; ctx.fillRect(-9.5, -PH - 1, 19, 15.5);
+      ctx.fillStyle = '#e879f9'; ctx.fillRect(1, -PH + 5.2, 8.2, 3.2);
+      ctx.fillStyle = '#a855f7'; ctx.fillRect(3.4, -PH + 5.2, 3.2, 3.2);
+      ctx.fillStyle = 'rgba(192,132,252,.35)'; ctx.fillRect(-1, -PH + 4, 11.5, 5.6);
+    } else {
+      ctx.fillStyle = P.skin; ctx.fillRect(-9, -PH, 18, 14);
+      ctx.fillStyle = hairCol; ctx.fillRect(-9, -PH, 18, 5); ctx.fillRect(-9, -PH + 5, 4, 4); ctx.fillRect(-9, -PH + 9, 2, 2);
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-9, -PH, 18, 1);
+      if (xm) {
+        ctx.fillStyle = 'rgba(240,110,110,.32)'; ctx.fillRect(3, -PH + 7.6, 4.6, 1.8);
+        ctx.fillStyle = '#f4f2ee'; ctx.fillRect(-9, -PH + 9.8, 16, 5.8);
+        ctx.fillStyle = '#e8e3d8'; ctx.fillRect(-7, -PH + 13.6, 12, 1.2);
+        ctx.fillStyle = '#f9f7f2'; ctx.fillRect(-8.4, -PH + 8.2, 6.6, 2); ctx.fillRect(0.6, -PH + 8.2, 7, 2);
+        ctx.fillStyle = '#c22a2a'; ctx.fillRect(2.8, -PH + 10.3, 4.6, 1.5);
+        ctx.fillStyle = '#f7f4ef'; ctx.fillRect(2, -PH + 2.2, 6.6, 1.6);
+      }
+      const eyeY = -PH + (xm ? 4.2 : 6);
+      const blink = (time % 3.4) < 0.11;
+      if (blink) { ctx.fillStyle = '#3a2a2a'; ctx.fillRect(2, eyeY + 2, 6, 1.5); }
+      else {
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(2, eyeY, 6, 4);
+        ctx.fillStyle = sk === 'steve' ? '#4338ca' : '#2a2a55'; ctx.fillRect(5, eyeY + (air && a > 0.3 ? 1 : 0), 3, 4);
+        if (xm) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(5.4, eyeY + .4 + (air && a > 0.3 ? 1 : 0), 1.2, 1.2); }
+      }
+      if (xm) {
+        ctx.fillStyle = '#e88b8b'; ctx.fillRect(7, -PH + 5.8, 3.8, 2.6);
+        ctx.fillStyle = '#d97777'; ctx.fillRect(7, -PH + 8, 3.8, .6);
+        ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(7.6, -PH + 6.2, 1.2, 1.2);
+      }
+      if (!xm) { ctx.fillStyle = sk === 'steve' ? '#6b4423' : '#c9855f'; ctx.fillRect(-1, -PH + 11, 5, 1.5); }
+      if (xm) {
+        ctx.fillStyle = '#f7f3ee'; ctx.fillRect(-11, -PH - 6, 22, 5.2);
+        ctx.fillStyle = '#e2dcd0'; ctx.fillRect(-11, -PH - 1.2, 22, 1.2);
+        ctx.fillStyle = '#d92b2b'; ctx.fillRect(-9, -PH - 15, 18, 9.4);
+        ctx.fillStyle = '#ff6d5c'; ctx.fillRect(-9, -PH - 15, 18, 2);
+        ctx.fillStyle = '#b81f1f'; ctx.fillRect(-9, -PH - 6.4, 18, 1);
+        ctx.fillStyle = '#d92b2b'; ctx.fillRect(-3, -PH - 19.4, 14, 5); ctx.fillRect(7, -PH - 22.4, 11, 5);
+        ctx.fillStyle = '#ff6d5c'; ctx.fillRect(-3, -PH - 19.4, 14, 1.2);
+        ctx.beginPath(); ctx.arc(20, -PH - 21.4, 4, 0, 6.283); ctx.fillStyle = '#f7f3ee'; ctx.fill();
+        ctx.beginPath(); ctx.arc(18.8, -PH - 22.4, 1.3, 0, 6.283); ctx.fillStyle = '#ffffff'; ctx.fill();
+      }
     }
     ctx.restore();
     // ön kol
-    limb2(0, -30, 7, 6.5, armFa, 6.5, armFk, coat, glove || '#e0ac82', 4);
+    limb2(0, -30, 7, 6.5, armFa, 6.5, armFk, coat, glove || P.hand, 4);
+    if (sk === 'shadow') { ctx.fillStyle = '#facc15'; ctx.fillRect(-3, -24, 6, 2.2); }
     ctx.restore();
   }
 
@@ -1311,6 +1437,11 @@ const AFKGame = (() => {
     syncLv = () => lvBtns.forEach((b, i) => b.classList.toggle('on', i === lvIdx));
     syncLv();
     const lvBar = h('div', { class: 'afk-levels' }, lvBtns);
+    const skBtns = SKINS.map((S) => h('button', { class: 'btn small afk-sk', style: `--sk:${S.col}`, onclick: (e) => { setSkin(S.id); syncSk(); e.currentTarget.blur(); } },
+      h('i', {}), h('span', {}, T_(S.name))));
+    const syncSk = () => skBtns.forEach((b, i) => b.classList.toggle('on', SKINS[i].id === skinId));
+    syncSk();
+    const skBar = h('div', { class: 'afk-skins' }, h('span', { class: 'afk-skins-lbl' }, T_('Skin:')), skBtns);
     const wrap = h('div', { class: 'panel afk-wrap' }, canvas);
     wrapEl = wrap;
     const help = h('div', { class: 'afk-keys' },
@@ -1324,7 +1455,7 @@ const AFKGame = (() => {
     document.addEventListener('fullscreenchange', onFsChange);
     last = 0; acc = 0;
     raf = requestAnimationFrame(frame);
-    return [head, lvBar, wrap, help];
+    return [head, lvBar, skBar, wrap, help];
   }
 
   return { page, stop };

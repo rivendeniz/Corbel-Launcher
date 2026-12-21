@@ -172,6 +172,7 @@ Object.assign(EN, {
   'Sürümleri görmek için bir instance seç.': 'Select an instance to see versions.', 'Açıklama': 'Description', 'Sürüm değiştir': 'Switch version',
   'İndiriliyor…': 'Downloading…', ' (kapalı)': ' (disabled)',
   // FPS BOOST / konsol
+  '1.21.11 (Fabric) için FPS arttıran modlar "FPS BOOST" adlı ayrı bir instance\'a kuruluyor; RAM, Java ve oyun içi grafik ayarları bilgisayarının donanımına göre yapılıyor. Diğer instance\'larına dokunulmaz.': 'FPS-boosting mods for 1.21.11 (Fabric) are being installed into a separate instance named "FPS BOOST"; RAM, Java and in-game graphics settings are tuned for your hardware. Your other instances are not touched.',
   '1.21.11 (Fabric) için en çok önerilen FPS modları "FPS BOOST" adlı ayrı bir instance\'a kuruluyor. Diğer instance\'larına dokunulmaz.': 'The most recommended FPS mods for 1.21.11 (Fabric) are being installed into a separate instance named "FPS BOOST". Your other instances are not touched.',
   "FPS BOOST'u aç": 'Open FPS BOOST', 'Kuruluyor, birkaç dakika sürebilir…': 'Installing, this may take a few minutes…',
   'FPS BOOST hazır!': 'FPS BOOST is ready!', 'FPS BOOST tamamlanamadı': 'FPS BOOST could not be completed', 'Kurulum ve oyun çıktıları burada görünür.': 'Install and game output appears here.',

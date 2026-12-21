@@ -30,7 +30,9 @@ public static class Auth
     }
     static string LoadToken()
     {
-        try { var raw = File.ReadAllBytes(TokFile); if (OperatingSystem.IsWindows()) raw = ProtectedData.Unprotect(raw, null, DataProtectionScope.CurrentUser); return Encoding.UTF8.GetString(raw); } catch { return null; }
+        if (!File.Exists(TokFile)) return null;
+        try { var raw = File.ReadAllBytes(TokFile); if (OperatingSystem.IsWindows()) raw = ProtectedData.Unprotect(raw, null, DataProtectionScope.CurrentUser); return Encoding.UTF8.GetString(raw); }
+        catch (Exception e) { App.Log("Kayıtlı Microsoft token okunamadı: " + e.Message); return null; }
     }
     public static bool Baked => BakedAuth.ClientId != "";
     public static string ClientId => Baked ? BakedAuth.ClientId : App.CfgStr("client_id");
@@ -144,7 +146,7 @@ public static class Auth
             ? Form(LegacyConnect, new() { ["client_id"] = ClientId, ["scope"] = LegacyScope, ["response_type"] = "device_code" })
             : Form(MsAuth + "/devicecode", new() { ["client_id"] = ClientId, ["scope"] = Scope });
         if (d["device_code"] == null) throw new ApiError("Cihaz kodu alınamadı: " + (string)d["error_description"]);
-        deviceCode = (string)d["device_code"]; var uri = (string)d["verification_uri"];
+        deviceCode = (string)d["device_code"]; var uri = (string)d["verification_uri"] ?? "https://www.microsoft.com/link";
         Device = new JsonObject { ["status"] = "pending", ["message"] = "", ["uri"] = uri };
         int interval = (int?)d["interval"] ?? 5, expires = (int?)d["expires_in"] ?? 900;
         Task.Run(() => Poll(deviceCode, interval, expires));
