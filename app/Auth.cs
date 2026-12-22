@@ -21,12 +21,12 @@ public static class Auth
     public static JsonObject Device = new() { ["status"] = "idle", ["message"] = "", ["uri"] = "" };
     static string deviceCode;
 
-    // ---- refresh token deposu: Windows DPAPI, Linux 0600 dosya
+    // ---- refresh token deposu: Windows DPAPI
     static void StoreToken(string t)
     {
         Directory.CreateDirectory(App.Home); byte[] raw = Encoding.UTF8.GetBytes(t);
         if (OperatingSystem.IsWindows()) raw = ProtectedData.Protect(raw, null, DataProtectionScope.CurrentUser);
-        File.WriteAllBytes(TokFile, raw); if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(TokFile, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        File.WriteAllBytes(TokFile, raw);
     }
     static string LoadToken()
     {

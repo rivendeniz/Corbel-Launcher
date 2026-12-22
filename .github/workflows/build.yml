@@ -54,7 +54,7 @@ jobs:
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
-            if (-not $v) { $v = '2.6.7' }
+            if (-not $v) { $v = '2.6.9' }
           }
           $assemblyVersion = "$v.0"
           dotnet publish app/Corbel.csproj -c Release -r win-x64 --self-contained true -p:Version=$v "-p:AssemblyVersion=$assemblyVersion" "-p:FileVersion=$assemblyVersion" -o build/win
@@ -66,34 +66,13 @@ jobs:
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
-            if (-not $v) { $v = '2.6.7' }
+            if (-not $v) { $v = '2.6.9' }
           }
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=$v packaging/installer.iss
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: build/installer/*.exe }
-  linux-deb:
-    needs: tag26
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { pattern: tag-*, path: mods, merge-multiple: true }
-      - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: '8.0.x' }
-      - name: Microsoft Client ID (secret varsa)
-        if: ${{ env.MS_CLIENT_ID != '' }}
-        run: sed -i 's/ClientId = "[^"]*"/ClientId = "${{ env.MS_CLIENT_ID }}"/' app/ClientId.cs
-      - run: sudo apt-get update && sudo apt-get install -y cmake g++ zlib1g-dev
-      - run: sed -i 's/\r$//' packaging/deb/build-deb.sh && chmod +x packaging/deb/build-deb.sh
-      - run: |
-          V="$(echo '${{ github.ref_name }}' | sed 's/^v//' | grep -E '^[0-9]+(\.[0-9]+)+$' || true)"
-          if [ -z "$V" ]; then V="$(grep -oP '(?<=<Version>)[^<]+' app/Corbel.csproj | head -n1)"; fi
-          packaging/deb/build-deb.sh "${V:-2.6.7}" amd64
-      - uses: actions/upload-artifact@v4
-        with: { name: deb, path: build/deb/*.deb }
   release:
-    needs: [windows, linux-deb]
+    needs: [windows]
     if: ${{ always() && startsWith(github.ref, 'refs/tags/v') && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     permissions: { contents: write }

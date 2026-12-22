@@ -33,14 +33,20 @@ const AFKGame = (() => {
   /* Yılbaşı teması açıkken "Otomatik" skin Noel Baba olur; diğer skin'ler her zaman seçilebilir. */
   const XMAS = () => { try { return document.documentElement.getAttribute('data-theme') === 'newyear'; } catch (_) { return false; } };
   const SKINS = [
-    { id: 'auto',     name: 'Klasik',     col: '#2bb5b5' },
-    { id: 'sonic',    name: 'Sonic',      col: '#2563eb' },
-    { id: 'v1',       name: 'V1 (ULTRA)', col: '#facc15' },
-    { id: 'steve',    name: 'Steve',      col: '#00b4d8' },
-    { id: 'santa',    name: 'Noel Baba',  col: '#ef4444' },
-    { id: 'creeper',  name: 'Creeper',    col: '#4ade80' },
-    { id: 'shadow',   name: 'Shadow',     col: '#dc2626' },
-    { id: 'enderman', name: 'Enderman',   col: '#a855f7' },
+    { id: 'auto',     name: 'Klasik',        col: '#2bb5b5' },
+    { id: 'sonic',    name: 'Sonic',         col: '#2563eb' },
+    { id: 'shadow',   name: 'Shadow',        col: '#dc2626' },
+    { id: 'knuckles', name: 'Knuckles',      col: '#ef4444' },
+    { id: 'v1',       name: 'V1 (ULTRA)',    col: '#facc15' },
+    { id: 'steve',    name: 'Steve',         col: '#00b4d8' },
+    { id: 'alex',     name: 'Alex',          col: '#84cc16' },
+    { id: 'creeper',  name: 'Creeper',       col: '#4ade80' },
+    { id: 'enderman', name: 'Enderman',      col: '#a855f7' },
+    { id: 'warden',   name: 'Warden',        col: '#22d3ee' },
+    { id: 'santa',    name: 'Noel Baba',     col: '#e11d48' },
+    { id: 'mario',    name: 'Mario',         col: '#f43f5e' },
+    { id: 'ninja',    name: 'Cyber Ninja',   col: '#06b6d4' },
+    { id: 'knight',   name: 'Altın Şövalye', col: '#eab308' },
   ];
   let skinId = 'auto';
   try {
@@ -938,60 +944,119 @@ const AFKGame = (() => {
     for (const i of p.spikes) drawSpike(b.spike, sx + i * T, p.top);
   }
 
-  /* Karakter: eklemli (iskelet) animasyon. Koşuda bacak/kol sallanır, gövde sekip öne eğilir; havada yükselirken
-     kollar yukarı, düşerken yana açılır; çift zıplamada ileri takla atar; eşarp rüzgârla dalgalanır, göz kırpar. */
-  function limb(px, py, w, len, ang, col, tipCol, tipH) {
+  /* Karakter: eklemli (iskelet) animasyon + hız izi + dinamik gölge + 14 özgün skin. */
+  const afterimages = [];
+  let lastTrailAt = 0;
+
+  function limb(px, py, w, len, ang, col, tipCol, tipH, stripeCol) {
     ctx.save(); ctx.translate(px, py); ctx.rotate(ang);
     ctx.fillStyle = col; ctx.fillRect(-w / 2, 0, w, len);
-    ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(-w / 2, 0, 2, len);          // ışık tarafı
-    ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.fillRect(w / 2 - 2, 0, 2, len);              // gölge tarafı
-    if (tipCol) { ctx.fillStyle = tipCol; ctx.fillRect(-w / 2, len - tipH, w, tipH); }
+    ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(-w / 2, 0, 1.8, len);          // ışık kenarı
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(w / 2 - 1.8, 0, 1.8, len);          // gölge kenarı
+    if (tipCol) {
+      ctx.fillStyle = tipCol; ctx.fillRect(-w / 2, len - tipH, w, tipH);
+      if (stripeCol) {
+        ctx.fillStyle = stripeCol;
+        ctx.fillRect(-w / 2 - 0.3, len - tipH, w + 0.6, 1.8);
+      }
+    }
     ctx.restore();
   }
 
-  /* İki parçalı uzuv: üst parça + eklem (diz/dirsek) + alt parça. */
-  function limb2(px, py, w, l1, a1, l2, a2, col, tipCol, tipH) {
+  /* İki parçalı uzuv: üst parça + eklem (diz/dirsek) + alt parça (şerit/bileklik uzuvla birlikte döner). */
+  function limb2(px, py, w, l1, a1, l2, a2, col, tipCol, tipH, stripeCol) {
     ctx.save(); ctx.translate(px, py); ctx.rotate(a1);
-    limb(0, 0, w, l1 + 1, 0, col, null, 0);
+    limb(0, 0, w, l1 + 1, 0, col, null, 0, null);
     ctx.translate(0, l1); ctx.rotate(a2);
-    limb(0, 0, w - 0.6, l2, 0, col, tipCol, tipH);
-    ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.fillRect(-w / 2, -1, w, 2);          // eklem gölgesi
+    limb(0, 0, w - 0.6, l2, 0, col, tipCol, tipH, stripeCol);
+    ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.fillRect(-w / 2, -1, w, 2);
     ctx.restore();
   }
 
   function drawScarf(air, a, lean, sk) {
-    if (sk === 'steve' || sk === 'creeper') return;
-    const n = 7, spd = clamp(R.sf || 1, 0.7, 1.5);
+    if (sk === 'steve' || sk === 'creeper' || sk === 'warden') return;
+    const n = sk === 'ninja' ? 10 : 7, spd = clamp(R.sf || 1, 0.7, 1.6);
     const pts = [];
     for (let i = 0; i <= n; i++) {
       const f = i / n;
-      pts.push([-2 - i * (5.2 + spd * 1.6), -34 + Math.sin(time * 11 - i * 0.9) * (1.1 + i * 0.7)
-        + (air ? -a * f * 9 : f * 1.2) - lean * f * 7]);
+      pts.push([-2 - i * ((sk === 'ninja' ? 5.6 : 5.1) + spd * 1.6),
+        -34 + Math.sin(time * (12 + spd * 2) - i * 0.85) * (1.2 + i * 0.75)
+        + (air ? -a * f * 10 : f * 1.4) - lean * f * 7.5]);
     }
     const cols = sk === 'santa' ? [[6, '#15803d'], [3.4, '#4ade80']]
-      : sk === 'sonic' ? [[7, '#1d4ed8'], [3.5, '#60a5fa']]
-      : sk === 'shadow' ? [[6.5, '#7f1d1d'], [3.2, '#ef4444']]
+      : sk === 'sonic' ? [[7, '#1d4ed8'], [3.6, '#60a5fa']]
+      : sk === 'shadow' ? [[6.5, '#7f1d1d'], [3.4, '#ef4444']]
+      : sk === 'knuckles' ? [[6.5, '#991b1b'], [3.2, '#fb7185']]
       : sk === 'v1' ? [[5.5, '#1e3a8a'], [2.8, '#facc15']]
       : sk === 'enderman' ? [[5.5, '#581c87'], [2.6, '#c084fc']]
+      : sk === 'mario' ? [[5.5, '#1d4ed8'], [2.8, '#60a5fa']]
+      : sk === 'ninja' ? [[6.2, '#0e7490'], [3.2, '#22d3ee']]
+      : sk === 'knight' ? [[7, '#991b1b'], [3.6, '#facc15']]
+      : sk === 'alex' ? [[5, '#b45309'], [2.6, '#fb923c']]
       : [[6, '#c93b3b'], [3.4, '#ff6b6b']];
     for (const [wd, col] of cols) {
-      ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+      ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       ctx.beginPath(); pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.stroke();
     }
   }
 
   function drawV1Wings(air) {
-    const flap = air ? Math.sin(time * 18) * 0.14 : Math.sin(time * 4) * 0.05;
-    const spread = air ? 1.15 : 0.78;
+    const flap = air ? Math.sin(time * 20) * 0.16 : Math.sin(time * 4.5) * 0.05;
+    const spread = air ? 1.22 : 0.8;
     ctx.save(); ctx.translate(-7, -27);
-    const angs = [-1.05, -0.7, -0.35, 0.0];
+    const angs = [-1.1, -0.74, -0.38, -0.02];
     for (let i = 0; i < angs.length; i++) {
-      ctx.save(); ctx.rotate(angs[i] * spread + flap * (i + 1) * 0.45);
-      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-22 - (i % 2) * 5, -3); ctx.lineTo(-18 - (i % 2) * 4, 3); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = i % 2 === 0 ? '#facc15' : '#38bdf8'; ctx.fillRect(-16 - (i % 2) * 3, -0.8, 7, 1.5);
+      ctx.save(); ctx.rotate(angs[i] * spread + flap * (i + 1) * 0.42);
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-24 - (i % 2) * 5, -3.5); ctx.lineTo(-19 - (i % 2) * 4, 3.5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = i % 2 === 0 ? '#facc15' : '#38bdf8';
+      ctx.fillRect(-17 - (i % 2) * 3, -0.9, 8.5, 1.8);
       ctx.restore();
     }
     ctx.restore();
+  }
+
+  function drawGroundShadow(sx) {
+    let bestY = null;
+    if (R.plats) {
+      for (const p of R.plats) {
+        if (R.px + PW * 0.65 >= p.x && R.px - PW * 0.15 <= p.x + p.w && p.top >= R.py - 2) {
+          if (bestY === null || p.top < bestY) bestY = p.top;
+        }
+      }
+    }
+    if (bestY === null) return;
+    const dist = Math.max(0, bestY - R.py);
+    if (dist > 220) return;
+    const t = 1 - dist / 220;
+    ctx.save();
+    ctx.globalAlpha = 0.34 * t * t;
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    ctx.ellipse(sx + PW / 2, bestY + 1.5, 15 * (0.45 + 0.55 * t), 3.6 * (0.5 + 0.5 * t), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawTrail(col) {
+    const fast = !R.onGround || (R.sf || 1) > 1.08 || (R.spinT !== undefined && R.spinT < 0.42);
+    if (mode === 'play' && fast && time - lastTrailAt > 0.032) {
+      lastTrailAt = time;
+      afterimages.push({ x: R.px, y: R.py, life: 0.2, col });
+      if (afterimages.length > 7) afterimages.shift();
+    }
+    for (let i = afterimages.length - 1; i >= 0; i--) {
+      const a = afterimages[i];
+      a.life -= 1 / 60;
+      if (a.life <= 0) { afterimages.splice(i, 1); continue; }
+      const ax = a.x - view.cam;
+      ctx.save();
+      ctx.globalAlpha = (a.life / 0.2) * 0.26;
+      ctx.fillStyle = a.col;
+      ctx.beginPath();
+      ctx.roundRect(ax + 1, a.y - PH + 2, PW - 2, PH - 4, 8);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   function drawPlayer() {
@@ -1000,14 +1065,20 @@ const AFKGame = (() => {
     const sk = activeSkin();
     const xm = sk === 'santa';
     const SKIN_PAL = {
-      classic:  { coat: '#2bb5b5', coatHi: '#4fd6d6', belt: '#1f6f6f', armBk: '#238f8f', glove: null,      hand: '#e0ac82', handBk: '#c4936b', legBk: '#2a3a7a', legFr: '#3b4fa0', bootBk: '#1b2248', bootFr: '#20284f', skin: '#e0ac82', hair: '#6b4423', buckle: '#ffd24a' },
-      santa:    { coat: '#d92b2b', coatHi: '#ff6d5c', belt: '#241014', armBk: '#b81f1f', glove: '#f7f3ee', hand: '#f7f3ee', handBk: '#f7f3ee', legBk: '#7e1515', legFr: '#c22424', bootBk: '#241014', bootFr: '#241014', skin: '#e0ac82', hair: '#f4f2ee', buckle: '#ffd24a' },
-      sonic:    { coat: '#1d63ff', coatHi: '#60a5fa', belt: '#1d63ff', armBk: '#1e40af', glove: '#ffffff', hand: '#ffffff', handBk: '#e2e8f0', legBk: '#1e40af', legFr: '#1d63ff', bootBk: '#b91c1c', bootFr: '#ef4444', skin: '#f6d1a8', hair: '#1d63ff', buckle: '#f6d1a8' },
-      shadow:   { coat: '#111827', coatHi: '#ef4444', belt: '#1f2937', armBk: '#090d16', glove: '#f8fafc', hand: '#f8fafc', handBk: '#e2e8f0', legBk: '#0b0f19', legFr: '#111827', bootBk: '#991b1b', bootFr: '#ef4444', skin: '#e7c4a0', hair: '#111827', buckle: '#facc15' },
-      v1:       { coat: '#1d4ed8', coatHi: '#60a5fa', belt: '#334155', armBk: '#1e3a8a', glove: '#475569', hand: '#facc15', handBk: '#ca8a04', legBk: '#1e3a8a', legFr: '#2563eb', bootBk: '#0f172a', bootFr: '#334155', skin: '#1e293b', hair: '#1e3a8a', buckle: '#facc15' },
-      steve:    { coat: '#00b4d8', coatHi: '#48cae4', belt: '#0096c7', armBk: '#b07b55', glove: null,      hand: '#d09468', handBk: '#b07b55', legBk: '#3346a8', legFr: '#3f51b5', bootBk: '#475569', bootFr: '#64748b', skin: '#d09468', hair: '#4a2e19', buckle: '#3f51b5' },
-      creeper:  { coat: '#2ea843', coatHi: '#4ade80', belt: '#1d7a2d', armBk: '#238c35', glove: '#1a6b27', hand: '#1a6b27', handBk: '#165a20', legBk: '#1f7d30', legFr: '#2ea843', bootBk: '#14532d', bootFr: '#166534', skin: '#38c74f', hair: '#1d7a2d', buckle: '#4ade80' },
-      enderman: { coat: '#111116', coatHi: '#272733', belt: '#111116', armBk: '#0b0b0f', glove: '#111116', hand: '#a855f7', handBk: '#7e22ce', legBk: '#0a0a0e', legFr: '#14141b', bootBk: '#09090d', bootFr: '#1f1f2b', skin: '#111116', hair: '#111116', buckle: '#c084fc' },
+      classic:  { coat: '#2bb5b5', coatHi: '#4fd6d6', belt: '#1f6f6f', armBk: '#238f8f', glove: null,      hand: '#e0ac82', handBk: '#c4936b', legBk: '#2a3a7a', legFr: '#3b4fa0', bootBk: '#1b2248', bootFr: '#20284f', skin: '#e0ac82', hair: '#6b4423', buckle: '#ffd24a', trail: '#4fd6d6', stripe: null },
+      santa:    { coat: '#d92b2b', coatHi: '#ff6d5c', belt: '#241014', armBk: '#b81f1f', glove: '#f7f3ee', hand: '#f7f3ee', handBk: '#f7f3ee', legBk: '#7e1515', legFr: '#c22424', bootBk: '#241014', bootFr: '#241014', skin: '#e0ac82', hair: '#f4f2ee', buckle: '#ffd24a', trail: '#ff6d5c', stripe: '#f7f3ee' },
+      sonic:    { coat: '#1d63ff', coatHi: '#60a5fa', belt: '#1d63ff', armBk: '#1e40af', glove: '#ffffff', hand: '#ffffff', handBk: '#e2e8f0', legBk: '#1e40af', legFr: '#1d63ff', bootBk: '#b91c1c', bootFr: '#ef4444', skin: '#f6d1a8', hair: '#1d63ff', buckle: '#f6d1a8', trail: '#3b82f6', stripe: '#ffffff' },
+      shadow:   { coat: '#111827', coatHi: '#ef4444', belt: '#1f2937', armBk: '#090d16', glove: '#f8fafc', hand: '#f8fafc', handBk: '#e2e8f0', legBk: '#0b0f19', legFr: '#111827', bootBk: '#991b1b', bootFr: '#ef4444', skin: '#e7c4a0', hair: '#111827', buckle: '#facc15', trail: '#ef4444', stripe: '#facc15' },
+      knuckles: { coat: '#dc2626', coatHi: '#f87171', belt: '#dc2626', armBk: '#991b1b', glove: '#ffffff', hand: '#ffffff', handBk: '#e2e8f0', legBk: '#991b1b', legFr: '#dc2626', bootBk: '#16a34a', bootFr: '#ef4444', skin: '#f6d1a8', hair: '#dc2626', buckle: '#facc15', trail: '#f87171', stripe: '#facc15' },
+      v1:       { coat: '#1d4ed8', coatHi: '#60a5fa', belt: '#334155', armBk: '#1e3a8a', glove: '#475569', hand: '#facc15', handBk: '#ca8a04', legBk: '#1e3a8a', legFr: '#2563eb', bootBk: '#0f172a', bootFr: '#334155', skin: '#1e293b', hair: '#1e3a8a', buckle: '#facc15', trail: '#facc15', stripe: '#38bdf8' },
+      steve:    { coat: '#00b4d8', coatHi: '#48cae4', belt: '#0096c7', armBk: '#b07b55', glove: null,      hand: '#d09468', handBk: '#b07b55', legBk: '#3346a8', legFr: '#3f51b5', bootBk: '#475569', bootFr: '#64748b', skin: '#d09468', hair: '#4a2e19', buckle: '#3f51b5', trail: '#38bdf8', stripe: null },
+      alex:     { coat: '#65a30d', coatHi: '#a3e635', belt: '#78350f', armBk: '#c28f6b', glove: null,      hand: '#f0bfa0', handBk: '#c28f6b', legBk: '#573620', legFr: '#6f4528', bootBk: '#3f2e21', bootFr: '#5c4033', skin: '#f0bfa0', hair: '#ea580c', buckle: '#d97706', trail: '#a3e635', stripe: null },
+      creeper:  { coat: '#2ea843', coatHi: '#4ade80', belt: '#1d7a2d', armBk: '#238c35', glove: '#1a6b27', hand: '#1a6b27', handBk: '#165a20', legBk: '#1f7d30', legFr: '#2ea843', bootBk: '#14532d', bootFr: '#166534', skin: '#38c74f', hair: '#1d7a2d', buckle: '#4ade80', trail: '#4ade80', stripe: null },
+      enderman: { coat: '#111116', coatHi: '#272733', belt: '#111116', armBk: '#0b0b0f', glove: '#111116', hand: '#a855f7', handBk: '#7e22ce', legBk: '#0a0a0e', legFr: '#14141b', bootBk: '#09090d', bootFr: '#1f1f2b', skin: '#111116', hair: '#111116', buckle: '#c084fc', trail: '#c084fc', stripe: '#a855f7' },
+      warden:   { coat: '#0e3a42', coatHi: '#155e63', belt: '#082026', armBk: '#0a2d33', glove: '#22d3ee', hand: '#22d3ee', handBk: '#06b6d4', legBk: '#08252b', legFr: '#0e3a42', bootBk: '#05191d', bootFr: '#155e63', skin: '#0c353c', hair: '#082026', buckle: '#22d3ee', trail: '#22d3ee', stripe: '#22d3ee' },
+      mario:    { coat: '#dc2626', coatHi: '#f87171', belt: '#1d4ed8', armBk: '#b91c1c', glove: '#ffffff', hand: '#ffffff', handBk: '#e2e8f0', legBk: '#1e3a8a', legFr: '#2563eb', bootBk: '#5c3118', bootFr: '#7c431f', skin: '#f2c199', hair: '#4a2e19', buckle: '#facc15', trail: '#ef4444', stripe: null },
+      ninja:    { coat: '#0f172a', coatHi: '#1e293b', belt: '#06b6d4', armBk: '#090d16', glove: '#1e293b', hand: '#22d3ee', handBk: '#0e7490', legBk: '#090d16', legFr: '#0f172a', bootBk: '#0e7490', bootFr: '#06b6d4', skin: '#0f172a', hair: '#0f172a', buckle: '#22d3ee', trail: '#22d3ee', stripe: '#22d3ee' },
+      knight:   { coat: '#eab308', coatHi: '#fef08a', belt: '#b45309', armBk: '#ca8a04', glove: '#fef08a', hand: '#fef08a', handBk: '#eab308', legBk: '#a16207', legFr: '#eab308', bootBk: '#713f12', bootFr: '#a16207', skin: '#facc15', hair: '#ca8a04', buckle: '#dc2626', trail: '#facc15', stripe: '#fef08a' },
     };
     const P = SKIN_PAL[sk] || SKIN_PAL.classic;
     const coat = P.coat, coatHi = P.coatHi, beltCol = P.belt;
@@ -1015,30 +1086,54 @@ const AFKGame = (() => {
     const legBkCol = P.legBk, bootBk = P.bootBk;
     const legFrCol = P.legFr, bootFr = P.bootFr;
     const hairCol = P.hair;
+
+    drawGroundShadow(x);
+    drawTrail(P.trail);
+
     const a = clamp(R.vy / 700, -1, 1), k = (a + 1) / 2;
     const sin = Math.sin(ph), cos = Math.cos(ph);
-    const spd = clamp(R.sf || 1, 0.7, 1.5);
-    const lean = (air ? clamp(R.vy / 2600, -0.12, 0.2) : 0.1 + (spd - 1) * 0.12) + R.squash * 0.18;
-    const bob = air ? 0 : -Math.abs(sin) * 3.2;
-    const spin = air && R.spinT < 0.5 ? smooth(R.spinT / 0.5) * Math.PI * 2 : 0;
+    const spd = clamp(R.sf || 1, 0.7, 1.55);
+    const lean = (air ? clamp(R.vy / 2500, -0.14, 0.22) : 0.1 + (spd - 1) * 0.15) + R.squash * 0.16;
+    const airBlend = air ? clamp(1 - Math.abs(R.vy) / 500, 0, 0.35) : 1;
+    const bob = -Math.abs(sin) * 3.2 * airBlend;
+    // Daha akıcı ve hızlı çift zıplama taklası (0.38 sn, cubic ease-out)
+    let spin = 0;
+    if (air && R.spinT < 0.38) {
+      const t = R.spinT / 0.38;
+      spin = (1 - Math.pow(1 - t, 3)) * Math.PI * 2;
+    }
+
     ctx.save();
     ctx.translate(x + PW / 2, y);
-    const br = mode === 'ready' || mode === 'paused' ? Math.sin(time * 2.6) * 0.014 : 0;
+    const br = mode === 'ready' || mode === 'paused' ? Math.sin(time * 2.8) * 0.016 : 0;
     ctx.scale(1 + R.squash * 0.35 - br, 1 - R.squash * 0.35 + br);
     ctx.translate(0, bob);
     ctx.translate(0, -22); ctx.rotate(lean + spin); ctx.translate(0, 22);
-    const A = 0.85;
-    const legBa = air ? lerp(0.5, 0.3, k) : sin * A, legBk = air ? lerp(1.15, 0.2, k) : 0.1 + Math.max(0, -cos) * 1.25;
-    const legFa = air ? lerp(-1.0, -0.25, k) : -sin * A, legFk = air ? lerp(0.55, 0.1, k) : 0.1 + Math.max(0, cos) * 1.25;
-    const armFa = air ? lerp(-2.6, -1.3, k) + Math.sin(time * 16) * 0.12 * k : sin * 0.95;
-    const armBa = air ? lerp(-2.1, 1.4, k) - Math.sin(time * 16) * 0.12 * k : -sin * 0.95;
+    const A = 0.88;
+    const legBa = air ? lerp(0.52, 0.32, k) : sin * A, legBk = air ? lerp(1.18, 0.22, k) : 0.1 + Math.max(0, -cos) * 1.25;
+    const legFa = air ? lerp(-1.02, -0.25, k) : -sin * A, legFk = air ? lerp(0.58, 0.12, k) : 0.1 + Math.max(0, cos) * 1.25;
+    const armFa = air ? lerp(-2.55, -1.25, k) + Math.sin(time * 16) * 0.1 * k : sin * 0.98;
+    const armBa = air ? lerp(-2.1, 1.35, k) - Math.sin(time * 16) * 0.1 * k : -sin * 0.98;
     const armFk = air ? -0.45 : -(0.5 + 0.55 * Math.max(0, -sin)), armBk = air ? -0.7 : -(0.5 + 0.55 * Math.max(0, sin));
+
+    // Sırt aksesuarları (eşarp, V1 kanat, ninja katanası)
     drawScarf(air, a, lean, sk);
     if (sk === 'v1') drawV1Wings(air);
-    // arka kol ve bacak
-    limb2(0, -30, 7, 6.5, armBa, 6.5, armBk, armBkCol, glove || P.handBk, 4);
-    limb2(-3, -14, 9, 7, legBa, 7, legBk, legBkCol, bootBk, sk === 'sonic' || sk === 'shadow' ? 5.5 : 4);
-    // gövde
+    if (sk === 'ninja') {
+      ctx.save(); ctx.translate(-7, -28); ctx.rotate(-0.65);
+      ctx.fillStyle = '#334155'; ctx.fillRect(-1, -13, 2.8, 28);
+      ctx.fillStyle = '#22d3ee'; ctx.fillRect(-2.5, -12, 5.8, 2); // kabza siperi
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-0.8, -20, 2.2, 8); // sap
+      ctx.restore();
+    }
+
+    const bigBoot = sk === 'sonic' || sk === 'shadow' || sk === 'knuckles';
+    const wristCol = sk === 'shadow' ? '#facc15' : sk === 'ninja' ? '#22d3ee' : null;
+    // Arka kol ve bacak
+    limb2(0, -30, 7, 6.5, armBa, 6.5, armBk, armBkCol, glove || P.handBk, 4, wristCol);
+    limb2(-3, -14, 9, 7, legBa, 7, legBk, legBkCol, bootBk, bigBoot ? 5.6 : 4, P.stripe);
+
+    // Gövde
     ctx.fillStyle = coat; ctx.fillRect(-10, -31, 20, 17);
     ctx.fillStyle = coatHi; ctx.fillRect(-10, -31, 20, 4);
     ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(-10, -27, 3, 11);
@@ -1051,87 +1146,121 @@ const AFKGame = (() => {
       ctx.fillRect(-1.4, -27.5, 3, 3); ctx.fillRect(-1.4, -22.5, 3, 3);
       ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(-1.4, -25.4, 3, .8);
     } else if (sk === 'sonic') {
-      ctx.fillStyle = '#f6d1a8'; ctx.fillRect(-4, -28, 12, 11); // şeftali göğüs/karın
+      ctx.fillStyle = '#f6d1a8'; ctx.fillRect(-4, -28, 12, 11);
       ctx.fillStyle = '#eab676'; ctx.fillRect(-4, -19, 12, 2);
     } else if (sk === 'shadow') {
-      ctx.fillStyle = '#f8fafc'; ctx.fillRect(1, -29, 7, 5);    // beyaz göğüs tüyü
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(1, -29, 7, 5);
       ctx.fillStyle = '#ef4444'; ctx.fillRect(-10, -22, 20, 2.2);
+    } else if (sk === 'knuckles') {
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(-2, -29, 10, 4); ctx.fillRect(0, -26, 6, 2.5); // beyaz hilal
     } else if (sk === 'v1') {
-      ctx.fillStyle = '#facc15'; ctx.fillRect(-6, -28, 14, 3.2); // sarı göğüs şeridi
+      ctx.fillStyle = '#facc15'; ctx.fillRect(-6, -28, 14, 3.2);
       ctx.fillStyle = '#0f172a'; ctx.fillRect(-4, -23, 10, 5.5);
-      ctx.fillStyle = '#38bdf8'; ctx.fillRect(-1, -21.5, 4, 2.4); // enerji çekirdeği
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(-1, -21.5, 4, 2.4);
     } else if (sk === 'creeper') {
       ctx.fillStyle = '#1b6d29'; ctx.fillRect(-8, -28, 4, 4); ctx.fillRect(3, -24, 4, 4); ctx.fillRect(-3, -20, 5, 3);
     } else if (sk === 'enderman') {
-      ctx.fillStyle = 'rgba(168,85,247,.5)'; ctx.fillRect(-12, -26 + Math.sin(time * 8) * 3, 2.5, 2.5);
-      ctx.fillRect(10, -22 - Math.sin(time * 7) * 3, 2.5, 2.5);
+      ctx.fillStyle = 'rgba(168,85,247,.65)';
+      ctx.fillRect(-12, -26 + Math.sin(time * 8) * 3, 2.8, 2.8);
+      ctx.fillRect(10, -22 - Math.sin(time * 7) * 3, 2.8, 2.8);
+    } else if (sk === 'warden') {
+      const pulse = 0.65 + 0.35 * Math.sin(time * 5);
+      ctx.fillStyle = '#072429'; ctx.fillRect(-6, -28, 12, 10);
+      ctx.fillStyle = `rgba(34,211,238,${pulse.toFixed(2)})`;
+      ctx.fillRect(-4, -26, 8, 2); ctx.fillRect(-3, -23, 6, 2); ctx.fillRect(-2, -20, 4, 2); // parlayan ruh kalbi
+    } else if (sk === 'mario') {
+      ctx.fillStyle = '#1d4ed8'; ctx.fillRect(-10, -24, 20, 10); // tulum
+      ctx.fillRect(-6, -31, 4, 8); ctx.fillRect(3, -31, 4, 8);
+      ctx.fillStyle = '#facc15'; ctx.fillRect(-5, -23, 2.6, 2.6); ctx.fillRect(4, -23, 2.6, 2.6); // altın düğme
+    } else if (sk === 'ninja') {
+      ctx.fillStyle = '#22d3ee'; ctx.fillRect(-10, -24, 20, 1.8);
+      ctx.fillRect(-3, -28, 2.2, 6);
+    } else if (sk === 'knight') {
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(-2, -28, 4.5, 11); // haç/armalı göğüs
+      ctx.fillStyle = '#fef08a'; ctx.fillRect(-8, -28, 4, 3);
     }
-    if (sk !== 'sonic' && sk !== 'creeper' && sk !== 'enderman' && sk !== 'steve') {
+    if (!['sonic', 'knuckles', 'creeper', 'enderman', 'steve', 'warden', 'mario'].includes(sk)) {
       ctx.fillStyle = beltCol; ctx.fillRect(-10, -18.5, 20, 3.4);
       ctx.fillStyle = P.buckle; ctx.fillRect(-2.4, -18.5, 4.8, 3.4);
       if (xm) { ctx.fillStyle = '#8f1414'; ctx.fillRect(-1, -17.8, 2, 2); }
     }
-    // ön bacak
-    limb2(3, -14, 9, 7, legFa, 7, legFk, legFrCol, bootFr, sk === 'sonic' || sk === 'shadow' ? 5.5 : 4);
-    if (sk === 'sonic' || sk === 'shadow') {
-      ctx.fillStyle = sk === 'sonic' ? '#ffffff' : '#facc15';
-      ctx.fillRect(-4, -5.5, 8, 2); // ayakkabı şeridi
-    }
-    // kafa
-    ctx.save(); ctx.translate(0, -31); ctx.rotate(-lean * 0.6 + (air ? -a * 0.08 : sin * 0.03)); ctx.translate(0, 31);
-    if (sk === 'sonic' || sk === 'shadow') {
-      const spCol = sk === 'sonic' ? '#1d63ff' : '#111827';
-      const stCol = sk === 'sonic' ? '#60a5fa' : '#ef4444';
-      // 3 arkaya sarkan diken
+
+    // Ön bacak (şerit artık bacakla birlikte döner!)
+    limb2(3, -14, 9, 7, legFa, 7, legFk, legFrCol, bootFr, bigBoot ? 5.6 : 4, P.stripe);
+
+    // Kafa
+    ctx.save(); ctx.translate(0, -31); ctx.rotate(-lean * 0.55 + (air ? -a * 0.08 : sin * 0.03)); ctx.translate(0, 31);
+    if (sk === 'sonic' || sk === 'shadow' || sk === 'knuckles') {
+      const spCol = sk === 'sonic' ? '#1d63ff' : sk === 'knuckles' ? '#dc2626' : '#111827';
+      const stCol = sk === 'sonic' ? '#60a5fa' : sk === 'knuckles' ? '#f87171' : '#ef4444';
       ctx.fillStyle = spCol;
       ctx.beginPath(); ctx.moveTo(-5, -PH + 1); ctx.lineTo(-21, -PH - 2); ctx.lineTo(-8, -PH + 7); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(-6, -PH + 5); ctx.lineTo(-23, -PH + 6); ctx.lineTo(-7, -PH + 12); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(-5, -PH + 9); ctx.lineTo(-17, -PH + 14); ctx.lineTo(-5, -PH + 14); ctx.closePath(); ctx.fill();
       ctx.fillStyle = stCol;
       ctx.fillRect(-17, -PH + 0.5, 11, 2); ctx.fillRect(-18, -PH + 6.5, 11, 2);
-      // kafa + ağız/kulak
       ctx.fillStyle = spCol; ctx.fillRect(-9, -PH, 19, 14.5);
-      ctx.fillStyle = P.skin; ctx.fillRect(0, -PH + 7.5, 11, 6.5); // ağız bölgesi
-      ctx.fillStyle = '#0f172a'; ctx.fillRect(9.5, -PH + 7.8, 3, 2.2); // burun
-      // sivri kulak
-      ctx.fillStyle = spCol; ctx.beginPath(); ctx.moveTo(-2, -PH); ctx.lineTo(3, -PH - 8); ctx.lineTo(6, -PH); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = P.skin; ctx.beginPath(); ctx.moveTo(0, -PH); ctx.lineTo(3, -PH - 5); ctx.lineTo(4.5, -PH); ctx.closePath(); ctx.fill();
-      // göz
+      ctx.fillStyle = P.skin; ctx.fillRect(0, -PH + 7.5, 11, 6.5);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(9.5, -PH + 7.8, 3, 2.2);
+      if (sk !== 'knuckles') {
+        ctx.fillStyle = spCol; ctx.beginPath(); ctx.moveTo(-2, -PH); ctx.lineTo(3, -PH - 8); ctx.lineTo(6, -PH); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = P.skin; ctx.beginPath(); ctx.moveTo(0, -PH); ctx.lineTo(3, -PH - 5); ctx.lineTo(4.5, -PH); ctx.closePath(); ctx.fill();
+      }
       ctx.fillStyle = '#ffffff'; ctx.fillRect(1.5, -PH + 2.2, 8.2, 6.2);
-      ctx.fillStyle = sk === 'sonic' ? '#16a34a' : '#ef4444'; ctx.fillRect(5.8, -PH + 3, 3.2, 5);
+      ctx.fillStyle = sk === 'sonic' ? '#16a34a' : sk === 'knuckles' ? '#9333ea' : '#ef4444';
+      ctx.fillRect(5.8, -PH + 3, 3.2, 5);
       ctx.fillStyle = '#0f172a'; ctx.fillRect(7.2, -PH + 3.8, 1.8, 3.2);
       ctx.fillStyle = '#ffffff'; ctx.fillRect(6.2, -PH + 3.4, 1.1, 1.1);
     } else if (sk === 'v1') {
-      // V1 kamera kafa + parlayan sarı tek lens göz + yan kulak/antenler
       ctx.fillStyle = '#1e3a8a'; ctx.fillRect(-10, -PH - 1, 20, 14.5);
       ctx.fillStyle = '#60a5fa'; ctx.fillRect(-10, -PH - 1, 20, 3);
-      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, -PH + 1, 12, 10.5); // ön kamera bloğu
-      ctx.fillStyle = '#334155'; ctx.fillRect(-2, -PH - 4, 5, 4);    // üst sensör
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath(); ctx.arc(7.5, -PH + 6.2, 4.2, 0, 6.283); ctx.fill(); // sarı tek optik göz
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath(); ctx.arc(8.4, -PH + 5.2, 1.6, 0, 6.283); ctx.fill();
-      ctx.fillStyle = 'rgba(250,204,21,.28)';
-      ctx.beginPath(); ctx.arc(7.5, -PH + 6.2, 6.8, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, -PH + 1, 12, 10.5);
+      ctx.fillStyle = '#334155'; ctx.fillRect(-2, -PH - 4, 5, 4);
+      ctx.fillStyle = 'rgba(250,204,21,.28)'; ctx.beginPath(); ctx.arc(7.5, -PH + 6.2, 7.2, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(7.5, -PH + 6.2, 4.2, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(8.4, -PH + 5.2, 1.6, 0, 6.283); ctx.fill();
     } else if (sk === 'creeper') {
-      // İkonik Minecraft Creeper kafası
       ctx.fillStyle = '#38c74f'; ctx.fillRect(-9.5, -PH - 1, 19, 15.5);
       ctx.fillStyle = '#4ade80'; ctx.fillRect(-9.5, -PH - 1, 19, 3); ctx.fillRect(4, -PH + 9, 4, 4);
       ctx.fillStyle = '#166534'; ctx.fillRect(-9, -PH + 10, 4, 4);
       ctx.fillStyle = '#0a0a0a';
-      ctx.fillRect(-5, -PH + 3, 4, 4); ctx.fillRect(3, -PH + 3, 4, 4); // kare gözler
-      ctx.fillRect(-1, -PH + 7, 4, 3);                                // burun
-      ctx.fillRect(-3.5, -PH + 9.2, 9, 2.6);                          // ağız üstü
+      ctx.fillRect(-5, -PH + 3, 4, 4); ctx.fillRect(3, -PH + 3, 4, 4);
+      ctx.fillRect(-1, -PH + 7, 4, 3);
+      ctx.fillRect(-3.5, -PH + 9.2, 9, 2.6);
       ctx.fillRect(-3.5, -PH + 11.2, 2.8, 2.5); ctx.fillRect(2.7, -PH + 11.2, 2.8, 2.5);
     } else if (sk === 'enderman') {
       ctx.fillStyle = '#111116'; ctx.fillRect(-9.5, -PH - 1, 19, 15.5);
+      ctx.fillStyle = 'rgba(192,132,252,.38)'; ctx.fillRect(-1, -PH + 4, 11.5, 5.6);
       ctx.fillStyle = '#e879f9'; ctx.fillRect(1, -PH + 5.2, 8.2, 3.2);
       ctx.fillStyle = '#a855f7'; ctx.fillRect(3.4, -PH + 5.2, 3.2, 3.2);
-      ctx.fillStyle = 'rgba(192,132,252,.35)'; ctx.fillRect(-1, -PH + 4, 11.5, 5.6);
+    } else if (sk === 'warden') {
+      ctx.fillStyle = '#0c353c'; ctx.fillRect(-10, -PH - 2, 20, 16);
+      ctx.fillStyle = '#072429'; ctx.fillRect(0, -PH + 2, 10, 10); // çukur ağız/yüz
+      // Parlayan sculk boynuzlar
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(-9, -PH - 11, 3.2, 10); ctx.fillRect(-12, -PH - 9, 3, 3.5);
+      ctx.fillRect(6, -PH - 11, 3.2, 10); ctx.fillRect(9, -PH - 9, 3, 3.5);
+      ctx.fillStyle = '#a5f3fc'; ctx.fillRect(-8, -PH - 11, 1.5, 3); ctx.fillRect(7, -PH - 11, 1.5, 3);
+    } else if (sk === 'ninja') {
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(-9.5, -PH - 1, 19, 15);
+      ctx.fillStyle = '#0e7490'; ctx.fillRect(-9.5, -PH + 2, 19, 2.5); // alın bandı
+      ctx.fillStyle = 'rgba(34,211,238,.35)'; ctx.fillRect(1, -PH + 3.5, 10, 4.8);
+      ctx.fillStyle = '#22d3ee'; ctx.fillRect(2, -PH + 4.8, 8, 2.2); // neon vizör
+    } else if (sk === 'knight') {
+      ctx.fillStyle = '#eab308'; ctx.fillRect(-10, -PH - 2, 20, 16);
+      ctx.fillStyle = '#fef08a'; ctx.fillRect(-10, -PH - 2, 20, 3);
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(-6, -PH - 9, 12, 7); ctx.fillRect(-11, -PH - 7, 6, 4); // kırmızı sorguç
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(1, -PH + 4.5, 9, 2.8); // miğfer vizörü
     } else {
       ctx.fillStyle = P.skin; ctx.fillRect(-9, -PH, 18, 14);
       ctx.fillStyle = hairCol; ctx.fillRect(-9, -PH, 18, 5); ctx.fillRect(-9, -PH + 5, 4, 4); ctx.fillRect(-9, -PH + 9, 2, 2);
+      if (sk === 'alex') { ctx.fillRect(-11, -PH + 4, 3.5, 12); } // Alex uzun saç
       ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-9, -PH, 18, 1);
+      if (sk === 'mario') {
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(-10, -PH - 5, 21, 6); ctx.fillRect(0, -PH - 1, 13, 2.5); // şapka siperliği
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(2, -PH - 4, 5, 3.5); // M rozet alanı
+        ctx.fillStyle = '#3b2012'; ctx.fillRect(1, -PH + 8.5, 9, 2.5); // bıyık
+      }
       if (xm) {
         ctx.fillStyle = 'rgba(240,110,110,.32)'; ctx.fillRect(3, -PH + 7.6, 4.6, 1.8);
         ctx.fillStyle = '#f4f2ee'; ctx.fillRect(-9, -PH + 9.8, 16, 5.8);
@@ -1145,7 +1274,8 @@ const AFKGame = (() => {
       if (blink) { ctx.fillStyle = '#3a2a2a'; ctx.fillRect(2, eyeY + 2, 6, 1.5); }
       else {
         ctx.fillStyle = '#ffffff'; ctx.fillRect(2, eyeY, 6, 4);
-        ctx.fillStyle = sk === 'steve' ? '#4338ca' : '#2a2a55'; ctx.fillRect(5, eyeY + (air && a > 0.3 ? 1 : 0), 3, 4);
+        ctx.fillStyle = sk === 'steve' ? '#4338ca' : sk === 'alex' ? '#16a34a' : '#2a2a55';
+        ctx.fillRect(5, eyeY + (air && a > 0.3 ? 1 : 0), 3, 4);
         if (xm) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(5.4, eyeY + .4 + (air && a > 0.3 ? 1 : 0), 1.2, 1.2); }
       }
       if (xm) {
@@ -1153,7 +1283,7 @@ const AFKGame = (() => {
         ctx.fillStyle = '#d97777'; ctx.fillRect(7, -PH + 8, 3.8, .6);
         ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(7.6, -PH + 6.2, 1.2, 1.2);
       }
-      if (!xm) { ctx.fillStyle = sk === 'steve' ? '#6b4423' : '#c9855f'; ctx.fillRect(-1, -PH + 11, 5, 1.5); }
+      if (!xm && sk !== 'mario') { ctx.fillStyle = sk === 'steve' ? '#6b4423' : '#c9855f'; ctx.fillRect(-1, -PH + 11, 5, 1.5); }
       if (xm) {
         ctx.fillStyle = '#f7f3ee'; ctx.fillRect(-11, -PH - 6, 22, 5.2);
         ctx.fillStyle = '#e2dcd0'; ctx.fillRect(-11, -PH - 1.2, 22, 1.2);
@@ -1167,40 +1297,40 @@ const AFKGame = (() => {
       }
     }
     ctx.restore();
-    // ön kol
-    limb2(0, -30, 7, 6.5, armFa, 6.5, armFk, coat, glove || P.hand, 4);
-    if (sk === 'shadow') { ctx.fillStyle = '#facc15'; ctx.fillRect(-3, -24, 6, 2.2); }
+
+    // Ön kol (bileklik artık ön kolla birlikte döner!)
+    limb2(0, -30, 7, 6.5, armFa, 6.5, armFk, coat, glove || P.hand, 4, wristCol);
     ctx.restore();
   }
 
   function drawHUD() {
     const m = mult(), sc = Math.floor(R.score);
-    txt(String(sc), 24, 46, 38);
-    txt(`${Math.floor(R.px / T)} m   ●  ${R.coins}`, 26, 72, 17, '#e8f3ec', 'left', 700);
+    txt(String(sc), 24, 44, 38);
+    txt(`${Math.floor(R.px / T)} m  ●  ${R.coins}`, 26, 70, 16, '#e8f3ec', 'left', 700);
     txt(T_('REKOR') + ' ' + Math.max(best, sc), W - 24, 36, 18, '#ffe066', 'right');
     for (let k = 0; k < 3; k++) {       // canlar
-      const hx = 28 + k * 28, hy = 96, on = k < R.hp;
+      const hx = 28 + k * 28, hy = 98, on = k < R.hp;
       ctx.save(); ctx.translate(hx, hy); ctx.globalAlpha = on ? 1 : 0.28;
       ctx.fillStyle = on ? '#ff4d6d' : '#8b93a3'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(0, 6); ctx.bezierCurveTo(-14, -4, -8, -14, 0, -6); ctx.bezierCurveTo(8, -14, 14, -4, 0, 6); ctx.closePath();
       ctx.stroke(); ctx.fill(); ctx.restore();
     }
     if (R.combo > 0) {
-      txt('x' + m, W - 24, 76, 40, MULT_COL[m - 1], 'right');
+      txt('x' + m, W - 24, 78, 38, MULT_COL[m - 1], 'right');
       const wbar = 110, fillW = wbar * clamp(R.comboT / 4, 0, 1);
-      ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(W - 24 - wbar, 86, wbar, 8, 4); ctx.fill();
-      ctx.fillStyle = MULT_COL[m - 1]; if (fillW > 1) { rr(W - 24 - wbar, 86, fillW, 8, 4); ctx.fill(); }
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(W - 24 - wbar, 90, wbar, 8, 4); ctx.fill();
+      ctx.fillStyle = MULT_COL[m - 1]; if (fillW > 1) { rr(W - 24 - wbar, 90, fillW, 8, 4); ctx.fill(); }
     }
     {
-      const tiles = Math.max(0, R.px / T), idx = biomeAt(tiles), frac = (tiles % BLEN) / BLEN, bw = 200, bx = (W - bw) / 2;
+      const tiles = Math.max(0, R.px / T), idx = biomeAt(tiles), frac = (tiles % BLEN) / BLEN, bw = 220, bx = (W - bw) / 2;
       ctx.fillStyle = 'rgba(0,0,0,.4)'; rr(bx, 16, bw, 8, 4); ctx.fill();
       ctx.fillStyle = rgb(BIOMES[nextB(tiles)].floorHiC); if (frac > 0.01) { rr(bx, 16, bw * frac, 8, 4); ctx.fill(); }
-      txt(T_(BIOMES[idx].name) + '  ›  ' + T_(BIOMES[nextB(tiles)].name), W / 2, 42, 13, '#e8f3ec', 'center', 700);
+      txt(T_(BIOMES[idx].name) + '  ›  ' + T_(BIOMES[nextB(tiles)].name), W / 2, 44, 13, '#e8f3ec', 'center', 700);
     }
-    if (Math.abs(R.sf - 1) > 0.06) txt(T_('Hız') + ' x' + R.sf.toFixed(2), 26, 98, 14, R.sf > 1 ? '#ff9a7a' : '#9be7ff', 'left', 700);
+    if (Math.abs(R.sf - 1) > 0.06) txt(T_('Hız') + ' x' + R.sf.toFixed(2), 26, 126, 14, R.sf > 1 ? '#ff9a7a' : '#9be7ff', 'left', 700);
     if (R.bannerT > 0) {
       ctx.save(); ctx.globalAlpha = clamp(R.bannerT, 0, 1) * clamp((3.2 - R.bannerT) * 3, 0, 1);
-      txt('— ' + T_(R.banner) + ' —', W / 2, 130, 34, '#ffffff', 'center');
+      txt('— ' + T_(R.banner) + ' —', W / 2, 148, 34, '#ffffff', 'center');
       ctx.restore();
     }
   }

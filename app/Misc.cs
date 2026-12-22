@@ -436,12 +436,12 @@ public static class Fps
     }
 }
 
-// ---- Guncelleme (GitHub surumleri): Windows Setup.exe, Linux .deb
+// ---- Guncelleme (GitHub surumleri): Windows Setup.exe
 public static class Updater
 {
     public static readonly JsonObject State = new() { ["state"] = "idle", ["version"] = "", ["progress"] = 0.0, ["message"] = "" };
     static readonly object L = new(); static string readyFile;
-    static string Suffix => OperatingSystem.IsWindows() ? "Setup.exe" : ".deb";
+    const string Suffix = "Setup.exe";
     public static void Cycle(bool auto = true) => Task.Run(() =>
     {
         if (!Monitor.TryEnter(L)) return;
@@ -455,9 +455,9 @@ public static class Updater
             if (!auto) { State["state"] = "available"; return; }
             State["state"] = "downloading"; App.Log($"Yeni launcher sürümü bulundu: {tag}, indiriliyor..."); var dest = Path.Combine(App.Home, "update", (string)asset["name"]); long got = 0, size = (long?)asset["size"] ?? 1;
             Net.Download(url, dest, null, null, n => { got += n; State["progress"] = (double)got / size; }).GetAwaiter().GetResult();
-            readyFile = dest; State["progress"] = 1.0; State["state"] = "ready"; State["message"] = OperatingSystem.IsWindows() ? "" : $"Kurmak için: sudo dpkg -i \"{dest}\"";
+            readyFile = dest; State["progress"] = 1.0; State["state"] = "ready"; State["message"] = "";
             App.Log($"Sürüm {tag} indirildi.");
-            if (OperatingSystem.IsWindows()) AutoInstall();   // Windows: otomatik kur (oyun açıksa kapanınca)
+            AutoInstall();   // Otomatik kur (oyun açıksa kapanınca)
         }
         catch (Exception e) { State["state"] = "error"; State["message"] = e.Message; State["progress"] = 0.0; App.Log("Güncelleme kontrolü başarısız: " + e.Message); }
         finally { Monitor.Exit(L); }
@@ -478,28 +478,9 @@ public static class Updater
         try
         {
             State["state"] = "installing";
-            if (OperatingSystem.IsWindows())
-            {
-                // /VERYSILENT: hiçbir kurulum penceresi açılmaz, soru sormaz. Kurucu bitince Corbel'i kendisi açar (installer.iss).
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(readyFile, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true });
-                Task.Run(async () => { await Task.Delay(1200); Environment.Exit(0); });
-            }
-            else
-            {
-                var f = readyFile;
-                Task.Run(() =>
-                {
-                    try
-                    {
-                        using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("pkexec", $"dpkg -i \"{f}\"") { UseShellExecute = false });
-                        p.WaitForExit();
-                        if (p.ExitCode != 0) throw new Exception("dpkg çıkış kodu " + p.ExitCode);
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/usr/bin/corbel") { UseShellExecute = false });
-                        Environment.Exit(0);
-                    }
-                    catch (Exception e) { installing = false; State["state"] = "ready"; State["message"] = $"Otomatik kurulamadı ({e.Message}). Elle: sudo dpkg -i \"{f}\""; App.Log("Güncelleme kurulamadı: " + e.Message); }
-                });
-            }
+            // /VERYSILENT: hiçbir kurulum penceresi açılmaz, soru sormaz. Kurucu bitince Corbel'i kendisi açar (installer.iss).
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(readyFile, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true });
+            Task.Run(async () => { await Task.Delay(1200); Environment.Exit(0); });
         }
         catch (Exception e) { installing = false; State["state"] = "ready"; App.Log("Güncelleme kurulamadı: " + e.Message); throw new ApiError("Kurulum başlatılamadı: " + e.Message); }
     }
