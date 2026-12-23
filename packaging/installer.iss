@@ -5,6 +5,11 @@
 [Setup]
 AppName=Corbel Launcher
 AppVersion={#AppVersion}
+AppPublisher=Corbel Launcher
+VersionInfoCompany=Corbel Launcher
+VersionInfoProductName=Corbel Launcher
+VersionInfoDescription=Corbel Launcher Setup
+VersionInfoCopyright=Copyright (C) 2026 Corbel Launcher
 AppId={{B7E0C6A4-5E31-4B1F-9C55-0A1B2C3D4E5F}
 DefaultDirName={autopf}\Corbel Launcher
 DefaultGroupName=Corbel Launcher
@@ -17,7 +22,7 @@ WizardStyle=modern
 WizardImageFile=..\installer_assets\wizard.bmp
 WizardSmallImageFile=..\installer_assets\small.bmp
 Compression=lzma2
-SolidCompression=yes
+SolidCompression=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
@@ -34,7 +39,6 @@ Name: "{autodesktop}\Corbel Launcher"; Filename: "{app}\Corbel Launcher.exe"; Ic
 [Tasks]
 Name: "desktopicon"; Description: "Masaüstü kısayolu"; Flags: unchecked
 [Run]
-Filename: "{sys}\ie4uinit.exe"; Parameters: "-show"; Flags: runhidden skipifdoesntexist; StatusMsg: "Simge önbelleği yenileniyor..."
 Filename: "{app}\Corbel Launcher.exe"; Description: "Corbel Launcher'ı başlat"; Flags: nowait postinstall skipifsilent
 ; Otomatik güncellemede (sessiz kurulum) launcher kurulum bitince kendiliğinden yeniden açılır
 Filename: "{app}\Corbel Launcher.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent

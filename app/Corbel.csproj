@@ -12,6 +12,13 @@
     <ApplicationIcon>../riven.ico</ApplicationIcon>
     <InvariantGlobalization>true</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <Product>Corbel Launcher</Product>
+    <Company>Corbel Launcher</Company>
+    <Authors>rivendeniz</Authors>
+    <Description>Minecraft Launcher with mod, instance and skin management</Description>
+    <Copyright>Copyright © 2026 Corbel Launcher</Copyright>
+    <NeutralLanguage>tr-TR</NeutralLanguage>
+    <Deterministic>true</Deterministic>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Photino.NET" Version="3.*" />

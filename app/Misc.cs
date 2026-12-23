@@ -2,6 +2,7 @@
 using System.IO.Compression;
 using System.IO.Pipes;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -74,9 +75,9 @@ public static class Instances
         if (remove != null) list.RemoveAll(x => x == remove); if (add != null) { list.RemoveAll(x => x == add); list.Add(add); }
         var line = "resourcePacks:" + new JsonArray(list.Select(x => (JsonNode)x).ToArray()).ToJsonString(); if (i >= 0) lines[i] = line; else lines.Add(line); File.WriteAllLines(opt, lines);
     }
-    static void InstallSkinPack(JsonObject inst, string gameDir)
+    static void InstallSkinPack(JsonObject inst, string gameDir, bool disable = false)
     {
-        var dest = Path.Combine(gameDir, "resourcepacks", "CorbelSkin.zip"); var opt = Path.Combine(gameDir, "options.txt"); var skin = Auth.Data == null ? Skins.ActiveBytes() : null;
+        var dest = Path.Combine(gameDir, "resourcepacks", "CorbelSkin.zip"); var opt = Path.Combine(gameDir, "options.txt"); var skin = !disable && Auth.Data == null ? Skins.ActiveBytes() : null;
         if (skin == null) { if (File.Exists(dest)) { File.Delete(dest); OptionsSetPacks(opt, null, "file/CorbelSkin.zip"); } return; }
         using (var ms = new MemoryStream())
         {
@@ -89,7 +90,7 @@ public static class Instances
             }
             Directory.CreateDirectory(Path.GetDirectoryName(dest)); File.WriteAllBytes(dest, ms.ToArray());
         }
-        OptionsSetPacks(opt, "file/CorbelSkin.zip"); App.Log("Skin oyuna aktarıldı (çevrimdışı).");
+        OptionsSetPacks(opt, "file/CorbelSkin.zip"); OptionsFixTheme(opt); App.Log("Skin oyuna aktarıldı (çevrimdışı).");
     }
     // riven_pack/<gun|gece> klasoru duz dosyalardan olusur; gercek resource pack yollarina (assets/minecraft/...) esler.
     // (Eskiden duz dosyalar zip'in kokune konuyordu: Minecraft hicbirini tanimadigi icin pack "acik" gorunup hicbir sey degistirmiyordu.)
@@ -129,7 +130,7 @@ public static class Instances
             {
                 try
                 {
-                    var arr = JsonNode.Parse(lines[i].Substring(26)).AsArray().Select(x => (string)x).Where(x => x != "file/CorbelUI.zip").ToList();
+                    var arr = JsonNode.Parse(lines[i].Substring(26)).AsArray().Select(x => (string)x).Where(x => x != "file/CorbelUI.zip" && x != "file/CorbelSkin.zip").ToList();
                     var nl = "incompatibleResourcePacks:" + new JsonArray(arr.Select(x => (JsonNode)x).ToArray()).ToJsonString();
                     if (nl != lines[i]) { lines[i] = nl; ch = true; }
                 }
@@ -203,11 +204,21 @@ public static class Instances
             var gd = App.InstanceDir(inst); foreach (var s in new[] { "mods", "resourcepacks", "shaderpacks", "saves" }) Directory.CreateDirectory(Path.Combine(gd, s));
             if (useFabric) try { Directory.CreateDirectory(Path.Combine(gd, "config")); App.WriteJson(Path.Combine(gd, "config", "riven-tag.json"), new JsonObject { ["self"] = new JsonObject { ["uuid"] = auth.uuid, ["name"] = auth.user }, ["friends"] = Friends.Badges() }); InstallTagJar(inst); } catch (Exception e) { App.Log("Corbel Tag eklenemedi (oyun yine de başlıyor): " + e.Message); }
             try { InstallTheme(inst, gd); } catch (Exception e) { App.Log("Corbel teması kurulamadı (oyun yine de başlıyor): " + e.Message); }
-            try { InstallSkinPack(inst, gd); } catch (Exception e) { App.Log("Skin oyuna aktarılamadı (oyun yine de başlıyor): " + e.Message); }
+            string authAgent = null;
+            if (Auth.Data == null) try { authAgent = Skins.EnsureAuthlibInjector(); } catch (Exception e) { App.Log("authlib-injector hazırlanamadı (yerel skin paketine dönülüyor): " + e.Message); }
+            try { InstallSkinPack(inst, gd, disable: authAgent != null); } catch (Exception e) { App.Log("Skin oyuna aktarılamadı (oyun yine de başlıyor): " + e.Message); }
             try { Skins.SyncMojang(); } catch (Exception e) { App.Log("Skin Mojang hesabına yüklenemedi (oyun yine de başlıyor): " + e.Message); }
             try { Hardware.OnLaunch(inst, gd); } catch (Exception e) { App.Log("Donanım ayarı uygulanamadı (oyun yine de başlıyor): " + e.Message); }
             var ram = (int)inst["ram"]; var jv = (inst["jvm_args"] as JsonArray)?.Select(x => (string)x).Where(x => !string.IsNullOrWhiteSpace(x)).ToArray(); int xms = (int?)inst["jvm_xms"] ?? 2048;
-            var cmd = Mc.BuildCommand(version, new Mc.Opts(auth.user, auth.uuid, auth.token, gd, new[] { $"-Xmx{ram}M", $"-Xms{Math.Min(ram, xms)}M" }.Concat(jv is { Length: > 0 } ? jv : App.JvmFast).ToArray()));
+            var extraJvm = new List<string> { $"-Xmx{ram}M", $"-Xms{Math.Min(ram, xms)}M" };
+            if (authAgent != null)
+            {
+                extraJvm.Add("-Dauthlibinjector.side=client");
+                extraJvm.Add($"-Dauthlibinjector.yggdrasil.prefetched={LocalYggdrasil.PrefetchedBase64()}");
+                extraJvm.Add($"-javaagent:{authAgent}={LocalYggdrasil.BaseUrl}");
+                App.Log("Çevrimdışı skin sistemi aktif (yerel authlib-injector).");
+            }
+            var cmd = Mc.BuildCommand(version, new Mc.Opts(auth.user, auth.uuid, auth.token, gd, extraJvm.Concat(jv is { Length: > 0 } ? jv : App.JvmFast).ToArray()));
             if (!string.IsNullOrWhiteSpace(quickPlayServer)) { cmd.Add("--quickPlayMultiplayer"); cmd.Add(quickPlayServer); }
             if (cmd[0] == "java" && !File.Exists("/usr/bin/java") && !Environment.GetEnvironmentVariable("PATH").Split(Path.PathSeparator).Any(d => File.Exists(Path.Combine(d, "java")) || File.Exists(Path.Combine(d, "java.exe"))))
                 throw new Exception($"{mc} için Java bulunamadı. 'Onar' ile sürümü yeniden kur (Java otomatik indirilir) veya Java yükle.");
@@ -251,7 +262,7 @@ public static class Skins
     }
     public static byte[] ActiveBytes() { var a = App.CfgStr("skin_active", null); return a != null && File.Exists(File_(a)) ? File.ReadAllBytes(File_(a)) : null; }
     public static void Delete(string id)
-    { lock (App.DataLock) { App.WriteJson(LibIdx, new JsonArray(Load().Where(i => (string)i["id"] != id).Select(i => i.DeepClone()).ToArray())); try { File.Delete(File_(id)); } catch { } if (App.CfgStr("skin_active") == id) { App.Cfg.Remove("skin_active"); App.SaveCfg(); } } }
+    { lock (App.DataLock) { App.WriteJson(LibIdx, new JsonArray(Load().Where(i => (string)i["id"] != id).Select(i => i.DeepClone()).ToArray())); try { File.Delete(File_(id)); } catch { } if (App.CfgStr("skin_active") == id) { App.Cfg.Remove("skin_active"); App.Cfg.Remove("skin_synced"); App.SaveCfg(); } } }
     public static byte[] DataUrl(string raw)
     { if (!(raw ?? "").StartsWith("data:image/png;base64,")) throw new ApiError("Skin bir PNG dosyası olmalı."); try { return Convert.FromBase64String(raw.Split(',', 2)[1]); } catch { throw new ApiError("Geçersiz dosya."); } }
     public static (string uuid, string name) LookupUuid(string name)
@@ -273,14 +284,132 @@ public static class Skins
         }
         catch { File.WriteAllText(miss, ""); return null; }
     }
+    public static string EnsureAuthlibInjector()
+    {
+        var jar = Path.Combine(App.Home, "lib", "authlib-injector.jar");
+        if (File.Exists(jar) && new FileInfo(jar).Length > 100_000) return jar;
+        var meta = Net.Json("https://authlib-injector.yushi.moe/artifact/latest.json");
+        var dl = (string)meta?["download_url"];
+        if (string.IsNullOrWhiteSpace(dl) || !dl.StartsWith("https://")) throw new Exception("authlib-injector indirme adresi alınamadı");
+        var data = Net.Bytes(dl, 20_000_000);
+        if (data == null || data.Length < 100_000) throw new Exception("authlib-injector dosyası eksik indi");
+        Directory.CreateDirectory(Path.GetDirectoryName(jar));
+        var part = jar + ".part";
+        File.WriteAllBytes(part, data);
+        File.Move(part, jar, true);
+        App.Log("authlib-injector indirildi: " + (string)meta["version"]);
+        return jar;
+    }
     public static void SyncAsync() => Task.Run(() => { try { SyncMojang(); } catch (Exception e) { App.Log("Skin eşitlenemedi: " + e.Message); } });
-    public static void SyncMojang() { if (Auth.Data == null) return; var b = ActiveBytes(); if (b != null && App.CfgStr("skin_synced") != App.CfgStr("skin_active")) { Upload(b, Native.IsSlim(b)); App.Cfg["skin_synced"] = App.CfgStr("skin_active"); App.SaveCfg(); } }
+    public static void SyncMojang() { if (Auth.Data == null) return; var b = ActiveBytes(); if (b != null && App.CfgStr("skin_synced") != App.CfgStr("skin_active")) { Upload(b, Native.IsSlim(b)); App.Cfg["skin_synced"] = App.CfgStr("skin_active"); App.SaveCfg(); App.Log("Skin Mojang hesabına yüklendi (gerçek Minecraft'ta da görünür)."); } }
+    public static void InvalidateCache(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || !Regex.IsMatch(name, @"^\w{3,16}$")) return;
+        try { File.Delete(Path.Combine(Dir, name.ToLower() + ".png")); } catch { }
+        try { File.Delete(Path.Combine(Dir, name.ToLower() + ".none")); } catch { }
+    }
     public static void Upload(byte[] data, bool slim)
     {
-        if (Auth.Data == null) throw new ApiError("Bunun için Microsoft hesabıyla giriş yapmalısın."); var auth = Auth.Current();
-        var form = new MultipartFormDataContent { { new StringContent(slim ? "slim" : "classic"), "variant" } }; var fc = new ByteArrayContent(data); fc.Headers.ContentType = new("image/png"); form.Add(fc, "file", "skin.png");
-        using var r = Net.Send(Net.Req("https://api.minecraftservices.com/minecraft/profile/skins", HttpMethod.Post, form, ("Authorization", "Bearer " + auth.token)), ok: false).GetAwaiter().GetResult();
-        if (!r.IsSuccessStatusCode) throw new ApiError($"Mojang skin'i kabul etmedi ({(int)r.StatusCode}).", 502);
+        if (Auth.Data == null) throw new ApiError("Bunun için Microsoft hesabıyla giriş yapmalısın.");
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            var auth = Auth.Current();
+            using var form = new MultipartFormDataContent { { new StringContent(slim ? "slim" : "classic"), "variant" } };
+            var fc = new ByteArrayContent(data); fc.Headers.ContentType = new("image/png"); form.Add(fc, "file", "skin.png");
+            using var r = Net.Send(Net.Req("https://api.minecraftservices.com/minecraft/profile/skins", HttpMethod.Post, form, ("Authorization", "Bearer " + auth.token)), ok: false).GetAwaiter().GetResult();
+            if (r.IsSuccessStatusCode) { InvalidateCache(auth.user); return; }
+            if ((int)r.StatusCode == 401 && attempt == 0 && Auth.Data?["refresh_token"] != null)
+            {
+                try { Auth.Refresh((string)Auth.Data["refresh_token"]); continue; } catch { }
+            }
+            var err = ""; try { err = r.Content.ReadAsStringAsync().GetAwaiter().GetResult(); } catch { }
+            throw new ApiError($"Mojang skin'i kabul etmedi ({(int)r.StatusCode}){(string.IsNullOrWhiteSpace(err) ? "" : ": " + err)}.", 502);
+        }
+    }
+}
+
+public static class LocalYggdrasil
+{
+    static RSA rsa;
+    static string pubPem;
+    static readonly object keyLock = new();
+
+    public static string BaseUrl => new UriBuilder("http", System.Net.IPAddress.Loopback.ToString(), App.Port, "/yggdrasil/").Uri.ToString();
+
+    static void EnsureKey()
+    {
+        if (rsa != null) return;
+        lock (keyLock)
+        {
+            if (rsa != null) return;
+            rsa = RSA.Create(2048);
+            var spki = rsa.ExportSubjectPublicKeyInfo();
+            var b64 = Convert.ToBase64String(spki, Base64FormattingOptions.InsertLineBreaks);
+            pubPem = "-----BEGIN PUBLIC KEY-----\n" + b64.Replace("\r\n", "\n") + "\n-----END PUBLIC KEY-----\n";
+        }
+    }
+
+    public static string MetadataJson()
+    {
+        EnsureKey();
+        return new JsonObject
+        {
+            ["meta"] = new JsonObject
+            {
+                ["serverName"] = "Corbel Local Skins",
+                ["implementationName"] = "Corbel",
+                ["implementationVersion"] = App.Version,
+                ["feature.non_email_login"] = true
+            },
+            ["skinDomains"] = new JsonArray { System.Net.IPAddress.Loopback.ToString(), "localhost" },
+            ["signaturePublickey"] = pubPem
+        }.ToJsonString();
+    }
+
+    public static string PrefetchedBase64() =>
+        Convert.ToBase64String(Encoding.UTF8.GetBytes(MetadataJson()));
+
+    public static string ProfileJson(string uuidNoDash)
+    {
+        var activeId = App.CfgStr("skin_active", null);
+        if (string.IsNullOrEmpty(activeId) || !File.Exists(Skins.File_(activeId))) return null;
+        var user = App.CfgStr("offline_name", "Player");
+        var myUuid = Native.OfflineUuid(user).Replace("-", "").ToLowerInvariant();
+        var reqUuid = (uuidNoDash ?? "").Replace("-", "").ToLowerInvariant();
+        if (reqUuid != myUuid) return null;
+
+        EnsureKey();
+        var skinBytes = File.ReadAllBytes(Skins.File_(activeId));
+        bool slim = Native.IsSlim(skinBytes);
+        var skinUrl = new UriBuilder("http", System.Net.IPAddress.Loopback.ToString(), App.Port, $"/skinlib/{activeId}.png").Uri.ToString();
+        var skinObj = new JsonObject { ["url"] = skinUrl };
+        if (slim) skinObj["metadata"] = new JsonObject { ["model"] = "slim" };
+
+        var texPayload = new JsonObject
+        {
+            ["timestamp"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            ["profileId"] = myUuid,
+            ["profileName"] = user,
+            ["textures"] = new JsonObject { ["SKIN"] = skinObj }
+        }.ToJsonString();
+
+        var texB64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(texPayload));
+        var sig = Convert.ToBase64String(rsa.SignData(Encoding.UTF8.GetBytes(texB64), HashAlgorithmName.SHA1, RSASignaturePadding.Pkcs1));
+
+        return new JsonObject
+        {
+            ["id"] = myUuid,
+            ["name"] = user,
+            ["properties"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["name"] = "textures",
+                    ["value"] = texB64,
+                    ["signature"] = sig
+                }
+            }
+        }.ToJsonString();
     }
 }
 

@@ -137,6 +137,10 @@ public static class Program
             if (m == "GET")
             {
                 if (path == "/") { Send(c, 200, Encoding.UTF8.GetBytes(File.ReadAllText(Path.Combine(App.WebDir, "index.html")).Replace("__RIVEN_TOKEN__", App.Token)), "text/html; charset=utf-8"); return; }
+                if (path == "/yggdrasil" || path == "/yggdrasil/") { Send(c, 200, Encoding.UTF8.GetBytes(LocalYggdrasil.MetadataJson()), "application/json; charset=utf-8"); return; }
+                var ym = Regex.Match(path, @"^/yggdrasil/sessionserver/session/minecraft/profile/([0-9a-fA-F\-]{32,36})$");
+                if (ym.Success) { var pj = LocalYggdrasil.ProfileJson(ym.Groups[1].Value); if (pj == null) { c.Response.StatusCode = 204; c.Response.Close(); } else Send(c, 200, Encoding.UTF8.GetBytes(pj), "application/json; charset=utf-8"); return; }
+                if (path == "/yggdrasil/sessionserver/session/minecraft/hasJoined") { c.Response.StatusCode = 204; c.Response.Close(); return; }
                 var mm = Regex.Match(path, @"^/skin/(\w{3,16})\.png$"); if (mm.Success) { var d = Skins.ActiveBytes() ?? Skins.Fetch(mm.Groups[1].Value); if (d == null) SendJson(c, 404, new JsonObject { ["error"] = "Skin yok." }); else Send(c, 200, d, "image/png"); return; }
                 mm = Regex.Match(path, @"^/skinlib/([a-f0-9]{10})\.png$"); if (mm.Success) { var f = Skins.File_(mm.Groups[1].Value); if (File.Exists(f)) Send(c, 200, File.ReadAllBytes(f), "image/png"); else SendJson(c, 404, new JsonObject { ["error"] = "Skin yok." }); return; }
                 mm = Regex.Match(path, @"^/instance-icon/([a-f0-9]{10})\.png$"); if (mm.Success) { try { var i = App.GetInstance(mm.Groups[1].Value); var f = Path.Combine(App.InstanceDir(i), "icon.png"); if ((bool?)i["custom_icon"] == true && File.Exists(f)) { var d = File.ReadAllBytes(f); Send(c, 200, d, Sniff(d) ?? "image/png"); return; } } catch { } SendJson(c, 404, new JsonObject { ["error"] = "Bulunamadı." }); return; }
@@ -391,17 +395,17 @@ public static class Program
         R("GET", "/friends", (m, q, b) => new JsonObject { ["friends"] = Friends.List() });
         R("POST", "/friends", (m, q, b) => Friends.Add((string)b["name"], (bool?)b["offline"] == true));
         R("POST", "/friends/remove", (m, q, b) => new JsonObject { ["friends"] = Friends.Remove((string)b["uuid"]) });
-        R("POST", "/skin/upload", (m, q, b) => { Skins.Add((string)b["name"] ?? "Yüklenen skin", Skins.DataUrl((string)b["data_url"])); Skins.SyncAsync(); return Ok(); });
-        R("POST", "/skin/reset", (m, q, b) => { App.Cfg.Remove("skin_active"); App.SaveCfg(); return Ok(); });
+        R("POST", "/skin/upload", (m, q, b) => { Skins.Add((string)b["name"] ?? "Yüklenen skin", Skins.DataUrl((string)b["data_url"]), activate: true); Skins.SyncAsync(); return Ok(); });
+        R("POST", "/skin/reset", (m, q, b) => { App.Cfg.Remove("skin_active"); App.Cfg.Remove("skin_synced"); App.SaveCfg(); return Ok(); });
         R("GET", "/skins", (m, q, b) => Skins.Public());
-        R("POST", "/skins/add", (m, q, b) => { var it = Skins.Add((string)b["name"] ?? "Skin", Skins.DataUrl((string)b["data_url"])); var r = Skins.Public(); r["added"] = (string)it["id"]; return r; });
+        R("POST", "/skins/add", (m, q, b) => { var it = Skins.Add((string)b["name"] ?? "Skin", Skins.DataUrl((string)b["data_url"]), activate: true); Skins.SyncAsync(); var r = Skins.Public(); r["added"] = (string)it["id"]; return r; });
         R("POST", "/skins/import", (m, q, b) =>
         {
-            var n = ((string)b["name"] ?? "").Trim(); var d = Skins.Fetch(n) ?? throw new ApiError($"\"{n}\" adlı oyuncunun skin'i alınamadı."); var it = Skins.Add(n, d); var r = Skins.Public(); r["added"] = (string)it["id"]; return r;
+            var n = ((string)b["name"] ?? (string)b["username"] ?? "").Trim(); var d = Skins.Fetch(n) ?? throw new ApiError($"\"{n}\" adlı oyuncunun skin'i alınamadı."); var it = Skins.Add(n, d, activate: true); Skins.SyncAsync(); var r = Skins.Public(); r["added"] = (string)it["id"]; return r;
         });
-        R("POST", "/skins/select", (m, q, b) => { var id = (string)b["id"]; if (id != null && !File.Exists(Skins.File_(id))) throw new ApiError("Skin bulunamadı.", 404); if (id == null) App.Cfg.Remove("skin_active"); else App.Cfg["skin_active"] = id; App.SaveCfg(); Skins.SyncAsync(); return Skins.Public(); });
+        R("POST", "/skins/select", (m, q, b) => { var id = (string)b["id"]; if (id != null && !File.Exists(Skins.File_(id))) throw new ApiError("Skin bulunamadı.", 404); if (id == null) { App.Cfg.Remove("skin_active"); App.Cfg.Remove("skin_synced"); } else App.Cfg["skin_active"] = id; App.SaveCfg(); Skins.SyncAsync(); return Skins.Public(); });
         R("POST", "/skins/delete", (m, q, b) => { Skins.Delete((string)b["id"]); return Skins.Public(); });
-        R("POST", "/skins/apply", (m, q, b) => { var f = Skins.File_((string)b["id"]); if (!File.Exists(f)) throw new ApiError("Skin bulunamadı.", 404); var d = File.ReadAllBytes(f); Skins.Upload(d, Native.IsSlim(d)); return Ok(); });
+        R("POST", "/skins/apply", (m, q, b) => { var id = (string)b["id"]; var f = Skins.File_(id); if (!File.Exists(f)) throw new ApiError("Skin bulunamadı.", 404); var d = File.ReadAllBytes(f); Skins.Upload(d, Native.IsSlim(d)); App.Cfg["skin_active"] = id; App.Cfg["skin_synced"] = id; App.SaveCfg(); return Ok(); });
     }
     static readonly object installLock = new();
 }

@@ -1615,7 +1615,7 @@ async function skinSection(a) {
   const importBtn = h('button', { class: 'btn', onclick: async () => {
     if (!uname.value.trim()) return;
     importBtn.disabled = true;
-    await act(() => api('/skins/import', { method: 'POST', body: { username: uname.value.trim() } }), `${uname.value.trim()} skini eklendi`);
+    await act(() => api('/skins/import', { method: 'POST', body: { name: uname.value.trim() } }), `${uname.value.trim()} skini eklendi ve seçildi`);
     importBtn.disabled = false; uname.value = '';
   } }, icon('download', 15), 'Adından al');
   uname.addEventListener('keydown', (e) => { if (e.key === 'Enter') importBtn.click(); });
@@ -1642,7 +1642,7 @@ async function skinSection(a) {
     grid,
     h('p', { class: 'muted', style: 'margin:2px 0 0;font-size:12.5px;line-height:1.5' }, ms
       ? 'Seçtiğin skin otomatik olarak Mojang hesabına yüklenir ve oyunda herkes görür (oyun zaten açıksa tekrar girince değişir).'
-      : 'Seçtiğin skin oyunu başlattığında oyuna otomatik uygulanır. Çevrimdışı modda sadece sen görürsün; herkesin görmesi için Microsoft hesabıyla giriş yap.'));
+      : 'Çevrimdışı modda seçtiğin skin yerel authlib-injector ile doğrudan oyuna aktarılır (Vanilla dahil, kaynak paketi kullanılmaz ve diğer oyuncuların karakterleri değişmez). Çevrimdışı modda sadece sen görürsün; herkesin görmesi için Microsoft hesabıyla giriş yap.'));
   return h('div', { class: 'acc-top' }, stage, library);
 }
 
