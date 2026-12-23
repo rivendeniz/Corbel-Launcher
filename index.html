@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="tr" data-theme="newyear">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Corbel Launcher — Windows için Modern Minecraft Başlatıcı</title>
+  <meta name="description" content="C# (.NET 8) ve C++17 çekirdekli, 56 modüllü Corbel Tag ve 10 çekirdek FPS Boost moduna sahip Windows Minecraft Launcher.">
+  <meta name="theme-color" content="#08090c">
+  <link rel="icon" type="image/svg+xml" href="./ny-logo-hat.svg" id="site-favicon">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="bg mc" aria-hidden="true"><canvas id="scene"></canvas></div>
+  <canvas id="ny-snow" class="ny-overlay" aria-hidden="true"></canvas>
+  <canvas id="ny-fireworks" class="ny-overlay" aria-hidden="true"></canvas>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand">
+        <img id="brand-logo" src="./ny-logo-hat.svg" alt="Corbel Launcher" width="32" height="32">
+        <span class="brand-name">Corbel</span>
+        <span class="ver-pill" data-version-v>v2.6.9</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Ana menü">
+        <a href="#ozellikler">Özellikler</a>
+        <a href="#corbel-tag">Corbel Tag</a>
+        <a href="#yilbasi">Yılbaşı</a>
+        <a href="#mimari">Mimari</a>
+        <a href="#surumler">Sürüm Notları</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="theme-toggle" class="menu-toggle" type="button" title="Gece temasına dön" aria-label="Tema değiştir" style="display:inline-flex;width:36px;height:36px;font-size:15px;">🌙</button>
+        <a href="https://github.com/rivendeniz/Corbel-Launcher" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">GitHub</a>
+        <a href="https://github.com/rivendeniz/Corbel-Launcher" data-download-exe class="btn btn-primary">İndir</a>
+        <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Menü" aria-expanded="false">☰</button>
+      </div>
+    </div>
+
+    <div id="mobile-drawer" class="mobile-drawer">
+      <a href="#ozellikler">Özellikler</a>
+      <a href="#corbel-tag">Corbel Tag</a>
+      <a href="#yilbasi">Yılbaşı 2027</a>
+      <a href="#mimari">Mimari</a>
+      <a href="#surumler">Sürüm Notları</a>
+      <a href="https://github.com/rivendeniz/Corbel-Launcher" target="_blank" rel="noopener noreferrer">GitHub Deposu</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="release-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Son sürüm <strong data-version-v>v2.6.9</strong> · GitHub Releases ile otomatik güncellenir</span>
+        </div>
+
+        <h1>Minecraft için sade, hızlı ve yerel masaüstü başlatıcı.</h1>
+        <p class="hero-lead">
+          Corbel Launcher; C# (.NET 8) ve C++17 çekirdeği üzerinde çalışır. Tek tıkla FPS Boost, 56 modüllü dahili
+          Corbel Tag HUD modu, otomatik çökme teşhisi ve Modrinth / CurseForge modpack desteğini Windows’ta tek yerde toplar.
+        </p>
+
+        <div class="hero-cta">
+          <a href="https://github.com/rivendeniz/Corbel-Launcher" data-download-exe class="btn btn-accent btn-lg">
+            <span>Windows için İndir</span>
+            <span class="mono" style="font-size:12px;opacity:.8;" data-version-v>v2.6.9</span>
+          </a>
+          <a href="#corbel-tag" class="btn btn-ghost btn-lg">Corbel Tag’i İncele</a>
+        </div>
+
+        <div class="ny-countdown-bar" id="ny-countdown-bar">
+          <div class="ny-cd-left">
+            <span class="ny-cd-badge">✨ Yılbaşı 2027</span>
+            <div class="ny-cd-timer" id="ny-cd-timer" aria-live="polite">
+              <div class="ny-cd-unit"><strong id="ny-days">00</strong><span>gün</span></div>
+              <div class="ny-cd-unit"><strong id="ny-hours">00</strong><span>saat</span></div>
+              <div class="ny-cd-unit"><strong id="ny-mins">00</strong><span>dk</span></div>
+              <div class="ny-cd-unit"><strong id="ny-secs">00</strong><span>sn</span></div>
+            </div>
+          </div>
+          <div class="ny-cd-actions">
+            <button type="button" id="ny-firework-btn" class="ny-fw-btn">🎆 Havai Fişek Patlat</button>
+            <button type="button" id="ny-sound-btn" class="ny-snd-btn" title="Havai fişek sesini aç/kapa" aria-label="Havai fişek sesi" aria-pressed="false">🔇</button>
+          </div>
+        </div>
+
+        <div class="release-meta-line" id="release-meta">
+          <span>Yerel proje sürümü</span>
+          <span>Windows x64 (.exe)</span>
+          <span data-exe-name>Corbel-Launcher-2.6.9-Setup.exe</span>
+        </div>
+
+        <!-- Product Window Preview -->
+        <div class="preview-wrap">
+          <div class="preview-bar">
+            <div class="win-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="preview-title">Corbel Launcher · <span data-version>2.6.9</span></div>
+            <div class="preview-tabs" role="tablist">
+              <button type="button" class="preview-tab active" data-tab="genel">Genel</button>
+              <button type="button" class="preview-tab" data-tab="fps">FPS Boost</button>
+              <button type="button" class="preview-tab" data-tab="sunucu">Sunucular</button>
+            </div>
+          </div>
+
+          <div class="preview-body">
+            <div class="instance-rail" aria-label="Instance seçici">
+              <button type="button" class="inst-btn active" data-inst="1.21.11 Fabric"><span class="inst-badge">F</span>1.21.11 Fabric</button>
+              <button type="button" class="inst-btn" data-inst="26.3 Fabric"><span class="inst-badge">26</span>26.3 Fabric</button>
+              <button type="button" class="inst-btn" data-inst="1.20.1 Forge"><span class="inst-badge">Fg</span>1.20.1 Forge</button>
+              <button type="button" class="inst-btn" data-inst="1.8.9 OptiFine"><span class="inst-badge">O</span>1.8.9 OptiFine</button>
+            </div>
+
+            <div class="preview-stage">
+              <div id="panel-genel" class="preview-panel active">
+                <div>
+                  <div class="stage-eyebrow">Seçili Instance</div>
+                  <h2 id="stage-inst-name" class="stage-heading">1.21.11 Fabric</h2>
+                  <p id="stage-inst-meta" class="stage-sub">Corbel Tag 1.7.0 aktif · CorbelUI etkin · Java otomatik yönetilir</p>
+                </div>
+                <div class="stat-row">
+                  <div class="stat-cell">
+                    <div class="stat-label">Yükleyici</div>
+                    <div class="stat-val" id="stage-loader">Fabric</div>
+                  </div>
+                  <div class="stat-cell">
+                    <div class="stat-label">Corbel Tag</div>
+                    <div class="stat-val" id="stage-jar">corbeltag-1.21.x.jar</div>
+                  </div>
+                  <div class="stat-cell">
+                    <div class="stat-label">Oturum</div>
+                    <div class="stat-val">DPAPI Korumalı</div>
+                  </div>
+                  <div class="stat-cell">
+                    <div class="stat-label">Çökme Koruması</div>
+                    <div class="stat-val" style="color:var(--emerald);">Açık</div>
+                  </div>
+                </div>
+                <div class="stage-footer">
+                  <span>Microsoft cihaz kodu veya çevrimdışı mod</span>
+                  <a href="https://github.com/rivendeniz/Corbel-Launcher" data-download-exe class="btn btn-primary">Kurulumu İndir</a>
+                </div>
+              </div>
+
+              <div id="panel-fps" class="preview-panel">
+                <div>
+                  <div class="stage-eyebrow">Sadeleştirilmiş Performans</div>
+                  <h2 class="stage-heading">10 çekirdek optimizasyon modu</h2>
+                  <p class="stage-sub">Çakışma yaratan kalabalık listeler yerine donanımını okuyup en yüksek FPS kazandıran 10 Fabric modunu ve G1GC bayraklarını kurar.</p>
+                </div>
+                <div class="mod-chips">
+                  <span class="mod-chip">Fabric API</span>
+                  <span class="mod-chip">Sodium</span>
+                  <span class="mod-chip">Lithium</span>
+                  <span class="mod-chip">FerriteCore</span>
+                  <span class="mod-chip">ModernFix</span>
+                  <span class="mod-chip">Entity Culling</span>
+                  <span class="mod-chip">ImmediatelyFast</span>
+                  <span class="mod-chip">More Culling</span>
+                  <span class="mod-chip">ScalableLux</span>
+                  <span class="mod-chip">Dynamic FPS</span>
+                </div>
+                <div class="stage-footer">
+                  <span>CPU, GPU ve RAM otomatik algılanır</span>
+                  <span>Java G1 bayrakları + oyun içi grafik ayarları</span>
+                </div>
+              </div>
+
+              <div id="panel-sunucu" class="preview-panel">
+                <div>
+                  <div class="stage-eyebrow">NBT &amp; Arşiv Yönetimi</div>
+                  <h2 class="stage-heading">servers.dat ve hazır dünyalar</h2>
+                  <p class="stage-sub">Her instance kendi <code>servers.dat</code> listesini kullanır (düz ve gzip NBT destekli). CurseForge dünyaları zip-slip korumalı kurulur.</p>
+                </div>
+                <div class="stat-row">
+                  <div class="stat-cell">
+                    <div class="stat-label">NBT Biçimleri</div>
+                    <div class="stat-val">Düz + Gzip</div>
+                  </div>
+                  <div class="stat-cell">
+                    <div class="stat-label">Dünya Kaynağı</div>
+                    <div class="stat-val">CurseForge</div>
+                  </div>
+                  <div class="stat-cell">
+                    <div class="stat-label">Arşiv Güvenliği</div>
+                    <div class="stat-val" style="color:var(--emerald);">Zip-Slip Korumalı</div>
+                  </div>
+                  <div class="stat-cell">
+                    <div class="stat-label">Modpack</div>
+                    <div class="stat-val">.mrpack + CF</div>
+                  </div>
+                </div>
+                <div class="stage-footer">
+                  <span>Fabric ve Forge modpack kurulumu desteklenir</span>
+                  <span>Quilt / NeoForge henüz desteklenmiyor</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="ozellikler" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-label">Özellikler</div>
+          <h2 class="section-title">Gereksiz ağırlık yok, sadece işe yarayan araçlar.</h2>
+          <p class="section-desc">Günlük oyun akışını hızlandırmak için tek çatı altında toplanan temel modüller.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-cell">
+            <div class="feature-num">01</div>
+            <h3>Mod &amp; Modpack Kurulumu</h3>
+            <p>Modrinth <code>.mrpack</code> ve CurseForge <code>manifest.json</code> paketlerini Fabric veya Forge olarak kurar. Yayıncı indirmeyi kapattıysa elle indirme bağlantısını özetler.</p>
+          </article>
+          <article class="feature-cell">
+            <div class="feature-num">02</div>
+            <h3>Otomatik Çökme Teşhisi</h3>
+            <p>Çökme raporlarını, JVM <code>hs_err</code> ve <code>latest.log</code> çıktılarını tarar; RAM artırma, mod kapatma ve sürüm onarma önerilerini tek tıkla sunar.</p>
+          </article>
+          <article class="feature-cell">
+            <div class="feature-num">03</div>
+            <h3>Microsoft &amp; Çevrimdışı Giriş</h3>
+            <p><code>microsoft.com/link</code> cihaz kodu akışıyla ek ayar gerekmeden oturum açar. Refresh token Windows DPAPI ile şifrelenir; 64×32 skinler otomatik 64×64’e yükseltilir.</p>
+          </article>
+          <article class="feature-cell">
+            <div class="feature-num">04</div>
+            <h3>CorbelUI Oyun İçi Tema</h3>
+            <p>Minecraft 1.21.9+ <code>min_format/max_format</code> uyumlu resource pack. İlk açılışta oyun dilini Türkçe yapar ve yenilenen indigo/lavanta ana ekran temasını uygular.</p>
+          </article>
+          <article class="feature-cell">
+            <div class="feature-num">05</div>
+            <h3>FPS Boost Motoru</h3>
+            <p>Donanım özelliklerini okuyup RAM + G1GC bayraklarını ayarlar ve yalnızca en yüksek FPS kazandıran 10 Fabric modunu kurar.</p>
+          </article>
+          <article class="feature-cell">
+            <div class="feature-num">06</div>
+            <h3>Sessiz Güncelleme &amp; Discord RPC</h3>
+            <p>Yeni sürümler <code>/VERYSILENT</code> parametresiyle arka planda kurulup yeniden başlatılır. Discord durumu Application ID istemeden çalışır.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Corbel Tag Interactive -->
+    <section id="corbel-tag" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-label">Corbel Tag 1.7.0 · Sağ Shift Menüsü</div>
+          <h2 class="section-title">56 modüllü oyun içi HUD’u birebir dene.</h2>
+          <p class="section-desc">
+            Bir karta tıklayıp aç/kapat, <strong>sağ tıklayarak</strong> (veya ⚙ simgesine dokunarak) modülün kendi ayar sayfasını aç.
+            <strong>Konum düzenle</strong> ile aktif göstergeleri ekranda istediğin yere sürükleyebilirsin.
+          </p>
+        </div>
+
+        <div class="tag-versions">
+          <span class="tv-pill ok">1.21.x Fabric</span>
+          <span class="tv-pill ok">26.1.x Fabric</span>
+          <span class="tv-pill ok">26.2.x Fabric</span>
+          <span class="tv-pill ok">26.3.x SDL3</span>
+          <span class="tv-pill off">26.4+ henüz yok</span>
+          <span class="tv-pill off">Forge’a konmaz</span>
+        </div>
+
+        <div class="tag-shell" id="tag-shell">
+          <div class="tag-win-head">
+            <div class="tag-win-title">
+              <button type="button" id="tag-back-btn" class="tag-back-btn" hidden>← Geri</button>
+              <span id="tag-head-label">Corbel</span>
+              <span class="tag-head-sub" id="tag-head-sub">Sağ Shift · 1.7.0</span>
+            </div>
+            <div class="tag-win-actions">
+              <button type="button" id="tag-layout-btn" class="tag-action-btn">Konum düzenle</button>
+              <button type="button" id="tag-reset-btn" class="tag-action-btn ghost">Sıfırla</button>
+            </div>
+          </div>
+
+          <div id="tag-view-browser">
+            <div class="tag-toolbar">
+              <div class="tag-tabs" role="tablist">
+                <button type="button" class="tag-tab active" data-cat="Tümü">Tümü</button>
+                <button type="button" class="tag-tab" data-cat="Açık">Açık</button>
+                <button type="button" class="tag-tab" data-cat="Performans">Performans</button>
+                <button type="button" class="tag-tab" data-cat="Savaş">Savaş</button>
+                <button type="button" class="tag-tab" data-cat="Dünya">Dünya</button>
+              </div>
+              <input id="tag-search" class="tag-search" type="search" placeholder="Modül ara (FPS, Fullbright, Tarih...)">
+            </div>
+
+            <div class="tag-layout">
+              <div id="tag-list" class="tag-list"></div>
+
+              <aside class="hud-sidebar">
+                <div>
+                  <div class="hud-head">
+                    <span>Canlı HUD Önizleme</span>
+                    <span id="hud-count">0 açık</span>
+                  </div>
+                  <div id="hud-canvas" class="hud-canvas"></div>
+                  <p class="hud-hint">Bir modüle sağ tıkla veya ⚙ düğmesine dokunarak renk, arka plan, gölge ve opaklığını ayrı düzenle.</p>
+                </div>
+
+                <div class="hud-stats-mini">
+                  <div class="hsm-item"><span id="hsm-shown">0</span><small>Gösterilen</small></div>
+                  <div class="hsm-item"><span id="hsm-total">0</span><small>Belgelenen</small></div>
+                  <div class="hsm-item"><span>56</span><small>Oyun İçi</small></div>
+                </div>
+              </aside>
+            </div>
+          </div>
+
+          <div id="tag-view-settings" hidden class="tag-settings-view">
+            <div class="ts-preview-box">
+              <span class="ts-preview-label">Modül Önizleme</span>
+              <div class="ts-preview-stage">
+                <span id="ts-preview-badge" class="hud-pill">FPS 165</span>
+              </div>
+            </div>
+
+            <div class="ts-grid">
+              <div class="ts-row">
+                <div>
+                  <div class="ts-title">Durum</div>
+                  <div class="ts-sub">Modülü oyun içi HUD’da göster</div>
+                </div>
+                <button type="button" id="ts-toggle" class="ts-switch-btn" aria-pressed="true"><span class="switch"></span></button>
+              </div>
+              <div class="ts-row">
+                <div>
+                  <div class="ts-title">Arka Plan Kutusu</div>
+                  <div class="ts-sub">Gösterge arkasında koyu şerit çiz</div>
+                </div>
+                <button type="button" id="ts-bg-toggle" class="ts-switch-btn" aria-pressed="true"><span class="switch"></span></button>
+              </div>
+              <div class="ts-row">
+                <div>
+                  <div class="ts-title">Yazı Gölgesi</div>
+                  <div class="ts-sub">Açık sahnelerde okunabilirliği artırır</div>
+                </div>
+                <button type="button" id="ts-shadow-toggle" class="ts-switch-btn" aria-pressed="true"><span class="switch"></span></button>
+              </div>
+              <div class="ts-row col">
+                <label class="ts-slider-head" for="ts-alpha">
+                  <span class="ts-title">Arka Plan Opaklığı</span>
+                  <span class="mono" id="ts-alpha-val">%72</span>
+                </label>
+                <input id="ts-alpha" type="range" min="15" max="95" value="72">
+              </div>
+              <div class="ts-row col">
+                <div class="ts-title">Yazı Rengi</div>
+                <div class="color-swatches" id="ts-swatches">
+                  <button type="button" class="swatch" data-color="#6bffdc" style="background:#6bffdc;" aria-label="Nane"></button>
+                  <button type="button" class="swatch" data-color="#27d6f2" style="background:#27d6f2;" aria-label="Turkuaz"></button>
+                  <button type="button" class="swatch" data-color="#f3f5f8" style="background:#f3f5f8;" aria-label="Beyaz"></button>
+                  <button type="button" class="swatch" data-color="#c4b5fd" style="background:#c4b5fd;" aria-label="Lavanta"></button>
+                  <button type="button" class="swatch" data-color="#fde68a" style="background:#fde68a;" aria-label="Altın"></button>
+                  <button type="button" class="swatch" data-color="#fca5a5" style="background:#fca5a5;" aria-label="Mercan"></button>
+                </div>
+              </div>
+              <div class="ts-row col">
+                <div class="ts-title">Konum Presetleri</div>
+                <div class="ts-presets">
+                  <button type="button" class="ts-preset-btn" data-pos="tl">Sol Üst</button>
+                  <button type="button" class="ts-preset-btn" data-pos="tr">Sağ Üst</button>
+                  <button type="button" class="ts-preset-btn" data-pos="bl">Sol Alt</button>
+                  <button type="button" class="ts-preset-btn" data-pos="br">Sağ Alt</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="tag-view-layout" hidden class="tag-layout-editor">
+            <div class="tle-bar">
+              <span>Aktif göstergeleri istediğin yere sürükle (fare &amp; dokunmatik)</span>
+              <button type="button" id="tle-center-reset" class="tag-action-btn ghost">Konumları Sıfırla</button>
+            </div>
+            <div id="tle-stage" class="tle-stage">
+              <div class="tle-crosshair" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Yılbaşı Logo Stüdyosu -->
+    <section id="yilbasi" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-label">Yılbaşı 2027 · Özel Tema</div>
+          <h2 class="section-title">Yılbaşı Logo Stüdyosu</h2>
+          <p class="section-desc">Corbel Launcher deposundaki yılbaşı logolarından birini seç; üst menü logosu ve sekme ikonu anında değişsin.</p>
+        </div>
+
+        <div class="ny-studio-grid" id="ny-logo-grid">
+          <button type="button" class="ny-logo-card active" data-logo="./ny-logo-hat.svg" data-label="Noel Şapkalı">
+            <img src="./ny-logo-hat.svg" alt="Noel Şapkalı Corbel Logosu" width="68" height="68">
+            <span class="ny-lc-name">Noel Şapkalı</span>
+            <span class="ny-lc-tag">Varsayılan</span>
+          </button>
+          <button type="button" class="ny-logo-card" data-logo="./ny-logo-tree.svg" data-label="Çam Ağaçlı">
+            <img src="./ny-logo-tree.svg" alt="Çam Ağaçlı Corbel Logosu" width="68" height="68">
+            <span class="ny-lc-name">Çam Ağaçlı</span>
+            <span class="ny-lc-tag">Karlı Tepe</span>
+          </button>
+          <button type="button" class="ny-logo-card" data-logo="./ny-logo-snowman.svg" data-label="Kardan Adamlı">
+            <img src="./ny-logo-snowman.svg" alt="Kardan Adamlı Corbel Logosu" width="68" height="68">
+            <span class="ny-lc-name">Kardan Adamlı</span>
+            <span class="ny-lc-tag">Atkılı</span>
+          </button>
+          <button type="button" class="ny-logo-card" data-logo="./logo.svg" data-label="Klasik Gece">
+            <img src="./logo.svg" alt="Klasik Corbel Logosu" width="68" height="68">
+            <span class="ny-lc-name">Klasik Gece</span>
+            <span class="ny-lc-tag">Orijinal</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="mimari" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-label">Mimari</div>
+          <h2 class="section-title">C# (.NET 8) uygulama katmanı + C++17 çekirdek.</h2>
+          <p class="section-desc">Python sürümünün aynı web API sözleşmesiyle native yeniden yazımı.</p>
+        </div>
+
+        <div class="arch-grid">
+          <div class="arch-card">
+            <div class="arch-meta"><strong>app/</strong><span>C# · .NET 8</span></div>
+            <h3>Uygulama &amp; Arayüz Sunucusu</h3>
+            <ul class="arch-list">
+              <li>Yerel HTTP sunucu ve <code>/api/...</code> rotaları</li>
+              <li>Photino çerçevesiz pencere (WebView2)</li>
+              <li>Minecraft kurulumu, başlatma ve otomatik Java indirme</li>
+              <li>Microsoft girişi, Modrinth/CurseForge, skin, Discord RPC, güncelleme</li>
+            </ul>
+          </div>
+
+          <div class="arch-card">
+            <div class="arch-meta"><strong>core/</strong><span>C++17 · P/Invoke</span></div>
+            <h3>Yerel Çekirdek &amp; C# Yedekleme</h3>
+            <ul class="arch-list">
+              <li>Unicode (geniş karakter) destekli hızlı SHA-1 ve MD5 çevrimdışı UUID</li>
+              <li>PNG çözme/yazma, skin 64×32 → 64×64 ve slim kol algılama</li>
+              <li>Oyun süreci başlatma/sonlandırma ve satır satır log akışı</li>
+              <li><code>riven_core</code> DLL yoksa dahili C# çekirdeği devreye girer</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="note-strip">
+          <span><strong>Bilinen kapsam:</strong> Windows x64 desteklenir · Quilt/NeoForge, <code>26.4+</code> Corbel Tag ve resmi launcher oturum içe aktarma henüz yok.</span>
+          <a href="https://github.com/rivendeniz/Corbel-Launcher" target="_blank" rel="noopener noreferrer">Depoyu aç →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Changelog -->
+    <section id="surumler" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-label">Değişiklik Günlüğü</div>
+          <h2 class="section-title">Sürüm Notları</h2>
+          <p class="section-desc">En üstteki kayıt GitHub Releases API üzerinden canlı güncellenir.</p>
+        </div>
+
+        <div id="changelog-list" class="changelog-list"></div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="section" style="padding-bottom:84px;">
+      <div class="container">
+        <div class="cta-box">
+          <h2>Corbel Launcher <span data-version-v>v2.6.9</span></h2>
+          <p>En güncel Windows kurulum dosyasını doğrudan GitHub Releases üzerinden indir. Yeni bir sürüm yayınlandığında bu sayfa otomatik güncellenir.</p>
+          <div class="cta-actions">
+            <a href="https://github.com/rivendeniz/Corbel-Launcher" data-download-exe class="btn btn-accent btn-lg" data-exe-name>Corbel-Launcher-2.6.9-Setup.exe</a>
+            <button id="copy-repo" type="button" class="btn btn-ghost btn-lg">GitHub Linkini Kopyala</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>Corbel Launcher · © 2026 rivendeniz</div>
+      <div class="footer-links">
+        <a href="#ozellikler">Özellikler</a>
+        <a href="#corbel-tag">Corbel Tag</a>
+        <a href="#yilbasi">Yılbaşı 2027</a>
+        <a href="https://github.com/rivendeniz/Corbel-Launcher" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/rivendeniz/Corbel-Launcher" target="_blank" rel="noopener noreferrer">Tüm Sürümler</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="./mcscene.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
