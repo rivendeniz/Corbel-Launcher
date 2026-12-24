@@ -1,0 +1,339 @@
+/* Yönetici Paneli — sadece yöneticiye özel (Ctrl+Shift+A veya sürüm etiketine 5x tıkla) */
+(function () {
+  let adminToken = '';
+  let filterMode = 'all';
+  let searchQuery = '';
+  let lastDash = null;
+  let verClicks = 0;
+  let verTimer = null;
+
+  async function adminApi(path, opts = {}) {
+    const res = await fetch('/api' + path, {
+      method: opts.method || 'GET',
+      headers: {
+        'X-Riven-Token': TOKEN,
+        'X-Admin-Token': adminToken,
+        'Content-Type': 'application/json',
+      },
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+    let data = {};
+    try { data = await res.json(); } catch (_) {}
+    if (!res.ok) {
+      if (res.status === 403 && path !== '/admin/login') adminToken = '';
+      throw new Error(data.error || 'Hata ' + res.status);
+    }
+    return data;
+  }
+
+  function fmtBytes(b) {
+    if (!b || b <= 0) return '0 B';
+    if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+    return (b / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function fmtRelTime(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    const sec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+    if (sec < 60) return `${sec} sn önce`;
+    if (sec < 3600) return `${Math.floor(sec / 60)} dk önce`;
+    if (sec < 86400) return `${Math.floor(sec / 3600)} sa önce`;
+    return d.toLocaleDateString('tr-TR');
+  }
+
+  function openLoginModal() {
+    if (adminToken) { location.hash = '#/admin'; return; }
+    const inp = h('input', { class: 'input', type: 'password', placeholder: 'Yönetici PIN / Şifre', autofocus: true });
+    const doLogin = async (close) => {
+      try {
+        const res = await adminApi('/admin/login', { method: 'POST', body: { pin: inp.value } });
+        adminToken = res.admin_token || '';
+        if (close) close();
+        toast('Yönetici paneli açıldı');
+        location.hash = '#/admin';
+        if (typeof route === 'function') route();
+      } catch (e) {
+        toast(e.message, 'error');
+      }
+    };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(() => { const m = document.querySelector('#modal-root .modal-bg'); if (m) m.remove(); }); });
+    openModal('Yönetici Girişi', h('div', { class: 'form-col' },
+      h('p', { class: 'muted', style: 'margin:0;font-size:13px' }, 'Bu alan yalnızca launcher yöneticisine özeldir.'),
+      h('label', { class: 'lbl' }, 'Yönetici Şifresi / PIN', inp)
+    ), [
+      { label: 'Vazgeç', fn: (c) => c() },
+      { label: 'Giriş Yap', cls: 'primary', fn: (c) => doLogin(c) }
+    ]);
+    setTimeout(() => inp.focus(), 60);
+  }
+
+  function openSettingsModal(cfg) {
+    const repoInp = h('input', { class: 'input', value: cfg.stats_repo || '', placeholder: 'ornek/Corbel-Launcher' });
+    const ghTokInp = h('input', { class: 'input', type: 'password', placeholder: cfg.has_github_token ? 'Kayıtlı (değiştirmek için yaz)' : 'Opsiyonel GitHub PAT' });
+    const telUrlInp = h('input', { class: 'input', value: cfg.telemetry_url || '', placeholder: 'https://...supabase.co/rest/v1/corbel_presence' });
+    const telKeyInp = h('input', { class: 'input', type: 'password', placeholder: cfg.has_telemetry_key ? 'Kayıtlı (değiştirmek için yaz)' : 'Supabase / Firebase / API Key' });
+
+    const oldPin = h('input', { class: 'input', type: 'password', placeholder: 'Mevcut PIN' });
+    const newPin = h('input', { class: 'input', type: 'password', placeholder: 'Yeni PIN (en az 4 karakter)' });
+
+    const guideSql = `-- Supabase'de ücretsiz tablo oluşturmak için SQL Editor'de çalıştır:\ncreate table if not exists corbel_presence (\n  client_id text primary key,\n  username text,\n  account_type text,\n  version text,\n  mc_running boolean,\n  status text,\n  os text,\n  last_seen timestamptz\n);\n-- Telemetry URL: https://<PROJE>.supabase.co/rest/v1/corbel_presence\n-- Telemetry Key: Supabase anon public key`;
+
+    openModal('Admin Paneli Ayarları', h('div', { class: 'form-col' },
+      h('label', { class: 'lbl' }, 'GitHub İstatistik Reposu (owner/repo)', repoInp),
+      h('label', { class: 'lbl' }, 'GitHub Token (opsiyonel, rate-limit için)', ghTokInp),
+      h('label', { class: 'lbl' }, 'Uzak Telemetry URL (Supabase / Firebase / REST)', telUrlInp),
+      h('label', { class: 'lbl' }, 'Telemetry API Key', telKeyInp),
+      h('details', {},
+        h('summary', { style: 'cursor:pointer;font-size:12px;color:#67e8f9' }, 'Çoklu kullanıcı canlı takip kurulum rehberi (Supabase)'),
+        h('pre', { class: 'admin-guide' }, guideSql)
+      ),
+      h('hr', { style: 'border-color:rgba(255,255,255,.08);width:100%' }),
+      h('label', { class: 'lbl' }, 'PIN Değiştir — Mevcut PIN', oldPin),
+      h('label', { class: 'lbl' }, 'Yeni PIN', newPin)
+    ), [
+      { label: 'Kapat', fn: (c) => c() },
+      { label: 'Kaydet', cls: 'primary', fn: async (c) => {
+        try {
+          await adminApi('/admin/config', {
+            method: 'POST',
+            body: {
+              stats_repo: repoInp.value.trim(),
+              github_token: ghTokInp.value ? ghTokInp.value : '__KEEP__',
+              telemetry_url: telUrlInp.value.trim(),
+              telemetry_key: telKeyInp.value ? telKeyInp.value : '__KEEP__',
+            }
+          });
+          if (newPin.value.trim()) {
+            await adminApi('/admin/pin', {
+              method: 'POST',
+              body: { old_pin: oldPin.value, new_pin: newPin.value.trim() }
+            });
+          }
+          c();
+          toast('Admin ayarları kaydedildi');
+          route();
+        } catch (e) {
+          toast(e.message, 'error');
+        }
+      } }
+    ]);
+  }
+
+  function renderUsers(users) {
+    const q = searchQuery.trim().toLowerCase();
+    const list = users.filter((u) => {
+      if (filterMode === 'online' && !u.online) return false;
+      if (filterMode === 'offline' && u.online) return false;
+      if (filterMode === 'microsoft' && u.account_type !== 'microsoft') return false;
+      if (filterMode === 'cracked' && u.account_type !== 'cracked') return false;
+      if (q && !(u.username || '').toLowerCase().includes(q) && !(u.client_id || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    if (!list.length) {
+      return h('div', { class: 'muted', style: 'padding:16px;text-align:center' }, 'Eşleşen kullanıcı bulunamadı.');
+    }
+
+    return h('div', { class: 'admin-table-wrap' },
+      h('table', { class: 'admin-table' },
+        h('thead', {}, h('tr', {},
+          h('th', {}, 'Kullanıcı'),
+          h('th', {}, 'Durum'),
+          h('th', {}, 'Hesap Türü'),
+          h('th', {}, 'Oyun'),
+          h('th', {}, 'Sürüm'),
+          h('th', {}, 'Sistem'),
+          h('th', {}, 'Son Görülme')
+        )),
+        h('tbody', {}, list.map((u) => h('tr', {},
+          h('td', {}, h('strong', {}, u.username || 'Player'), h('div', { class: 'muted', style: 'font-size:11px' }, u.client_id || '')),
+          h('td', {}, h('span', { class: 'st-dot ' + (u.online ? 'on' : 'off') }, u.online ? 'Aktif' : 'Çevrimdışı')),
+          h('td', {}, h('span', { class: 'acct-tag ' + (u.account_type === 'microsoft' ? 'ms' : 'cracked') },
+            u.account_type === 'microsoft' ? 'Microsoft' : 'Crackli (Offline)')),
+          h('td', {}, u.mc_running ? h('span', { style: 'color:#4ade80;font-weight:600' }, 'Minecraft Açık') : h('span', { class: 'muted' }, 'Beklemede')),
+          h('td', {}, 'v' + (u.version || '2.7.5')),
+          h('td', {}, u.os || 'Windows'),
+          h('td', { class: 'muted' }, fmtRelTime(u.last_seen))
+        )))
+      )
+    );
+  }
+
+  function renderGithub(gh) {
+    if (!gh.ok) {
+      return h('div', { class: 'notice' }, `GitHub verisi alınamadı (${gh.repo}): ${gh.error || 'Bağlantı hatası'}`);
+    }
+    const maxDl = Math.max(1, ...(gh.releases || []).map(r => r.downloads || 0));
+    return h('div', { style: 'display:flex;flex-direction:column;gap:12px' },
+      h('div', { class: 'gh-repo-bar' },
+        h('span', { class: 'gh-stat' }, `Repo: ${gh.repo}`),
+        h('span', { class: 'gh-stat' }, `Toplam İndirme: ${(gh.total_downloads || 0).toLocaleString('tr-TR')}`),
+        h('span', { class: 'gh-stat' }, `Yıldız: ${gh.stars || 0}`),
+        h('span', { class: 'gh-stat' }, `Fork: ${gh.forks || 0}`),
+        h('span', { class: 'gh-stat' }, `Açık Issue: ${gh.open_issues || 0}`),
+        h('span', { class: 'gh-stat' }, `Sürüm Sayısı: ${gh.release_count || 0}`)
+      ),
+      ...(gh.releases || []).map((rel) => {
+        const pct = Math.round(((rel.downloads || 0) / maxDl) * 100);
+        return h('div', { class: 'gh-rel' },
+          h('div', { class: 'gh-rel-head' },
+            h('div', {},
+              h('span', { class: 'gh-rel-tag' }, rel.tag_name || rel.name),
+              rel.prerelease ? h('span', { class: 'admin-badge warn', style: 'margin-left:8px' }, 'Ön Sürüm') : null
+            ),
+            h('div', { class: 'gh-rel-meta' },
+              `${(rel.downloads || 0).toLocaleString('tr-TR')} indirme · ${rel.published_at ? new Date(rel.published_at).toLocaleDateString('tr-TR') : ''}`
+            )
+          ),
+          h('div', { class: 'gh-bar' }, h('i', { style: `width:${pct}%` })),
+          ...(rel.assets || []).map((a) => h('div', { class: 'gh-asset' },
+            h('span', {}, a.name),
+            h('span', { class: 'muted' }, fmtBytes(a.size)),
+            h('strong', {}, `${(a.download_count || 0).toLocaleString('tr-TR')} indirme`)
+          ))
+        );
+      })
+    );
+  }
+
+  async function page(forceGh = false) {
+    if (!adminToken) {
+      const inp = h('input', { class: 'input', type: 'password', placeholder: 'Yönetici PIN / Şifre' });
+      const unlock = async () => {
+        try {
+          const res = await adminApi('/admin/login', { method: 'POST', body: { pin: inp.value } });
+          adminToken = res.admin_token || '';
+          toast('Yönetici paneli açıldı');
+          route();
+        } catch (e) { toast(e.message, 'error'); }
+      };
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') unlock(); });
+      return h('div', { class: 'panel admin-lock-card' },
+        h('h2', { style: 'margin-top:0' }, 'Yönetici Paneli'),
+        h('p', { class: 'muted' }, 'Bu panel yalnızca yönetici içindir. Devam etmek için PIN girin.'),
+        h('div', { class: 'form-col', style: 'margin-top:14px' },
+          inp,
+          h('button', { class: 'btn primary', onclick: unlock }, 'Kilidi Aç')
+        )
+      );
+    }
+
+    const data = await adminApi('/admin/dashboard' + (forceGh ? '?force=1' : ''));
+    lastDash = data;
+    const s = data.summary || {};
+    const gh = data.github || {};
+    const users = data.users || [];
+
+    const msPct = s.total_users ? Math.round((s.microsoft_users / s.total_users) * 100) : 0;
+    const crPct = s.total_users ? (100 - msPct) : 0;
+
+    return h('div', { class: 'admin-wrap' },
+      h('div', { class: 'admin-head' },
+        h('div', { class: 'admin-head-title' },
+          h('h2', {}, 'Yönetici Paneli'),
+          h('span', { class: 'admin-badge' }, `v${s.launcher_version || '2.7.5'} · Oto-Güncelleme ${s.auto_update_enabled ? 'Aktif' : 'Kapalı'}`)
+        ),
+        h('div', { class: 'admin-actions' },
+          h('button', { class: 'btn', onclick: async () => { toast('Yenileniyor…'); const v = $('#view'); v.replaceChildren(await page(true)); } }, 'Yenile'),
+          h('button', { class: 'btn', onclick: () => openSettingsModal(data.config || {}) }, 'Ayarlar'),
+          h('button', { class: 'btn', onclick: async () => { await adminApi('/admin/logout', { method: 'POST' }); adminToken = ''; location.hash = '#/home'; toast('Admin oturumu kilitlendi'); } }, 'Kilitle')
+        )
+      ),
+
+      data.config && data.config.is_default_pin
+        ? h('div', { class: 'notice' }, 'Güvenlik: Varsayılan yönetici şifresi aktif. İstersen "Ayarlar" bölümünden değiştirebilirsin.')
+        : null,
+
+      s.source === 'local'
+        ? h('div', { class: 'notice' }, 'Yerel takip modu aktif. Tüm kullanıcıların canlı aktif/offline ve Microsoft/Crackli durumunu tek ekranda görmek için Ayarlar → Uzak Telemetry URL ekleyebilirsin.')
+        : null,
+
+      h('div', { class: 'admin-kpis' },
+        h('div', { class: 'admin-kpi online' },
+          h('span', { class: 'lbl' }, 'Aktif (Online)'),
+          h('span', { class: 'val' }, String(s.online_users || 0)),
+          h('span', { class: 'sub' }, `Toplam ${s.total_users || 0} kayıtlı`)
+        ),
+        h('div', { class: 'admin-kpi offline' },
+          h('span', { class: 'lbl' }, 'Çevrimdışı (Offline)'),
+          h('span', { class: 'val' }, String(s.offline_users || 0)),
+          h('span', { class: 'sub' }, 'Son 90 sn pasif')
+        ),
+        h('div', { class: 'admin-kpi ms' },
+          h('span', { class: 'lbl' }, 'Microsoft Hesap'),
+          h('span', { class: 'val' }, String(s.microsoft_users || 0)),
+          h('span', { class: 'sub' }, `%${msPct} oran`)
+        ),
+        h('div', { class: 'admin-kpi cracked' },
+          h('span', { class: 'lbl' }, 'Crackli Hesap'),
+          h('span', { class: 'val' }, String(s.cracked_users || 0)),
+          h('span', { class: 'sub' }, `%${crPct} oran`)
+        ),
+        h('div', { class: 'admin-kpi gh' },
+          h('span', { class: 'lbl' }, 'GitHub İndirme'),
+          h('span', { class: 'val' }, (gh.total_downloads || 0).toLocaleString('tr-TR')),
+          h('span', { class: 'sub' }, gh.latest_tag ? `Son: ${gh.latest_tag}` : (gh.repo || ''))
+        )
+      ),
+
+      h('section', { class: 'admin-card' },
+        h('div', { class: 'admin-card-head' },
+          h('h3', {}, 'Kullanıcı Durumları (Aktif / Offline & Hesap Türü)'),
+          h('div', { class: 'admin-toolbar' },
+            h('div', { class: 'admin-pills' },
+              [
+                ['all', 'Tümü'],
+                ['online', 'Aktif'],
+                ['offline', 'Çevrimdışı'],
+                ['microsoft', 'Microsoft'],
+                ['cracked', 'Crackli']
+              ].map(([id, label]) => h('button', {
+                class: 'admin-pill' + (filterMode === id ? ' active' : ''),
+                onclick: () => { filterMode = id; route(); }
+              }, label))
+            ),
+            h('input', {
+              class: 'input admin-search',
+              placeholder: 'Kullanıcı ara…',
+              value: searchQuery,
+              oninput: (e) => { searchQuery = e.target.value; const wrap = document.getElementById('admin-users-box'); if (wrap && lastDash) wrap.replaceChildren(renderUsers(lastDash.users || [])); }
+            })
+          )
+        ),
+        h('div', { id: 'admin-users-box' }, renderUsers(users))
+      ),
+
+      h('section', { class: 'admin-card' },
+        h('div', { class: 'admin-card-head' },
+          h('h3', {}, 'GitHub İndirme & Sürüm İstatistikleri'),
+          h('span', { class: 'muted', style: 'font-size:12px' }, `Repo: ${gh.repo || 'rivendeniz/Corbel-Launcher'}`)
+        ),
+        renderGithub(gh)
+      )
+    );
+  }
+
+  // Gizli kısayollar: Ctrl+Shift+A veya sürüm etiketine 5x tıklama
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
+      e.preventDefault();
+      openLoginModal();
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    const tag = e.target && e.target.closest ? e.target.closest('#ver-tag') : null;
+    if (!tag) return;
+    verClicks++;
+    clearTimeout(verTimer);
+    verTimer = setTimeout(() => { verClicks = 0; }, 2200);
+    if (verClicks >= 5) {
+      verClicks = 0;
+      openLoginModal();
+    }
+  });
+
+  window.AdminPanel = { page, openLoginModal };
+})();

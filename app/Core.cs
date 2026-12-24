@@ -268,7 +268,8 @@ public static class App
     public const string Name = "Corbel Launcher", DefaultVersion = "1.21.11";
     public static readonly string Version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "2.5.3";
     public static readonly string Ua = $"Corbel/{Version} (kisisel kullanim)";
-    public const string UpdateRepo = "rivendeniz/Riven-Launcher-";
+    public const string UpdateRepo = "rivendeniz/Corbel-Launcher";
+    public const string DefaultStatsRepo = "rivendeniz/Corbel-Launcher";
     public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".riven");
     public static readonly string InstancesDir = Path.Combine(Home, "instances"), ConfigFile = Path.Combine(Home, "config.json"), InstancesFile = Path.Combine(Home, "instances.json");
     public static readonly string Base = AppContext.BaseDirectory, WebDir = Path.Combine(Base, "web");

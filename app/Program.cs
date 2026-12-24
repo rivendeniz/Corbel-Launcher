@@ -75,8 +75,9 @@ public static class Program
         Task.Run(() => { try { Instances_TagAll(); } catch (Exception e) { App.Log("Başlangıçta Corbel Tag eşitlenemedi: " + e.Message); } });
         Task.Run(async () => { await Task.Delay(6000, bgCts.Token); try { Crash.ScanOnStartup(); } catch (Exception e) { App.Log("Çökme taraması başarısız: " + e.Message); } }, bgCts.Token);
         if (!Native.CoreReady) App.Log("Yerel çekirdek (riven_core) bulunamadı; dahili C# çekirdeği kullanılıyor, tüm özellikler çalışır.");
-        Task.Run(Auth.AutoLogin); Discord.Start();
-        Task.Run(async () => { await Task.Delay(8000, bgCts.Token); while (!bgCts.IsCancellationRequested) { Updater.Cycle(); await Task.Delay(TimeSpan.FromMinutes(10), bgCts.Token); } }, bgCts.Token);
+        Task.Run(Auth.AutoLogin); Discord.Start(); Presence.Start(bgCts.Token);
+        if (!string.IsNullOrWhiteSpace(App.UpdateRepo))
+            Task.Run(async () => { await Task.Delay(8000, bgCts.Token); while (!bgCts.IsCancellationRequested) { Updater.Cycle(); await Task.Delay(TimeSpan.FromMinutes(10), bgCts.Token); } }, bgCts.Token);
         try
         {
             var win = new PhotinoWindow();
@@ -97,6 +98,7 @@ public static class Program
         }
         catch (Exception e) { App.Log("Pencere açılamadı, tarayıcı kullanılıyor: " + e.Message); BrowserFallback(url); while ((DateTime.UtcNow - App.Ping).TotalSeconds < 120 && App.Bye == null) Thread.Sleep(1000); }
         foreach (var pid in App.Running.Values.ToList()) { /* oyunlar launcher kapansa da devam eder */ }
+        Presence.SetOffline();
         bgCts.Cancel();
         listener.Close();
     }
@@ -172,6 +174,10 @@ public static class Program
             if (m == "POST") { if (req.ContentLength64 > 1_000_000) { SendJson(c, 413, new JsonObject { ["error"] = "İstek çok büyük." }); return; }
                 using var sr = new StreamReader(req.InputStream, Encoding.UTF8); var txt = sr.ReadToEnd(); try { body = (string.IsNullOrWhiteSpace(txt) ? new JsonObject() : JsonNode.Parse(txt)) as JsonObject ?? new(); } catch { SendJson(c, 400, new JsonObject { ["error"] = "Geçersiz JSON." }); return; } }
             var ap = path[4..];
+            if (ap.StartsWith("/admin/") && ap != "/admin/login" && ap != "/admin/status")
+            {
+                if (!Admin.IsUnlocked(req)) { SendJson(c, 403, new JsonObject { ["error"] = "Yönetici yetkisi gerekli." }); return; }
+            }
             foreach (var (method, re, fn) in Routes)
             {
                 var mt = re.Match(ap); if (method != m || !mt.Success) continue;
@@ -214,7 +220,7 @@ public static class Program
     static void Define()
     {
         R("GET", "/state", (m, q, b) => State(q));
-        R("POST", "/bye", (m, q, b) => { App.Bye = DateTime.UtcNow; return Ok(); });
+        R("POST", "/bye", (m, q, b) => { App.Bye = DateTime.UtcNow; Presence.SetOffline(); return Ok(); });
         // Çerçevesiz pencere kontrolleri (küçült / büyüt / kapat / taşı / boyutlandır)
         R("GET", "/win/info", (m, q, b) => new JsonObject { ["native"] = Win != null, ["os"] = OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "mac" : "linux" });
         R("POST", "/win/minimize", (m, q, b) => { try { Win?.SetMinimized(true); } catch { } return Ok(); });
@@ -408,6 +414,15 @@ public static class Program
         R("POST", "/skins/model", (m, q, b) => Skins.SetSlim((string)b["id"], (bool?)b["slim"] == true || (string)b["model"] == "slim"));
         R("POST", "/skins/delete", (m, q, b) => { Skins.Delete((string)b["id"]); return Skins.Public(); });
         R("POST", "/skins/apply", (m, q, b) => { var id = (string)b["id"]; var f = Skins.File_(id); if (!File.Exists(f)) throw new ApiError("Skin bulunamadı.", 404); var d = File.ReadAllBytes(f); Skins.Upload(d, Skins.IsSlimId(id)); App.Cfg["skin_active"] = id; App.Cfg["skin_synced"] = id; App.SaveCfg(); return Ok(); });
+
+        // yonetici paneli (sadece admin)
+        R("GET", "/admin/status", (m, q, b) => new JsonObject { ["unlocked"] = !string.IsNullOrEmpty(Admin.SessionToken) });
+        R("POST", "/admin/login", (m, q, b) => Admin.Login((string)b["pin"] ?? ""));
+        R("POST", "/admin/logout", (m, q, b) => Admin.Logout());
+        R("POST", "/admin/pin", (m, q, b) => Admin.ChangePin((string)b["old_pin"] ?? "", (string)b["new_pin"] ?? ""));
+        R("GET", "/admin/dashboard", (m, q, b) => Admin.Dashboard(Q(q, "force") == "1"));
+        R("GET", "/admin/config", (m, q, b) => Admin.GetConfig());
+        R("POST", "/admin/config", (m, q, b) => Admin.SaveConfig(b));
     }
     static readonly object installLock = new();
 }

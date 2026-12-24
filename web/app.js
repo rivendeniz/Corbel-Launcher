@@ -382,6 +382,7 @@ async function route() {
       case 'console': nodes = pageConsole(); break;
       case 'afk': nodes = AFKGame.page(); break;
       case 'account': nodes = await pageAccount(); break;
+      case 'admin': nodes = window.AdminPanel ? await window.AdminPanel.page() : null; break;
       default: location.hash = '#/home'; return;
     }
   } catch (e) {

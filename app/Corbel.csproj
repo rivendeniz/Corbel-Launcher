@@ -6,9 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Corbel Launcher</AssemblyName>
     <RootNamespace>Riven</RootNamespace>
-    <Version>2.7.3</Version>
-    <AssemblyVersion>2.7.3.0</AssemblyVersion>
-    <FileVersion>2.7.3.0</FileVersion>
+    <Version>2.7.5</Version>
+    <AssemblyVersion>2.7.5.0</AssemblyVersion>
+    <FileVersion>2.7.5.0</FileVersion>
     <ApplicationIcon>../riven.ico</ApplicationIcon>
     <InvariantGlobalization>true</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -19,6 +19,8 @@
     <Copyright>Copyright Â© 2026 Corbel Launcher</Copyright>
     <NeutralLanguage>tr-TR</NeutralLanguage>
     <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Photino.NET" Version="3.*" />
