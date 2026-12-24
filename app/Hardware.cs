@@ -59,9 +59,32 @@ public static class Hardware
             {
                 if (OperatingSystem.IsWindows())
                 {
-                    var o = Run("powershell", @"-NoProfile -NonInteractive -Command ""(Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name }) -join '|'; '#'; (Get-CimInstance Win32_Processor | Select-Object -First 1).Name""");
-                    var lines = o.Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0).ToList(); int h = lines.IndexOf("#");
-                    if (h > 0) { gpus.AddRange(lines[0].Split('|', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim())); if (h + 1 < lines.Count) cpu = lines[h + 1]; }
+                    // PowerShell süreci başlatmak yerine doğrudan Kayıt Defteri'nden oku (daha hızlı ve antivirüs dostu).
+                    try
+                    {
+                        using var cpuKey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+                        cpu = (cpuKey?.GetValue("ProcessorNameString") as string ?? "").Trim();
+                    }
+                    catch { }
+                    try
+                    {
+                        using var gpuClass = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
+                        if (gpuClass != null)
+                        {
+                            foreach (var sub in gpuClass.GetSubKeyNames())
+                            {
+                                if (!Regex.IsMatch(sub, @"^\d{4}$")) continue;
+                                try
+                                {
+                                    using var sk = gpuClass.OpenSubKey(sub);
+                                    var desc = (sk?.GetValue("DriverDesc") as string ?? "").Trim();
+                                    if (!string.IsNullOrEmpty(desc)) gpus.Add(desc);
+                                }
+                                catch { }
+                            }
+                        }
+                    }
+                    catch { }
                     if (cpu == "") cpu = Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "";
                 }
                 else
@@ -168,11 +191,47 @@ public static class Hardware
         return $"Seviye: {TierName(h.Tier)} • Java: {p.RamMb / 1024.0:0.#} GB RAM + {(h.Tier is "low" ? "hafif" : "gelişmiş")} G1 ayarları • Render mesafesi {safe["renderDistance"]}";
     }
 
-    /// <summary>Her oyun başlatışında: grafik/bulut ayarları henüz yazılmadıysa ve oyun options.txt'yi oluşturduysa bir kez uygular.</summary>
+    /// <summary>Her oyun başlatışında: instance henüz donanıma göre ayarlanmadıysa otomatik olarak en yüksek FPS profilini uygular; grafik/bulut ayarları eksikse options.txt'ye işler.</summary>
     public static void OnLaunch(JsonObject inst, string gameDir)
     {
-        var tier = (string)inst["hw_tier"]; if (tier == null || (bool?)inst["hw_full_done"] == true) return;
-        var opt = Path.Combine(gameDir, "options.txt"); if (!HasVersion(opt)) return;
-        OptionsSet(opt, Opts(tier).full); inst["hw_full_done"] = true; SetInst((string)inst["id"], it => it["hw_full_done"] = true);
+        var tier = (string)inst["hw_tier"];
+        if (string.IsNullOrEmpty(tier))
+        {
+            var h = Detect();
+            var p = Build(h);
+            var id = (string)inst["id"];
+            tier = h.Tier;
+            inst["ram"] = p.RamMb;
+            inst["jvm_xms"] = p.XmsMb;
+            inst["hw_tier"] = h.Tier;
+            inst["hw_full_done"] = false;
+            inst["jvm_args"] = new JsonArray(p.Jvm.Select(x => (JsonNode)x).ToArray());
+            SetInst(id, it =>
+            {
+                it["ram"] = p.RamMb;
+                it["jvm_xms"] = p.XmsMb;
+                it["hw_tier"] = h.Tier;
+                it["hw_full_done"] = false;
+                it["jvm_args"] = new JsonArray(p.Jvm.Select(x => (JsonNode)x).ToArray());
+            });
+            Directory.CreateDirectory(gameDir);
+            var opt0 = Path.Combine(gameDir, "options.txt");
+            var (safe, full) = Opts(h.Tier);
+            OptionsSet(opt0, safe);
+            if (HasVersion(opt0))
+            {
+                OptionsSet(opt0, full);
+                inst["hw_full_done"] = true;
+                SetInst(id, it => it["hw_full_done"] = true);
+            }
+            App.Log($"Otomatik FPS ayarı ({inst["name"]}): {Describe(h)} → seviye {TierName(h.Tier)}, RAM {p.RamMb} MB, render mesafesi {safe["renderDistance"]}");
+            return;
+        }
+        if ((bool?)inst["hw_full_done"] == true) return;
+        var opt = Path.Combine(gameDir, "options.txt");
+        if (!HasVersion(opt)) return;
+        OptionsSet(opt, Opts(tier).full);
+        inst["hw_full_done"] = true;
+        SetInst((string)inst["id"], it => it["hw_full_done"] = true);
     }
 }

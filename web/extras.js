@@ -373,7 +373,7 @@ function mcFigure(S = 9) {
     });
   }
 
-  function setSkin(src) {
+  function setSkin(src, slimOverride) {
     const img = new Image();
     img.onload = () => {
       const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -381,11 +381,11 @@ function mcFigure(S = 9) {
       if (img.height === 32) {  // eski 64x32 skin: sol kol/bacak sağdakinden kopyalanır
         x.drawImage(c, 0, 16, 16, 16, 16, 48, 16, 16); x.drawImage(c, 40, 16, 16, 16, 32, 48, 16, 16);
       }
-      slim = img.height === 64 && x.getImageData(55, 25, 1, 1).data[3] === 0;  // ince (Alex) kol: kullanılmayan sütun şeffaf
+      slim = typeof slimOverride === 'boolean' ? slimOverride : (img.height === 64 && x.getImageData(55, 25, 1, 1).data[3] === 0);  // ince (Alex) kol: elle seçim veya otomatik algılama
       tex = c.toDataURL('image/png');
       build();
     };
-    img.onerror = () => { if (src !== defaultSkin()) setSkin(defaultSkin()); };
+    img.onerror = () => { if (src !== defaultSkin()) setSkin(defaultSkin(), slimOverride); };
     img.src = src;
   }
 

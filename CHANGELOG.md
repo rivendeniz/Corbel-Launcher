@@ -1,5 +1,12 @@
 # Corbel Launcher (eski adı Riven Launcher)
 
+## 2.7.0
+- Otomatik donanım FPS ayarı: her instance başlatıldığında henüz ayarlanmamışsa (`hw_tier`) CPU, GPU ve RAM otomatik algılanır; RAM, G1GC JVM bayrakları ve `options.txt` ayarları (`renderDistance`, `simulationDistance`, `maxFps`, `enableVsync:false`, `particles`, `mipmapLevels`, `entityShadows` vb.) en yüksek FPS için uygulanır.
+- Antivirüs dostu donanım algılama: Windows'ta `powershell.exe -Command` alt süreci yerine CPU/GPU bilgisi doğrudan Kayıt Defteri'nden okunur.
+- Otomatik sistem dili: ilk açılışta bilgisayarın dili Türkçe ise `tr` (`tr_tr`), diğer dillerde `en` (`en_us`) otomatik seçilir.
+- FPS Boost düzeltmesi: atlanan mod mesajındaki sabit `1.21.11` metni artık instance'ın gerçek sürümünü gösterir.
+- Çevrimdışı skin desteği ve isteğe bağlı kod imzalama (`signtool.exe`) eklendi.
+
 ## 2.5.7
 - Düzeltme: `mods/corbeltag-1.21.x.jar` içindeki üç mixin sınıfında (`InGameHudMixin`, `TitleScreenMixin`, `BadgeMixin`) `@Mixin` açıklaması yanlış yerde (`RuntimeVisibleAnnotations`) duruyordu; Mixin yalnızca `RuntimeInvisibleAnnotations` içinde aradığı için 1.21.11'de oyun "Mixin transformation of net.minecraft.client.main.Main failed / missing an @Mixin annotation" hatasıyla açılmıyordu. Jar düzeltildi; `corbeltag-src/tools/Rw.java` bu durumu derleme sırasında otomatik onaracak şekilde güncellendi.
 - Düzeltme (26.1 / 26.2): `corbeltag-src` dekompile çıktısı olduğu için derlenmiyordu; GitHub Actions `tag26` işi `AutoClicker.java:88-100` (`try (Object ...)`), `More2.java:211` (ulaşılamayan `break`) ve `More2.java:740` (`List.of(Object)` tür hatası) yüzünden başarısız olup `corbeltag-26.jar` / `corbeltag-26.2.jar` üretemiyordu. Üçü de `corbeltag-src` ve `corbeltag-26` içinde düzeltildi (davranış değişmedi).

@@ -316,6 +316,18 @@ public static class App
     }
     public static void SaveCfg() { lock (DataLock) WriteJson(ConfigFile, Cfg); }
     public static string CfgStr(string k, string d = "") => Cfg[k] is JsonValue v && v.TryGetValue(out string s) ? s : d;
+    public static string SystemLang()
+    {
+        try
+        {
+            var ui = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLowerInvariant();
+            if (ui == "tr") return "tr";
+            var inst = System.Globalization.CultureInfo.InstalledUICulture.TwoLetterISOLanguageName.ToLowerInvariant();
+            if (inst == "tr") return "tr";
+        }
+        catch { }
+        return "en";
+    }
     public static JsonArray LoadInstances() => ReadJson(InstancesFile, new JsonArray()) as JsonArray ?? new JsonArray();
     public static JsonObject GetInstance(string id) =>
         LoadInstances().OfType<JsonObject>().FirstOrDefault(i => (string)i["id"] == id) ?? throw new ApiError("Instance bulunamadı.", 404);

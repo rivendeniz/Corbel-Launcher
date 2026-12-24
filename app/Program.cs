@@ -68,6 +68,7 @@ public static class Program
     {
         Directory.CreateDirectory(App.InstancesDir);
         App.Cfg = App.ReadJson(App.ConfigFile, new JsonObject()) as JsonObject ?? new JsonObject();
+        if (string.IsNullOrEmpty(App.CfgStr("lang"))) { App.Cfg["lang"] = App.SystemLang(); App.SaveCfg(); }
         Define();
         var listener = StartServer(); var url = $"http://127.0.0.1:{App.Port}/";
         using var bgCts = new CancellationTokenSource();
@@ -200,7 +201,7 @@ public static class Program
         return new JsonObject
         {
             ["status"] = App.Status, ["progress"] = App.ProgValue / Math.Max(App.ProgMax, 1), ["preparing"] = App.Preparing, ["running"] = running, ["account"] = Auth.Info(), ["logs"] = logs, ["log_idx"] = idx,
-            ["theme"] = App.CfgStr("theme", "aqua"), ["accent"] = App.CfgStr("accent"), ["lang"] = App.CfgStr("lang", "tr"), ["ny_cfg"] = App.CfgStr("ny_cfg", ""), ["game_theme"] = App.CfgStr("riven_theme", "auto"),
+            ["theme"] = App.CfgStr("theme", "aqua"), ["accent"] = App.CfgStr("accent"), ["lang"] = App.CfgStr("lang", App.SystemLang()), ["ny_cfg"] = App.CfgStr("ny_cfg", ""), ["game_theme"] = App.CfgStr("riven_theme", "auto"),
             ["ui_accent"] = App.CfgStr("ui_accent", "#22d3ee"), ["ui_glass"] = (int?)App.Cfg["ui_glass"] ?? 62, ["ui_hud"] = (bool?)App.Cfg["ui_hud"] ?? true,
             ["ui_presets"] = new JsonArray(Presets.Select(p => (JsonNode)new JsonArray(p.Item1, p.Item2, p.Item3)).ToArray()),
             ["update"] = App_UpdateCopy(), ["app_version"] = App.Version, ["crash"] = Crash.Snapshot()
@@ -404,8 +405,9 @@ public static class Program
             var n = ((string)b["name"] ?? (string)b["username"] ?? "").Trim(); var d = Skins.Fetch(n) ?? throw new ApiError($"\"{n}\" adlı oyuncunun skin'i alınamadı."); var it = Skins.Add(n, d, activate: true); Skins.SyncAsync(); var r = Skins.Public(); r["added"] = (string)it["id"]; return r;
         });
         R("POST", "/skins/select", (m, q, b) => { var id = (string)b["id"]; if (id != null && !File.Exists(Skins.File_(id))) throw new ApiError("Skin bulunamadı.", 404); if (id == null) { App.Cfg.Remove("skin_active"); App.Cfg.Remove("skin_synced"); } else App.Cfg["skin_active"] = id; App.SaveCfg(); Skins.SyncAsync(); return Skins.Public(); });
+        R("POST", "/skins/model", (m, q, b) => Skins.SetSlim((string)b["id"], (bool?)b["slim"] == true || (string)b["model"] == "slim"));
         R("POST", "/skins/delete", (m, q, b) => { Skins.Delete((string)b["id"]); return Skins.Public(); });
-        R("POST", "/skins/apply", (m, q, b) => { var id = (string)b["id"]; var f = Skins.File_(id); if (!File.Exists(f)) throw new ApiError("Skin bulunamadı.", 404); var d = File.ReadAllBytes(f); Skins.Upload(d, Native.IsSlim(d)); App.Cfg["skin_active"] = id; App.Cfg["skin_synced"] = id; App.SaveCfg(); return Ok(); });
+        R("POST", "/skins/apply", (m, q, b) => { var id = (string)b["id"]; var f = Skins.File_(id); if (!File.Exists(f)) throw new ApiError("Skin bulunamadı.", 404); var d = File.ReadAllBytes(f); Skins.Upload(d, Skins.IsSlimId(id)); App.Cfg["skin_active"] = id; App.Cfg["skin_synced"] = id; App.SaveCfg(); return Ok(); });
     }
     static readonly object installLock = new();
 }

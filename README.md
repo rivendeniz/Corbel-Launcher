@@ -12,10 +12,12 @@ Masaüstü sürümü yalnızca **Windows (Setup.exe)** içindir.
 ## Derleme
 Gerekenler: .NET 8 SDK, CMake, C++17 derleyici, zlib.
 - Windows: `.github/workflows/build.yml` (vcpkg zlib + Inno Setup) ya da elle: `cmake -S core -B build/core` → `dotnet publish app -r win-x64 --self-contained` → `packaging/installer.iss`
-- GitHub'a `v2.6.9` etiketi gönderilince Windows kurulum paketi üretilir ve release'e eklenir.
+- GitHub'a `v2.7.0` etiketi gönderilince Windows kurulum paketi üretilir ve release'e eklenir.
 
 ## Güncel Durum ve Bilinen Eksikler
-- Güncel proje sürümü `app/Corbel.csproj` içinde **2.6.9** (`CHANGELOG.md` şu an `2.5.7`'ye kadar belgelenmiştir).
+- Güncel proje sürümü `app/Corbel.csproj` içinde **2.7.0** (`CHANGELOG.md` `2.7.0`'a kadar günceldir).
+- Her instance başlatıldığında donanım (CPU/GPU/RAM) otomatik algılanır ve en yüksek FPS için RAM, G1GC Java bayrakları ve `options.txt` ayarları uygulanır (Windows'ta PowerShell süreci başlatmadan doğrudan Kayıt Defteri üzerinden okunur).
+- İlk açılışta bilgisayarın sistem dili kontrol edilir: Türkçe sistemlerde `tr` (ve oyunda `tr_tr`), diğer dillerde `en` (ve oyunda `en_us`) otomatik seçilir.
 - `mods/` içinde `corbeltag-1.21.x.jar`, `corbeltag-26.jar`, `corbeltag-26.2.jar` ve `corbeltag-26.3.jar` hazırdır; `26.4+` henüz desteklenmiyor.
 - Modpack: Modrinth `.mrpack` ve CurseForge `manifest.json` paketleri Fabric / Forge olarak kurulabilir. Yayıncı indirme iznini kapattığı CurseForge mod dosyaları, kurulum özetinde elle indirme bağlantısıyla gösterilir. Quilt / NeoForge henüz desteklenmiyor.
 - Resmi launcher oturumunu içe aktarma (`imported`) yok; Microsoft cihaz kodu/tarayıcı girişi + çevrimdışı mod desteklenir.

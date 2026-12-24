@@ -138,9 +138,10 @@ public static class Instances
             }
             if (App.CfgStr("mc_lang_done", "") != "1")
             {
+                var mcLang = App.CfgStr("lang", App.SystemLang()) == "tr" ? "tr_tr" : "en_us";
                 int j = lines.FindIndex(l => l.StartsWith("lang:"));
-                if (j < 0) { lines.Add("lang:tr_tr"); ch = true; }
-                else if (lines[j].Trim() == "lang:en_us") { lines[j] = "lang:tr_tr"; ch = true; }
+                if (j < 0) { lines.Add($"lang:{mcLang}"); ch = true; }
+                else if (lines[j].Trim() != $"lang:{mcLang}" && lines[j].Trim() == "lang:en_us") { lines[j] = $"lang:{mcLang}"; ch = true; }
                 App.Cfg["mc_lang_done"] = "1"; App.SaveCfg();
             }
             if (ch) File.WriteAllLines(opt, lines);
@@ -246,11 +247,23 @@ public static class Skins
     static readonly string Dir = Path.Combine(App.Home, "skins"), Lib = Path.Combine(App.Home, "skinlib"), LibIdx = Path.Combine(App.Home, "skinlib.json");
     public static string File_(string id) => Path.Combine(Lib, (Regex.IsMatch(id ?? "", "^[a-f0-9]{10}$") ? id : throw new ApiError("Geçersiz skin.")) + ".png");
     static JsonArray Load() => App.ReadJson(LibIdx, new JsonArray()) as JsonArray;
-    public static bool ValidPng(byte[] d) => d.Length is > 8 and < 200_000 && d[0] == 0x89 && d[1] == 'P' && Native.PngSize(d, out var w, out var h) && w == 64 && (h == 64 || h == 32);
+    public static bool ValidPng(byte[] d) => Validate(d) == null;
+    public static string Validate(byte[] d)
+    {
+        if (d == null || d.Length <= 8) return "Dosya boş veya bozuk.";
+        if (d.Length >= 200_000) return $"Dosya çok büyük ({d.Length / 1024.0:0.#} KB). Minecraft skini en fazla 200 KB olabilir.";
+        if (d[0] != 0x89 || d[1] != (byte)'P' || d[2] != (byte)'N' || d[3] != (byte)'G') return "Dosya geçerli bir PNG değil (ör. JPG/WEBP uzantısı .png yapılmış olabilir).";
+        if (!Native.PngSize(d, out var w, out var h)) return "PNG başlığı okunamadı; dosya bozuk veya desteklenmeyen biçimde olabilir.";
+        if (w != 64 || (h != 64 && h != 32)) return $"Uyumsuz skin boyutu: {w}×{h}. Minecraft skini yalnızca 64×64 veya 64×32 piksel PNG olmalı.";
+        return null;
+    }
     public static JsonObject Add(string name, byte[] data, bool activate = false)
     {
-        if (!ValidPng(data)) throw new ApiError("Skin 64x64 (veya 64x32) bir PNG olmalı.");
-        var d64 = Native.SkinTo64(data) ?? data; var id = Guid.NewGuid().ToString("N")[..10]; Directory.CreateDirectory(Lib); File.WriteAllBytes(File_(id), d64);
+        var err = Validate(data);
+        if (err != null) throw new ApiError(err);
+        var d64 = Native.SkinTo64(data);
+        if (d64 == null) throw new ApiError("Skin 64×64 biçimine dönüştürülemedi (desteklenmeyen PNG renk biçimi olabilir; 8-bit RGBA PNG olarak kaydet).");
+        var id = Guid.NewGuid().ToString("N")[..10]; Directory.CreateDirectory(Lib); File.WriteAllBytes(File_(id), d64);
         var item = new JsonObject { ["id"] = id, ["name"] = name.Length > 40 ? name[..40] : name, ["slim"] = Native.IsSlim(d64) };
         lock (App.DataLock) { var a = Load(); a.Add(item.DeepClone()); App.WriteJson(LibIdx, a); if (activate) { App.Cfg["skin_active"] = id; App.SaveCfg(); } }
         return item;
@@ -264,7 +277,16 @@ public static class Skins
     public static void Delete(string id)
     { lock (App.DataLock) { App.WriteJson(LibIdx, new JsonArray(Load().Where(i => (string)i["id"] != id).Select(i => i.DeepClone()).ToArray())); try { File.Delete(File_(id)); } catch { } if (App.CfgStr("skin_active") == id) { App.Cfg.Remove("skin_active"); App.Cfg.Remove("skin_synced"); App.SaveCfg(); } } }
     public static byte[] DataUrl(string raw)
-    { if (!(raw ?? "").StartsWith("data:image/png;base64,")) throw new ApiError("Skin bir PNG dosyası olmalı."); try { return Convert.FromBase64String(raw.Split(',', 2)[1]); } catch { throw new ApiError("Geçersiz dosya."); } }
+    {
+        raw = raw ?? "";
+        if (!raw.StartsWith("data:image/png;base64,"))
+        {
+            var m = Regex.Match(raw, @"^data:([^;,]+)");
+            var got = m.Success ? m.Groups[1].Value : "bilinmeyen tür";
+            throw new ApiError($"Skin bir PNG dosyası olmalı (seçilen tür: {got}).");
+        }
+        try { return Convert.FromBase64String(raw.Split(',', 2)[1]); } catch { throw new ApiError("Dosya okunamadı veya bozuk."); }
+    }
     public static (string uuid, string name) LookupUuid(string name)
     {
         try { var d = Net.Json("https://api.mojang.com/users/profiles/minecraft/" + Uri.EscapeDataString(name)); var r = (string)d?["id"]; if (r == null || !Regex.IsMatch(r, "^[0-9a-fA-F]{32}$")) throw new ApiError($"\"{name}\" adında bir Minecraft hesabı bulunamadı.");
@@ -300,8 +322,29 @@ public static class Skins
         App.Log("authlib-injector indirildi: " + (string)meta["version"]);
         return jar;
     }
+    public static bool IsSlimId(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return false;
+        var it = Load().OfType<JsonObject>().FirstOrDefault(x => (string)x["id"] == id);
+        if (it?["slim"] != null) return (bool)it["slim"];
+        var f = File_(id);
+        return File.Exists(f) && Native.IsSlim(File.ReadAllBytes(f));
+    }
+    public static JsonObject SetSlim(string id, bool slim)
+    {
+        if (!File.Exists(File_(id))) throw new ApiError("Skin bulunamadı.", 404);
+        lock (App.DataLock)
+        {
+            var a = Load();
+            foreach (var x in a.OfType<JsonObject>().Where(y => (string)y["id"] == id)) x["slim"] = slim;
+            App.WriteJson(LibIdx, a);
+            if (App.CfgStr("skin_active") == id) { App.Cfg.Remove("skin_synced"); App.SaveCfg(); }
+        }
+        SyncAsync();
+        return Public();
+    }
     public static void SyncAsync() => Task.Run(() => { try { SyncMojang(); } catch (Exception e) { App.Log("Skin eşitlenemedi: " + e.Message); } });
-    public static void SyncMojang() { if (Auth.Data == null) return; var b = ActiveBytes(); if (b != null && App.CfgStr("skin_synced") != App.CfgStr("skin_active")) { Upload(b, Native.IsSlim(b)); App.Cfg["skin_synced"] = App.CfgStr("skin_active"); App.SaveCfg(); App.Log("Skin Mojang hesabına yüklendi (gerçek Minecraft'ta da görünür)."); } }
+    public static void SyncMojang() { if (Auth.Data == null) return; var id = App.CfgStr("skin_active"); var b = ActiveBytes(); if (b != null && App.CfgStr("skin_synced") != id) { Upload(b, IsSlimId(id)); App.Cfg["skin_synced"] = id; App.SaveCfg(); App.Log("Skin Mojang hesabına yüklendi (gerçek Minecraft'ta da görünür)."); } }
     public static void InvalidateCache(string name)
     {
         if (string.IsNullOrWhiteSpace(name) || !Regex.IsMatch(name, @"^\w{3,16}$")) return;
@@ -379,8 +422,7 @@ public static class LocalYggdrasil
         if (reqUuid != myUuid) return null;
 
         EnsureKey();
-        var skinBytes = File.ReadAllBytes(Skins.File_(activeId));
-        bool slim = Native.IsSlim(skinBytes);
+        bool slim = Skins.IsSlimId(activeId);
         var skinUrl = new UriBuilder("http", System.Net.IPAddress.Loopback.ToString(), App.Port, $"/skinlib/{activeId}.png").Uri.ToString();
         var skinObj = new JsonObject { ["url"] = skinUrl };
         if (slim) skinObj["metadata"] = new JsonObject { ["model"] = "slim" };
@@ -549,7 +591,7 @@ public static class Fps
                     catch (Exception e)
                     {
                         // Bu sürüme henüz çıkmamış / bulunamayan mod: hata değil, atlanır
-                        if (e.Message.Contains("uyumlu") || e.Message.Contains("404")) Set(st, "skip", "1.21.11 için sürümü yok, atlandı");
+                        if (e.Message.Contains("uyumlu") || e.Message.Contains("404")) Set(st, "skip", $"{(string)inst["mc_version"] ?? App.DefaultVersion} için sürümü yok, atlandı");
                         else { Set(st, "error", e.Message); App.Log($"FPS BOOST: {st["title"]} kurulamadı: {e.Message}"); }
                     }
                 }

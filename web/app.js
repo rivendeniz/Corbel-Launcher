@@ -1553,14 +1553,18 @@ function pageConsole() {
 /* ---------------------------------------------------------------- Skin yöneticisi */
 async function skinSection(a) {
   let data = await api('/skins');
+  const activeItem = () => data.items.find((x) => x.id === data.active);
   const fig = mcFigure(9);
+  let renderModel = () => {};
   const refreshFigure = () => {
     skinRev = Date.now();
-    fig.setSkin(skinFor(a.name));
+    const it = activeItem();
+    fig.setSkin(skinFor(a.name), it ? !!it.slim : undefined);
     whoKey = ''; renderTopbar();
+    renderModel();
   };
   skinRev = Date.now();
-  fig.setSkin(skinFor(a.name));
+  fig.setSkin(skinFor(a.name), activeItem() ? !!activeItem().slim : undefined);
 
   const grid = h('div', { class: 'skin-grid' });
   const libCount = h('span', { class: 'muted' });
@@ -1594,12 +1598,27 @@ async function skinSection(a) {
   }
   renderGrid();
 
+  const skinErr = h('div', { class: 'skin-err', role: 'alert', style: 'display:none;margin:8px 0 4px;padding:9px 12px;border-radius:10px;border:1px solid rgba(248,113,113,.45);background:rgba(248,113,113,.12);color:#fca5a5;font-size:12.5px;line-height:1.4;' });
+  function setSkinErr(msg) {
+    if (!msg) { skinErr.style.display = 'none'; skinErr.textContent = ''; return; }
+    skinErr.textContent = msg;
+    skinErr.style.display = 'block';
+  }
   async function addFile(file) {
+    setSkinErr('');
+    if (file.type && file.type !== 'image/png' && !/\.png$/i.test(file.name)) {
+      const m = `Seçilen dosya PNG değil (${file.type || file.name}). Minecraft skini mutlaka .png olmalı.`;
+      setSkinErr(m); toast(m, 'error'); return;
+    }
+    if (file.size >= 200000) {
+      const m = `Dosya çok büyük (${(file.size / 1024).toFixed(1)} KB). Minecraft skini en fazla 200 KB olabilir.`;
+      setSkinErr(m); toast(m, 'error'); return;
+    }
     try {
       const data_url = await readFileAsDataUrl(file);
       data = await api('/skins/add', { method: 'POST', body: { data_url, name: file.name.replace(/\.png$/i, '') } });
       refreshFigure(); renderGrid(); toast('Skin eklendi ve seçildi');
-    } catch (e) { toast(e.message, 'error'); }
+    } catch (e) { setSkinErr(e.message); toast(e.message, 'error'); }
   }
   const file = h('input', { type: 'file', accept: 'image/png', style: 'display:none' });
   file.addEventListener('change', () => { if (file.files[0]) addFile(file.files[0]); file.value = ''; });
@@ -1627,17 +1646,34 @@ async function skinSection(a) {
     catch (e) { toast(e.message, 'error'); }
   } }, icon('upload', 15), 'Hesabıma uygula') : null;
 
+  const setModel = async (slim) => {
+    if (!data.active) { toast('Önce kütüphaneden bir skin seç.', 'error'); return; }
+    await act(() => api('/skins/model', { method: 'POST', body: { id: data.active, slim } }), slim ? 'Model: Slim (Alex)' : 'Model: Classic (Steve)');
+  };
+  const classicBtn = h('button', { class: 'btn small', onclick: () => setModel(false) }, 'Classic');
+  const slimBtn = h('button', { class: 'btn small', onclick: () => setModel(true) }, 'Slim');
+  renderModel = () => {
+    const it = activeItem();
+    const isSlim = !!(it && it.slim);
+    classicBtn.classList.toggle('primary', !!it && !isSlim);
+    slimBtn.classList.toggle('primary', !!it && isSlim);
+    classicBtn.disabled = !it; slimBtn.disabled = !it;
+  };
+  renderModel();
+  const modelRow = h('div', { style: 'display:flex;gap:8px;justify-content:center;margin:8px 0 4px' }, classicBtn, slimBtn);
+
   const stage = h('div', { class: 'panel skin-stage' },
     h('div', { class: 'stage-glow' }), fig.el,
     h('div', { class: 'stage-name' }, a.name),
     h('span', { class: 'chip' + (ms ? ' green' : '') }, ms ? 'Microsoft hesabı' : 'Çevrimdışı mod'),
+    modelRow,
     h('div', { class: 'login-hint', style: 'position:static;margin-top:2px' }, 'Sürükle, karakterini döndür'),
     apply);
 
   const library = h('div', { class: 'panel skin-lib' },
     h('div', { class: 'lib-head' }, h('h3', { class: 'section-title' }, 'Skin kütüphanem'),
       libCount),
-    drop,
+    drop, skinErr,
     h('div', { class: 'import-row' }, uname, importBtn),
     grid,
     h('p', { class: 'muted', style: 'margin:2px 0 0;font-size:12.5px;line-height:1.5' }, ms
