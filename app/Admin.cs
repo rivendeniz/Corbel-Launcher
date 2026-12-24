@@ -8,6 +8,7 @@ namespace Riven;
 
 public static class Presence
 {
+    public const string DefaultTelemetryUrl = "https://corbel-launcher-default-rtdb.europe-west1.firebasedatabase.app/corbel_presence";
     static readonly object L = new();
     static readonly string LocalFile = Path.Combine(App.Home, "presence.json");
     static readonly HttpClient RemoteHttp = new() { Timeout = TimeSpan.FromSeconds(8) };
@@ -82,14 +83,14 @@ public static class Presence
 
     public static void PingRemote(string status = "online")
     {
-        var url = App.CfgStr("telemetry_url").Trim();
-        if (string.IsNullOrEmpty(url)) return;
+        var url = App.CfgStr("telemetry_url", DefaultTelemetryUrl).Trim();
+        if (string.IsNullOrEmpty(url)) url = DefaultTelemetryUrl;
         var key = App.CfgStr("telemetry_key").Trim();
         var snap = CurrentSnapshot(status);
         var cid = (string)snap["client_id"];
         try
         {
-            if (url.Contains("firebaseio.com", StringComparison.OrdinalIgnoreCase) || url.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+            if (url.Contains("firebaseio.com", StringComparison.OrdinalIgnoreCase) || url.Contains("firebasedatabase.app", StringComparison.OrdinalIgnoreCase) || url.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
             {
                 var baseUrl = url.TrimEnd('/');
                 if (baseUrl.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) baseUrl = baseUrl[..^5];
@@ -163,7 +164,8 @@ public static class Presence
             }
         }
 
-        var url = App.CfgStr("telemetry_url").Trim();
+        var url = App.CfgStr("telemetry_url", DefaultTelemetryUrl).Trim();
+        if (string.IsNullOrEmpty(url)) url = DefaultTelemetryUrl;
         var key = App.CfgStr("telemetry_key").Trim();
         if (!string.IsNullOrEmpty(url))
         {
@@ -172,7 +174,7 @@ public static class Presence
                 string fetchUrl = url;
                 if (url.Contains("supabase.co", StringComparison.OrdinalIgnoreCase) && !url.Contains("select=", StringComparison.OrdinalIgnoreCase))
                     fetchUrl += (url.Contains('?') ? "&" : "?") + "select=*&order=last_seen.desc&limit=500";
-                else if (url.Contains("firebaseio.com", StringComparison.OrdinalIgnoreCase) && !url.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                else if ((url.Contains("firebaseio.com", StringComparison.OrdinalIgnoreCase) || url.Contains("firebasedatabase.app", StringComparison.OrdinalIgnoreCase)) && !url.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
                     fetchUrl = url.TrimEnd('/') + ".json" + (string.IsNullOrEmpty(key) ? "" : $"?auth={Uri.EscapeDataString(key)}");
 
                 using var req = new HttpRequestMessage(HttpMethod.Get, fetchUrl);
@@ -183,7 +185,7 @@ public static class Presence
                         req.Headers.TryAddWithoutValidation("apikey", key);
                         req.Headers.TryAddWithoutValidation("Authorization", "Bearer " + key);
                     }
-                    else if (!url.Contains("firebaseio.com", StringComparison.OrdinalIgnoreCase))
+                    else if (!url.Contains("firebaseio.com", StringComparison.OrdinalIgnoreCase) && !url.Contains("firebasedatabase.app", StringComparison.OrdinalIgnoreCase))
                     {
                         req.Headers.TryAddWithoutValidation("X-Api-Key", key);
                         req.Headers.TryAddWithoutValidation("Authorization", "Bearer " + key);
@@ -302,7 +304,7 @@ public static class Admin
             ["update_repo"] = App.UpdateRepo,
             ["auto_update_enabled"] = !string.IsNullOrWhiteSpace(App.UpdateRepo),
             ["has_github_token"] = !string.IsNullOrEmpty(ghTok),
-            ["telemetry_url"] = App.CfgStr("telemetry_url"),
+            ["telemetry_url"] = string.IsNullOrWhiteSpace(App.CfgStr("telemetry_url")) ? Presence.DefaultTelemetryUrl : App.CfgStr("telemetry_url"),
             ["has_telemetry_key"] = !string.IsNullOrEmpty(telKey),
             ["is_default_pin"] = string.IsNullOrEmpty(App.CfgStr("admin_pin_hash"))
         };
