@@ -1,0 +1,33 @@
+# Corbel Launcher privacy policy
+
+Applies to the Windows launcher starting with version 2.8.1.
+Project maintainer: rivendeniz, https://github.com/rivendeniz/Corbel-Launcher
+
+## Before installation
+
+Discord activity and remote presence sharing are off by default on a new profile. On an upgrade, select "Disable Discord activity and remote presence sharing" in Setup to turn both off at the next launch. Leaving that option clear keeps existing preferences. Uncheck the launch option to review your configuration before starting. Older releases, including 2.8.0, may send presence data automatically.
+
+## Data on your computer
+
+The launcher stores preferences, profile names, instance settings, world saves, screenshots, skins, friend identifiers, downloaded files and logs under %USERPROFILE%\.riven or the relevant game directory. It reads CPU, GPU and memory information locally to adjust game settings. It runs a local interface on 127.0.0.1.
+
+The local presence file (presence.json) records an installation ID, username, account type, launcher version, operating system, game status and timestamps even when remote reporting is off. This supports the local administrator view.
+
+Windows DPAPI protects the saved Microsoft refresh token and GitHub, CurseForge and telemetry keys for the current Windows account. Existing plaintext keys migrate on first launch. Other configuration fields, including the telemetry address, are readable locally. Do not put secrets in the address. Older backups can still contain plaintext keys.
+
+## Network connections
+
+Each contacted service can receive your IP address, request time, client information and requested resource. Offline profiles can still make network requests for downloads and skins.
+
+- Microsoft, Xbox and Minecraft services handle device sign-in, session renewal, profile lookups, skins and game downloads. A saved session can renew at startup. Sign out to remove the local refresh token. [Microsoft privacy](https://privacy.microsoft.com/privacystatement)
+- Searching or installing content sends search terms, game versions and file identifiers to the selected providers and their download hosts. These include [Modrinth](https://modrinth.com/legal/privacy), [CurseForge and Overwolf](https://www.overwolf.com/legal/privacy/), Fabric, Forge and the BMCLAPI OptiFine mirror. Offline skin support may download authlib-injector from its project hosts. Third-party mods and game servers operate independently.
+- Release pages and administrator statistics use [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Statistics requests can include a configured GitHub token.
+- When normal DNS resolution fails, the launcher may send the requested hostname to [Cloudflare](https://www.cloudflare.com/privacypolicy/) over HTTPS.
+- If enabled in Discord settings, Rich Presence sends activity to the local [Discord client](https://discord.com/privacy). This can display game version, start time and optionally the instance name. Disable the integration to stop sharing.
+- If explicitly enabled in administrator settings, the configured HTTPS server receives presence updates at startup, about every 30 seconds and on exit when possible. Updates include the installation ID, username, account type, launcher version, operating system, game status and time. Administrators can also retrieve presence records. Review the server operator's privacy practices before enabling this option. Disable remote sharing to stop future updates.
+
+## Retention and removal
+
+Local records can persist after uninstallation. Close the launcher, back up any worlds you want to keep, then remove the relevant files or the entire .riven folder to erase local launcher data. Removing the folder can permanently delete worlds. Disabling sharing does not erase previous remote records. Contact the configured server operator or relevant provider to request deletion.
+
+For privacy questions, contact the maintainer via [the project](https://github.com/rivendeniz/Corbel-Launcher/issues). Issues are public. Do not post names, credentials, unredacted logs or private configuration files.

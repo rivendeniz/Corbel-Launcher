@@ -1,0 +1,39 @@
+# Corbel Launcher (C# + C++)
+
+[English](README.md) · [Windows için indir](https://github.com/rivendeniz/Corbel-Launcher/releases/latest) · [Code signing policy](CODE_SIGNING_POLICY.md) · [Gizlilik politikası](PRIVACY.md)
+
+2.8.1 imzasızdır. Yeni profillerde Discord etkinliği ve uzak durum paylaşımı kapalıdır. Kurulum sırasında önceki paylaşım izinlerini de kapatabilirsiniz.
+
+Corbel Launcher 2.8.1 ve sonraki sürümlerde aksi belirtilmedikçe [GNU GPL sürüm 3](LICENSE) (GPL-3.0-only) geçerlidir. 2.8.0 sürümünün [MIT bildirimi](LICENSE-MIT.txt) korunmuştur. CorbelTag modları MIT lisanslıdır. Üçüncü taraf bileşenlerin kendi lisansları geçerlidir.
+
+[Kaynak kodu ve derleme dosyaları](https://github.com/rivendeniz/Corbel-Launcher) her sürümün etiketi altında bulunur. Yazılım garanti verilmeden sunulur.
+
+Python sürümünün birebir yeniden yazımı. **Web arayüzü (web/) değişmedi**; yeni arka uç aynı `/api/...` sözleşmesini konuşur.
+
+| Katman | Dil | İçerik |
+|---|---|---|
+| `app/` | C# (.NET 8) | HTTP sunucu + rotalar, pencere (Photino: WebView2 / WebKitGTK), Minecraft kurulum/başlatma, Microsoft girişi, Modrinth/CurseForge, skin, Discord RPC, FPS Boost, güncelleme |
+| `core/` | C++17 | SHA-1, çevrimdışı UUID (MD5), PNG çözme/yazma + skin 64x32→64x64 + slim algılama, oyun sürecini başlatma/öldürme (satır satır log), dizin boyutu (P/Invoke ile çağrılır) |
+
+Masaüstü sürümü yalnızca **Windows (Setup.exe)** içindir.
+
+## Derleme
+Gerekenler: .NET 8 SDK, CMake, C++17 derleyici, zlib.
+- Windows: `.github/workflows/build.yml` (vcpkg zlib + Inno Setup) ya da elle: `cmake -S core -B build/core` → `dotnet publish app -r win-x64 --self-contained` → `packaging/installer.iss`
+- GitHub'a `v2.8.1` etiketi gönderilince Windows kurulum paketi üretilir ve release'e eklenir.
+
+## Güncel Durum ve Bilinen Eksikler
+- Güncel proje sürümü `app/Corbel.csproj` içinde **2.8.1** (`CHANGELOG.md` `2.8.1`'a kadar günceldir).
+- Her instance başlatıldığında donanım (CPU/GPU/RAM) otomatik algılanır ve en yüksek FPS için RAM, G1GC Java bayrakları ve `options.txt` ayarları uygulanır (Windows'ta PowerShell süreci başlatmadan doğrudan Kayıt Defteri üzerinden okunur).
+- İlk açılışta bilgisayarın sistem dili kontrol edilir: Türkçe sistemlerde `tr` (ve oyunda `tr_tr`), diğer dillerde `en` (ve oyunda `en_us`) otomatik seçilir.
+- `mods/` içinde `corbeltag-1.21.x.jar`, `corbeltag-26.jar`, `corbeltag-26.2.jar` ve `corbeltag-26.3.jar` hazırdır; `26.4+` henüz desteklenmiyor.
+- Modpack: Modrinth `.mrpack` ve CurseForge `manifest.json` paketleri Fabric / Forge olarak kurulabilir. Yayıncı indirme iznini kapattığı CurseForge mod dosyaları, kurulum özetinde elle indirme bağlantısıyla gösterilir. Quilt / NeoForge henüz desteklenmiyor.
+- Resmi launcher oturumunu içe aktarma (`imported`) yok; Microsoft cihaz kodu/tarayıcı girişi + çevrimdışı mod desteklenir.
+- Refresh token Windows DPAPI ile şifrelenir.
+- Windows üzerinde `dotnet run --project tests/Security -c Release` komutu anahtar saklama ve geçiş testlerini çalıştırır. Oyun başlatma ve C++ çekirdeği henüz bu testlere dahil değildir.
+
+## Windows güvenliği
+
+GitHub, CurseForge ve telemetri anahtarları ilk açılışta Windows DPAPI ile geçerli kullanıcı hesabına bağlanır. Eski ayar yedeklerinde açık anahtarlar kalabilir. Böyle bir yedek paylaşıldıysa ilgili anahtarları yenileyin.
+
+GitHub Actions, `CERT_PFX_B64` ve `CERT_PASSWORD` depo sırları yapılandırıldığında uygulamayı, iki DLL dosyasını ve kurulum paketini imzalar. İmza, zaman damgası veya sertifika doğrulaması başarısız olursa işlem durur. İki değer de yoksa sürüm imzasız olarak belirtilir. SHA-256 dosya bütünlüğünü kontrol eder, yayıncı kimliğini doğrulamaz.

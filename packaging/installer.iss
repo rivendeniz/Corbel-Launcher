@@ -3,6 +3,7 @@
   #define AppVersion "2.8.1"
 #endif
 [Setup]
+InfoBeforeFile=..\PRIVACY.md
 LicenseFile=..\LICENSE
 AppPublisherURL=https://github.com/rivendeniz/Corbel-Launcher
 AppName=Corbel Launcher
@@ -34,11 +35,28 @@ Type: files; Name: "{autodesktop}\Corbel.lnk"
 Type: files; Name: "{group}\Corbel.lnk"
 Type: files; Name: "{app}\Corbel.exe"
 [Files]
+Source: "..\PRIVACY.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\CODE_SIGNING_POLICY.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\build\win\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 [Icons]
 Name: "{group}\Corbel Launcher"; Filename: "{app}\Corbel Launcher.exe"; IconFilename: "{app}\riven.ico"
 Name: "{autodesktop}\Corbel Launcher"; Filename: "{app}\Corbel Launcher.exe"; IconFilename: "{app}\riven.ico"; Tasks: desktopicon
 [Tasks]
+Name: "privatereset"; Description: "Disable Discord activity and remote presence sharing, including saved preferences"; Flags: checkedonce
 Name: "desktopicon"; Description: "Masaüstü kısayolu"; Flags: unchecked
 [Run]
-Filename: "{app}\Corbel Launcher.exe"; Description: "Corbel Launcher'ı başlat"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Corbel Launcher.exe"; Description: "Corbel Launcher'ı başlat"; Flags: nowait postinstall skipifsilent unchecked
+
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  DataDir: String;
+begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('privatereset') then
+  begin
+    DataDir := ExpandConstant('{%USERPROFILE}\.riven');
+    if not ForceDirectories(DataDir) or
+       not SaveStringToFile(DataDir + '\disable-sharing.flag', '1', False) then
+      RaiseException('Could not save privacy preferences.');
+  end;
+end;

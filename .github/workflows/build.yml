@@ -135,5 +135,12 @@ jobs:
           body: |
             **${{ needs.windows.outputs.signature }}**
 
-            [Bu sürümün kaynak kodu ve derleme dosyaları](https://github.com/${{ github.repository }}/archive/refs/tags/${{ github.ref_name }}.zip)
-            Kurulum dosyasının SHA-256 değeri SHA256SUMS.txt içinde yer alır.
+            Corbel Launcher manages Minecraft installations, mods and profiles on Windows x64. Download the Setup.exe asset below. Back up your worlds before upgrading.
+
+            This release adds Windows credential protection, opt-in presence sharing and a privacy notice in Setup. The launcher is licensed under GPL-3.0-only.
+
+            [Code signing policy](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CODE_SIGNING_POLICY.md) · [Privacy policy](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/PRIVACY.md)
+
+            SignPath Foundation has not signed this release. Check the installer against SHA256SUMS.txt before running it.
+
+            [Source and build files](https://github.com/${{ github.repository }}/archive/refs/tags/${{ github.ref_name }}.zip)

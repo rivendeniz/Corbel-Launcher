@@ -68,7 +68,18 @@ public static class Program
     {
         Directory.CreateDirectory(App.InstancesDir);
         App.Cfg = App.ReadJson(App.ConfigFile, new JsonObject()) as JsonObject ?? new JsonObject();
-        if (OperatingSystem.IsWindows() && AdminSecrets.Migrate(App.Cfg)) App.SaveCfg();
+        bool migrated = OperatingSystem.IsWindows() && AdminSecrets.Migrate(App.Cfg);
+        var privacyReset = Path.Combine(App.Home, "disable-sharing.flag");
+        if (File.Exists(privacyReset))
+        {
+            App.Cfg["telemetry_enabled"] = false;
+            var discord = App.Cfg["discord"] as JsonObject;
+            if (discord == null) App.Cfg["discord"] = discord = new JsonObject();
+            discord["enabled"] = false;
+            App.SaveCfg();
+            File.Delete(privacyReset);
+        }
+        else if (migrated) App.SaveCfg();
         if (string.IsNullOrEmpty(App.CfgStr("lang"))) { App.Cfg["lang"] = App.SystemLang(); App.SaveCfg(); }
         Define();
         var listener = StartServer(); var url = $"http://127.0.0.1:{App.Port}/";

@@ -479,7 +479,7 @@ public static class Discord
     const string AppId = "1565020555407659108";   // Discord uygulama kimliği (sabit, kullanıcı girmez)
     public static bool Connected; public static string Error = "";
     static Stream pipe; static string connectedId;
-    public static JsonObject Cfg() { var d = App.Cfg["discord"] as JsonObject ?? new(); return new JsonObject { ["enabled"] = (bool?)d["enabled"] ?? true, ["client_id"] = AppId, ["show_name"] = (bool?)d["show_name"] ?? true }; }
+    public static JsonObject Cfg() { var d = App.Cfg["discord"] as JsonObject ?? new(); return new JsonObject { ["enabled"] = (bool?)d["enabled"] ?? false, ["client_id"] = AppId, ["show_name"] = (bool?)d["show_name"] ?? false }; }
     public static JsonObject Status() { var c = Cfg(); c["connected"] = Connected; c["error"] = Error; return c; }
     public static JsonObject Set(JsonObject b)
     {

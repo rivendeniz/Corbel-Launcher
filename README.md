@@ -1,35 +1,40 @@
-# Corbel Launcher (C# + C++)
+# Corbel Launcher
 
-Corbel Launcher 2.8.1 ve sonraki sürümlerde aksi belirtilmedikçe [GNU GPL sürüm 3](LICENSE) (GPL-3.0-only) geçerlidir. 2.8.0 sürümünün [MIT bildirimi](LICENSE-MIT.txt) korunmuştur. CorbelTag modları MIT lisanslıdır. Üçüncü taraf bileşenlerin kendi lisansları geçerlidir.
+[Download for Windows x64](https://github.com/rivendeniz/Corbel-Launcher/releases/latest) · [Code signing policy](CODE_SIGNING_POLICY.md) · [Privacy policy](PRIVACY.md) · [Türkçe](README.tr.md)
 
-[Kaynak kodu ve derleme dosyaları](https://github.com/rivendeniz/Corbel-Launcher) her sürümün etiketi altında bulunur. Yazılım garanti verilmeden sunulur.
+Corbel Launcher is an open-source Minecraft launcher for Windows. Keep different game versions in separate instances, install mods and modpacks, and manage skins and worlds from one window. Each instance has its own settings, so you can try a modpack without changing your main installation.
 
-Python sürümünün birebir yeniden yazımı. **Web arayüzü (web/) değişmedi**; yeni arka uç aynı `/api/...` sözleşmesini konuşur.
+## Install and play
 
-| Katman | Dil | İçerik |
-|---|---|---|
-| `app/` | C# (.NET 8) | HTTP sunucu + rotalar, pencere (Photino: WebView2 / WebKitGTK), Minecraft kurulum/başlatma, Microsoft girişi, Modrinth/CurseForge, skin, Discord RPC, FPS Boost, güncelleme |
-| `core/` | C++17 | SHA-1, çevrimdışı UUID (MD5), PNG çözme/yazma + skin 64x32→64x64 + slim algılama, oyun sürecini başlatma/öldürme (satır satır log), dizin boyutu (P/Invoke ile çağrılır) |
+1. Open [Releases](https://github.com/rivendeniz/Corbel-Launcher/releases) and download the Windows Setup.exe and SHA256SUMS.txt for the same version. The JAR files are companion mods.
+2. In PowerShell, open the download folder and run `Get-FileHash .\Corbel-Launcher-2.8.1-Setup.exe -Algorithm SHA256`. Compare the result with the entry in SHA256SUMS.txt. Stop if it differs. A matching hash checks file integrity. It cannot establish publisher identity.
+3. Run Setup, read the privacy notice and review the sharing options. **Version 2.8.1 is unsigned.** If Windows or your antivirus blocks a file, keep protection enabled and report the detection name, version and file hash.
+4. Open Corbel Launcher, sign in with Microsoft or select an offline profile, then create an instance. Select a Minecraft version and optional mod loader before playing. Online features may require a licensed account.
 
-Masaüstü sürümü yalnızca **Windows (Setup.exe)** içindir.
+The launcher adjusts memory, Java options and game settings based on hardware. Back up worlds and customized settings before upgrading. Modrinth and CurseForge content is available for supported versions. Some CurseForge files require a manual download. Review third-party mods before installing them.
 
-## Derleme
-Gerekenler: .NET 8 SDK, CMake, C++17 derleyici, zlib.
-- Windows: `.github/workflows/build.yml` (vcpkg zlib + Inno Setup) ya da elle: `cmake -S core -B build/core` → `dotnet publish app -r win-x64 --self-contained` → `packaging/installer.iss`
-- GitHub'a `v2.8.1` etiketi gönderilince Windows kurulum paketi üretilir ve release'e eklenir.
+To uninstall, open Windows Settings > Apps > Installed apps and remove Corbel Launcher. Your game data remains in `%USERPROFILE%\.riven`. Back up saves before removing that folder.
 
-## Güncel Durum ve Bilinen Eksikler
-- Güncel proje sürümü `app/Corbel.csproj` içinde **2.8.1** (`CHANGELOG.md` `2.8.1`'a kadar günceldir).
-- Her instance başlatıldığında donanım (CPU/GPU/RAM) otomatik algılanır ve en yüksek FPS için RAM, G1GC Java bayrakları ve `options.txt` ayarları uygulanır (Windows'ta PowerShell süreci başlatmadan doğrudan Kayıt Defteri üzerinden okunur).
-- İlk açılışta bilgisayarın sistem dili kontrol edilir: Türkçe sistemlerde `tr` (ve oyunda `tr_tr`), diğer dillerde `en` (ve oyunda `en_us`) otomatik seçilir.
-- `mods/` içinde `corbeltag-1.21.x.jar`, `corbeltag-26.jar`, `corbeltag-26.2.jar` ve `corbeltag-26.3.jar` hazırdır; `26.4+` henüz desteklenmiyor.
-- Modpack: Modrinth `.mrpack` ve CurseForge `manifest.json` paketleri Fabric / Forge olarak kurulabilir. Yayıncı indirme iznini kapattığı CurseForge mod dosyaları, kurulum özetinde elle indirme bağlantısıyla gösterilir. Quilt / NeoForge henüz desteklenmiyor.
-- Resmi launcher oturumunu içe aktarma (`imported`) yok; Microsoft cihaz kodu/tarayıcı girişi + çevrimdışı mod desteklenir.
-- Refresh token Windows DPAPI ile şifrelenir.
-- Windows üzerinde `dotnet run --project tests/Security -c Release` komutu anahtar saklama ve geçiş testlerini çalıştırır. Oyun başlatma ve C++ çekirdeği henüz bu testlere dahil değildir.
+## Code signing policy
 
-## Windows güvenliği
+The [Code signing policy](CODE_SIGNING_POLICY.md) lists the maintainer, review process and signing status. SignPath Foundation has not signed version 2.8.1. See the [Privacy policy](PRIVACY.md) for network requests, local data and sharing controls.
 
-GitHub ve telemetri anahtarları ilk açılışta Windows DPAPI ile geçerli kullanıcı hesabına bağlanır. Eski ayar yedeklerinde açık anahtarlar kalabilir. Böyle bir yedek paylaşıldıysa ilgili anahtarları yenileyin.
+## Build from source
 
-GitHub Actions, `CERT_PFX_B64` ve `CERT_PASSWORD` depo sırları yapılandırıldığında uygulamayı, iki DLL dosyasını ve kurulum paketini imzalar. İmza, zaman damgası veya sertifika doğrulaması başarısız olursa işlem durur. İki değer de yoksa sürüm imzasız olarak belirtilir. SHA-256 dosya bütünlüğünü kontrol eder, yayıncı kimliğini doğrulamaz.
+Use Windows x64 with .NET 8 SDK, CMake, Visual Studio C++17 tools, vcpkg and Inno Setup 6. Set VCPKG_ROOT to your vcpkg directory. From the repository root in PowerShell, run these commands for a local build using the bundled mods.
+
+```powershell
+dotnet run --project tests/Security -c Release
+vcpkg install zlib:x64-windows
+cmake -S core -B build/core -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+cmake --build build/core --config Release
+dotnet publish app/Corbel.csproj -c Release -r win-x64 --self-contained true -o build/win
+Copy-Item build/core/Release/*.dll build/win/
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging/installer.iss
+```
+
+The [build workflow](.github/workflows/build.yml) rebuilds CorbelTag from source, runs Windows credential tests and packages the installer. See [build history](https://github.com/rivendeniz/Corbel-Launcher/actions) and the [changelog](CHANGELOG.md). Tests cover credential storage. Game launch, native code and first-run setup still need manual testing.
+
+## License
+
+The launcher is distributed under [GNU GPL version 3 only](LICENSE) starting with 2.8.1. Version 2.8.0 remains under its [MIT license](LICENSE-MIT.txt). CorbelTag retains its MIT license. Third-party components retain their own licenses. This project is independent of Mojang and Microsoft.

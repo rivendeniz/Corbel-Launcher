@@ -46,7 +46,7 @@ internal static class AdminSecrets
     public static bool Migrate(JsonObject config)
     {
         bool changed = false;
-        foreach (string name in new[] { "github_token", "telemetry_key" })
+        foreach (string name in new[] { "github_token", "telemetry_key", "cf_key" })
         {
             if (!config.ContainsKey(name)) continue;
             Set(config, name, (string)config[name] ?? "");

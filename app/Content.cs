@@ -259,10 +259,10 @@ public static class Content
     }
 
     // ---- CurseForge (API anahtari gerekir)
-    public static string CfKey() => Environment.GetEnvironmentVariable("RIVEN_CF_KEY") ?? App.CfgStr("cf_key");
-    static JsonNode CfGet(string path)
+    public static string CfKey() => Environment.GetEnvironmentVariable("RIVEN_CF_KEY") ?? AdminSecrets.Read(App.Cfg, "cf_key");
+    static JsonNode CfGet(string path, string candidate = null)
     {
-        var k = CfKey(); if (string.IsNullOrEmpty(k)) throw new ApiError("CurseForge API anahtarı girilmemiş.");
+        var k = candidate ?? CfKey(); if (string.IsNullOrEmpty(k)) throw new ApiError("CurseForge API anahtarı girilmemiş.");
         try { return Net.Json(CF + path, ("x-api-key", k)); } catch (HttpRequestException e) { throw new ApiError($"CurseForge hatası ({e.Message}).", 502); }
     }
     static JsonNode CfPost(string path, JsonNode body)
@@ -274,9 +274,13 @@ public static class Content
     public static JsonObject CfSetKey(string key)
     {
         key = (key ?? "").Trim(); if (key != "" && !Regex.IsMatch(key, @"^[\w$./+=\-]{20,250}$")) throw new ApiError("Anahtar geçersiz görünüyor.");
-        var prev = App.CfgStr("cf_key"); App.Cfg["cf_key"] = key; 
-        if (key != "") try { CfGet("/games/432"); } catch { App.Cfg["cf_key"] = prev; throw; }
-        App.SaveCfg(); return CfStatus();
+        if (key != "") CfGet("/games/432", key);
+        lock (App.DataLock)
+        {
+            AdminSecrets.Set(App.Cfg, "cf_key", key);
+            App.SaveCfg();
+        }
+        return CfStatus();
     }
     static JsonObject CfSearch(string query, string ptype, JsonObject inst, int offset, string sort, string mc = null)
     {
