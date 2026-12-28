@@ -70,7 +70,7 @@ jobs:
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
-            if (-not $v) { $v = '2.8.2' }
+            if (-not $v) { $v = '2.8.3' }
           }
           $assemblyVersion = "$v.0"
           dotnet publish app/Corbel.csproj -c Release -r win-x64 --self-contained true -p:Version=$v "-p:AssemblyVersion=$assemblyVersion" "-p:FileVersion=$assemblyVersion" -o build/win
@@ -89,7 +89,7 @@ jobs:
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
-            if (-not $v) { $v = '2.8.2' }
+            if (-not $v) { $v = '2.8.3' }
           }
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=$v packaging/installer.iss
       - name: Code signing (Setup.exe)
@@ -142,6 +142,10 @@ jobs:
             **${{ needs.windows.outputs.signature }}**
 
             Corbel Launcher manages Minecraft installations, mods and profiles on Windows x64. Download the Setup.exe asset below. Back up your worlds before upgrading.
+
+            Yönetici paneli artık paylaşım kapalıysa kayıtlı URL’yi tekrar istemiyor. Erişim izni, adres ve bağlantı hatalarını ayrı ayrı gösteriyor. Paylaşım isteğe bağlıdır.
+
+            The admin dashboard now distinguishes disabled sharing from missing settings, access errors and connection failures.
 
             2.8.1 ve öncesi için Setup.exe dosyasını bir kez çalıştırın. Ayarlar > Görünüm ve dil > Otomatik güncelleme seçeneği varsayılan olarak açıktır. İmzasız sürümlerde kurulum onay ister.
 

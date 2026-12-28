@@ -182,7 +182,7 @@ internal static class Updater
                 if (!approved)
                 {
                     if (!PublisherTrust.SamePublisher(path)) return;
-                    setup.Arguments = "/SILENT /NORESTART /NOCLOSEAPPLICATIONS /MERGETASKS=\"!privatereset,!disableupdates\"";
+                    setup.Arguments = "/SILENT /NORESTART /NOCLOSEAPPLICATIONS /MERGETASKS=\"!resetsharingpreferences,!disableupdates\"";
                 }
                 Process.Start(setup);
             }

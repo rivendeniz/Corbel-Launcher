@@ -1,5 +1,10 @@
 # Corbel Launcher (eski adı Riven Launcher)
 
+## 2.8.3
+- Yönetici paneli, kayıtlı sunucu adresi varken paylaşım kapalıysa adresi yeniden istemek yerine hangi ayarın kapalı olduğunu gösterir.
+- Eksik adres, geçersiz HTTPS adresi, erişim reddi, bulunamayan sunucu yolu ve bağlantı hataları için ayrı açıklamalar eklendi.
+- Ayarlardaki paylaşım kutusu “Uzak durum paylaşımı” olarak adlandırıldı. Bu düzeltme paylaşımı otomatik açmaz.
+
 ## 2.8.2
 - Ayarlar > Görünüm ve dil > Otomatik güncelleme anahtarı eklendi. Varsayılan olarak açıktır. Kapatmak bekleyen kurulumu da iptal eder.
 - Windows kurulumları başlangıçta ve saatte bir GitHub sürümlerini denetler. Yeni kararlı sürümün adresi, boyutu, SHA-256 değeri ve ürün bilgileri doğrulanır.

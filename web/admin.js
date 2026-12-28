@@ -7,6 +7,19 @@
   let verClicks = 0;
   let verTimer = null;
 
+  function presenceNotice(summary, cfg = {}) {
+    if (summary.source !== 'local') return '';
+    const url = (cfg.telemetry_url || '').trim();
+    if (!url) return 'Yalnızca yerel kayıtlar gösteriliyor. Uzak bağlantı için Ayarlar bölümünde HTTPS adresi girip paylaşımı açabilirsin.';
+    if (!cfg.telemetry_enabled) return 'Sunucu adresi kayıtlı. Bu cihazda paylaşım kapalı olduğu için yalnızca yerel kayıtlar gösteriliyor. Ayarlar → Uzak durum paylaşımı seçeneğini açıp kaydet.';
+    if (!/^https:\/\//i.test(url)) return 'Sunucu adresi geçersiz. Ayarlar bölümünde HTTPS adresini kontrol et.';
+    const error = summary.remote_error || '';
+    if (/\b(401|403)\b/.test(error)) return 'Sunucu okuma izni vermedi. API anahtarını ve erişim izinlerini kontrol et. Yalnızca yerel kayıtlar gösteriliyor.';
+    if (/\b404\b/.test(error)) return 'Sunucu yolu bulunamadı. Kayıtlı adresi kontrol et. Yalnızca yerel kayıtlar gösteriliyor.';
+    if (!error) return 'Paylaşım açık ancak bağlantı başlatılamadı. Kayıtlı adresi ve gerekiyorsa API anahtarını kontrol et.';
+    return 'Uzak kayıtlar alınamadı. Bağlantıyı ve sunucu ayarlarını kontrol et. Yalnızca yerel kayıtlar gösteriliyor.';
+  }
+
   async function adminApi(path, opts = {}) {
     const res = await fetch('/api' + path, {
       method: opts.method || 'GET',
@@ -85,7 +98,7 @@
     openModal('Admin Paneli Ayarları', h('div', { class: 'form-col' },
       h('label', { class: 'lbl' }, 'GitHub İstatistik Reposu (owner/repo)', repoInp),
       h('label', { class: 'lbl' }, 'GitHub Token (opsiyonel, rate-limit için)', ghTokInp),
-      h('label', { class: 'lbl' }, share, ' Kullanıcı adımı, istemci kimliğimi, hesap türümü, işletim sistemimi, sürümümü ve oyun durumumu aşağıdaki sunucuyla paylaş'),
+      h('label', { class: 'lbl' }, share, ' Uzak durum paylaşımı · Kullanıcı adımı, istemci kimliğimi, hesap türümü, işletim sistemimi, sürümümü ve oyun durumumu aşağıdaki sunucuyla paylaş'),
       h('label', { class: 'lbl' }, 'Uzak Telemetry URL (Supabase / Firebase / REST)', telUrlInp),
       h('label', { class: 'lbl' }, 'Telemetry API Key', telKeyInp),
       h('details', {},
@@ -237,7 +250,7 @@
       h('div', { class: 'admin-head' },
         h('div', { class: 'admin-head-title' },
           h('h2', {}, 'Yönetici Paneli'),
-          h('span', { class: 'admin-badge' }, `v${s.launcher_version || '2.8.2'} · Oto-Güncelleme ${s.auto_update_enabled ? 'Aktif' : 'Kapalı'}`)
+          h('span', { class: 'admin-badge' }, `v${s.launcher_version || '2.8.3'} · Oto-Güncelleme ${s.auto_update_enabled ? 'Aktif' : 'Kapalı'}`)
         ),
         h('div', { class: 'admin-actions' },
           h('button', { class: 'btn', onclick: async () => { toast('Yenileniyor…'); const v = $('#view'); v.replaceChildren(await page(true)); } }, 'Yenile'),
@@ -251,7 +264,7 @@
         : null,
 
       s.source === 'local'
-        ? h('div', { class: 'notice' }, 'Yerel takip modu aktif. Tüm kullanıcıların canlı aktif/offline ve Microsoft/Crackli durumunu tek ekranda görmek için Ayarlar → Uzak Telemetry URL ekleyebilirsin.')
+        ? h('div', { class: 'notice' }, presenceNotice(s, data.config || {}))
         : null,
 
       h('div', { class: 'admin-kpis' },

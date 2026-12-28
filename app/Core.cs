@@ -266,7 +266,7 @@ static class Png
 public static class App
 {
     public const string Name = "Corbel Launcher", DefaultVersion = "1.21.11";
-    public static readonly string Version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "2.8.2";
+    public static readonly string Version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "2.8.3";
     public static readonly string Ua = $"Corbel/{Version} (kisisel kullanim)";
     public const string UpdateRepo = UpdatePackage.Repo;
     public const string DefaultStatsRepo = "rivendeniz/Corbel-Launcher";
