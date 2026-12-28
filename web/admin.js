@@ -72,6 +72,8 @@
   function openSettingsModal(cfg) {
     const repoInp = h('input', { class: 'input', value: cfg.stats_repo || '', placeholder: 'ornek/Corbel-Launcher' });
     const ghTokInp = h('input', { class: 'input', type: 'password', placeholder: cfg.has_github_token ? 'Kayıtlı (değiştirmek için yaz)' : 'Opsiyonel GitHub PAT' });
+    const share = h("input", { type: "checkbox" });
+    share.checked = cfg.telemetry_enabled === true;
     const telUrlInp = h('input', { class: 'input', value: cfg.telemetry_url || '', placeholder: 'https://...supabase.co/rest/v1/corbel_presence' });
     const telKeyInp = h('input', { class: 'input', type: 'password', placeholder: cfg.has_telemetry_key ? 'Kayıtlı (değiştirmek için yaz)' : 'Supabase / Firebase / API Key' });
 
@@ -83,6 +85,7 @@
     openModal('Admin Paneli Ayarları', h('div', { class: 'form-col' },
       h('label', { class: 'lbl' }, 'GitHub İstatistik Reposu (owner/repo)', repoInp),
       h('label', { class: 'lbl' }, 'GitHub Token (opsiyonel, rate-limit için)', ghTokInp),
+      h('label', { class: 'lbl' }, share, ' Kullanıcı adımı, istemci kimliğimi, hesap türümü, işletim sistemimi, sürümümü ve oyun durumumu aşağıdaki sunucuyla paylaş'),
       h('label', { class: 'lbl' }, 'Uzak Telemetry URL (Supabase / Firebase / REST)', telUrlInp),
       h('label', { class: 'lbl' }, 'Telemetry API Key', telKeyInp),
       h('details', {},
@@ -101,6 +104,7 @@
             body: {
               stats_repo: repoInp.value.trim(),
               github_token: ghTokInp.value ? ghTokInp.value : '__KEEP__',
+              telemetry_enabled: share.checked,
               telemetry_url: telUrlInp.value.trim(),
               telemetry_key: telKeyInp.value ? telKeyInp.value : '__KEEP__',
             }
@@ -233,7 +237,7 @@
       h('div', { class: 'admin-head' },
         h('div', { class: 'admin-head-title' },
           h('h2', {}, 'Yönetici Paneli'),
-          h('span', { class: 'admin-badge' }, `v${s.launcher_version || '2.8.0'} · Oto-Güncelleme ${s.auto_update_enabled ? 'Aktif' : 'Kapalı'}`)
+          h('span', { class: 'admin-badge' }, `v${s.launcher_version || '2.8.1'} · Oto-Güncelleme ${s.auto_update_enabled ? 'Aktif' : 'Kapalı'}`)
         ),
         h('div', { class: 'admin-actions' },
           h('button', { class: 'btn', onclick: async () => { toast('Yenileniyor…'); const v = $('#view'); v.replaceChildren(await page(true)); } }, 'Yenile'),

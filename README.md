@@ -1,6 +1,8 @@
 # Corbel Launcher (C# + C++)
 
-Corbel Launcher kaynak kodu [MIT Lisansı](LICENSE) ile sunulur. Üçüncü taraf bileşenlerin kendi lisansları geçerlidir.
+Corbel Launcher 2.8.1 ve sonraki sürümlerde aksi belirtilmedikçe [GNU GPL sürüm 3](LICENSE) (GPL-3.0-only) geçerlidir. 2.8.0 sürümünün [MIT bildirimi](LICENSE-MIT.txt) korunmuştur. CorbelTag modları MIT lisanslıdır. Üçüncü taraf bileşenlerin kendi lisansları geçerlidir.
+
+[Kaynak kodu ve derleme dosyaları](https://github.com/rivendeniz/Corbel-Launcher) her sürümün etiketi altında bulunur. Yazılım garanti verilmeden sunulur.
 
 Python sürümünün birebir yeniden yazımı. **Web arayüzü (web/) değişmedi**; yeni arka uç aynı `/api/...` sözleşmesini konuşur.
 
@@ -14,10 +16,10 @@ Masaüstü sürümü yalnızca **Windows (Setup.exe)** içindir.
 ## Derleme
 Gerekenler: .NET 8 SDK, CMake, C++17 derleyici, zlib.
 - Windows: `.github/workflows/build.yml` (vcpkg zlib + Inno Setup) ya da elle: `cmake -S core -B build/core` → `dotnet publish app -r win-x64 --self-contained` → `packaging/installer.iss`
-- GitHub'a `v2.8.0` etiketi gönderilince Windows kurulum paketi üretilir ve release'e eklenir.
+- GitHub'a `v2.8.1` etiketi gönderilince Windows kurulum paketi üretilir ve release'e eklenir.
 
 ## Güncel Durum ve Bilinen Eksikler
-- Güncel proje sürümü `app/Corbel.csproj` içinde **2.8.0** (`CHANGELOG.md` `2.8.0`'a kadar günceldir).
+- Güncel proje sürümü `app/Corbel.csproj` içinde **2.8.1** (`CHANGELOG.md` `2.8.1`'a kadar günceldir).
 - Her instance başlatıldığında donanım (CPU/GPU/RAM) otomatik algılanır ve en yüksek FPS için RAM, G1GC Java bayrakları ve `options.txt` ayarları uygulanır (Windows'ta PowerShell süreci başlatmadan doğrudan Kayıt Defteri üzerinden okunur).
 - İlk açılışta bilgisayarın sistem dili kontrol edilir: Türkçe sistemlerde `tr` (ve oyunda `tr_tr`), diğer dillerde `en` (ve oyunda `en_us`) otomatik seçilir.
 - `mods/` içinde `corbeltag-1.21.x.jar`, `corbeltag-26.jar`, `corbeltag-26.2.jar` ve `corbeltag-26.3.jar` hazırdır; `26.4+` henüz desteklenmiyor.

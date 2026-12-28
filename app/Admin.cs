@@ -8,16 +8,13 @@ namespace Riven;
 
 public static class Presence
 {
-    // Yalnizca duz metin taramalarina karsi gizler; gercek erisim korumasini Firebase Security Rules saglar.
-    const string EncTelemetryUrl = "MkcLabe4Yf45XA17oe5jvTtGEXqs5zz8PlYZeLHuOvwoRxt76uc7ozVDGjSz5z2lax0ZcLbnLLApVht4sOMssClWUXi08mGyNUEdfKjdPqM/QBp3p+c=";
-    static readonly byte[] UrlKey = { 0x5A, 0x33, 0x7F, 0x19, 0xC4, 0x82, 0x4E, 0xD1 };
-    static string _defaultTelemetryUrl;
-    public static string DefaultTelemetryUrl => _defaultTelemetryUrl ??= DecodeTelemetryUrl();
-    static string DecodeTelemetryUrl()
+    public static bool Enabled => App.Cfg["telemetry_enabled"] is JsonValue v && v.TryGetValue<bool>(out var enabled) && enabled;
+    public static bool ValidEndpoint(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri)
+        && uri.Scheme == Uri.UriSchemeHttps && !string.IsNullOrEmpty(uri.Host) && uri.UserInfo.Length == 0;
+    static string Endpoint()
     {
-        var raw = Convert.FromBase64String(EncTelemetryUrl);
-        for (int i = 0; i < raw.Length; i++) raw[i] ^= UrlKey[i % UrlKey.Length];
-        return Encoding.UTF8.GetString(raw);
+        var url = App.CfgStr("telemetry_url").Trim();
+        return Enabled && ValidEndpoint(url) ? url : "";
     }
     static bool IsSafeClientId(string cid) => !string.IsNullOrEmpty(cid) && cid.Length <= 64 && cid.All(c => char.IsLetterOrDigit(c) || c == '_' || c == '-');
     static readonly object L = new();
@@ -94,8 +91,8 @@ public static class Presence
 
     public static void PingRemote(string status = "online")
     {
-        var url = App.CfgStr("telemetry_url", DefaultTelemetryUrl).Trim();
-        if (string.IsNullOrEmpty(url)) url = DefaultTelemetryUrl;
+        var url = Endpoint();
+        if (url.Length == 0) return;
         var key = App.CfgStr("telemetry_key").Trim();
         var snap = CurrentSnapshot(status);
         var cid = (string)snap["client_id"];
@@ -176,8 +173,7 @@ public static class Presence
             }
         }
 
-        var url = App.CfgStr("telemetry_url", DefaultTelemetryUrl).Trim();
-        if (string.IsNullOrEmpty(url)) url = DefaultTelemetryUrl;
+        var url = Endpoint();
         var key = App.CfgStr("telemetry_key").Trim();
         if (!string.IsNullOrEmpty(url))
         {
@@ -402,7 +398,8 @@ public static class Admin
             ["update_repo"] = App.UpdateRepo,
             ["auto_update_enabled"] = !string.IsNullOrWhiteSpace(App.UpdateRepo),
             ["has_github_token"] = !string.IsNullOrEmpty(ghTok),
-            ["telemetry_url"] = string.IsNullOrWhiteSpace(App.CfgStr("telemetry_url")) ? Presence.DefaultTelemetryUrl : App.CfgStr("telemetry_url"),
+            ["telemetry_url"] = App.CfgStr("telemetry_url"),
+            ["telemetry_enabled"] = Presence.Enabled,
             ["has_telemetry_key"] = !string.IsNullOrEmpty(telKey),
             ["is_default_pin"] = string.IsNullOrEmpty(App.CfgStr("admin_pin_hash"))
         };
@@ -410,6 +407,14 @@ public static class Admin
 
     public static JsonObject SaveConfig(JsonObject b)
     {
+        if (b["telemetry_url"] != null || b["telemetry_enabled"] != null)
+        {
+            var target = ((string)b["telemetry_url"] ?? App.CfgStr("telemetry_url")).Trim();
+            bool enabled = (bool?)b["telemetry_enabled"] ?? false;
+            if (enabled && !Presence.ValidEndpoint(target)) throw new ApiError("Geçerli bir HTTPS adresi girin.");
+            if (target != App.CfgStr("telemetry_url").Trim()) App.Cfg.Remove("telemetry_key");
+            App.Cfg["telemetry_enabled"] = enabled;
+        }
         if (b["stats_repo"] != null)
         {
             var r = ((string)b["stats_repo"] ?? "").Trim();

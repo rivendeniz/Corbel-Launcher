@@ -608,67 +608,6 @@ public static class Fps
     }
 }
 
-// ---- Guncelleme (GitHub surumleri): Windows Setup.exe
-public static class Updater
-{
-    public static readonly JsonObject State = new() { ["state"] = "idle", ["version"] = "", ["progress"] = 0.0, ["message"] = "" };
-    static readonly object L = new(); static string readyFile;
-    const string Suffix = "Setup.exe";
-    public static void Cycle(bool auto = true)
-    {
-        if (string.IsNullOrWhiteSpace(App.UpdateRepo))
-        {
-            State["state"] = "disabled";
-            State["version"] = "";
-            State["progress"] = 0.0;
-            State["message"] = "Otomatik güncelleme devre dışı (bağımsız sürüm).";
-            return;
-        }
-        Task.Run(() =>
-        {
-            if (!Monitor.TryEnter(L)) return;
-            try
-            {
-                if ((string)State["state"] is "downloading" or "ready" or "waiting" or "installing") return; State["state"] = "checking"; State["message"] = "";
-                var rel = Net.Json($"https://api.github.com/repos/{App.UpdateRepo}/releases/latest", ("Accept", "application/vnd.github+json")); var tag = ((string)rel["tag_name"] ?? "").TrimStart('v');
-                var asset = rel["assets"]?.AsArray().FirstOrDefault(a => ((string)a["name"]).EndsWith(Suffix));
-                if (asset == null || App.CmpVer(tag, App.Version) <= 0) { State["state"] = "idle"; return; }
-                State["version"] = tag; var url = (string)asset["browser_download_url"]; if (!url.StartsWith("https://github.com/")) throw new Exception("beklenmeyen adres");
-                if (!auto) { State["state"] = "available"; return; }
-                State["state"] = "downloading"; App.Log($"Yeni launcher sürümü bulundu: {tag}, indiriliyor..."); var dest = Path.Combine(App.Home, "update", (string)asset["name"]); long got = 0, size = (long?)asset["size"] ?? 1;
-                Net.Download(url, dest, null, null, n => { got += n; State["progress"] = (double)got / size; }).GetAwaiter().GetResult();
-                readyFile = dest; State["progress"] = 1.0; State["state"] = "ready"; State["message"] = "";
-                App.Log($"Sürüm {tag} indirildi.");
-                AutoInstall();   // Otomatik kur (oyun açıksa kapanınca)
-            }
-            catch (Exception e) { State["state"] = "error"; State["message"] = e.Message; State["progress"] = 0.0; App.Log("Güncelleme kontrolü başarısız: " + e.Message); }
-            finally { Monitor.Exit(L); }
-        });
-    }
-    static bool installing;
-    /// <summary>Oyun açıkken bekler, oyun kapanınca kurar.</summary>
-    static void AutoInstall() => Task.Run(async () =>
-    {
-        bool waited = false;
-        while (true) { bool busy; lock (Instances.LaunchLock) busy = App.Running.Count > 0; if (!busy) break; if (!waited) { waited = true; State["state"] = "waiting"; } await Task.Delay(3000); }
-        InstallNow();
-    });
-    /// <summary>Hazır güncellemeyi kurar ve launcher'ı kapatır; kurucu bitince launcher yeniden açılır.</summary>
-    public static void InstallNow()
-    {
-        if (readyFile == null || !File.Exists(readyFile)) throw new ApiError("Kurulacak bir güncelleme hazır değil.");
-        if (installing) return; installing = true;
-        try
-        {
-            State["state"] = "installing";
-            // /VERYSILENT: hiçbir kurulum penceresi açılmaz, soru sormaz. Kurucu bitince Corbel'i kendisi açar (installer.iss).
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(readyFile, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true });
-            Task.Run(async () => { await Task.Delay(1200); Environment.Exit(0); });
-        }
-        catch (Exception e) { installing = false; State["state"] = "ready"; App.Log("Güncelleme kurulamadı: " + e.Message); throw new ApiError("Kurulum başlatılamadı: " + e.Message); }
-    }
-}
-
 public static class Worlds
 {
     public static JsonArray List(JsonObject inst)

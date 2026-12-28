@@ -1,5 +1,10 @@
 # Corbel Launcher (eski adı Riven Launcher)
 
+## 2.8.1
+- Launcher GPL-3.0-only lisansına geçti. Önceki MIT bildirimi pakette korunuyor.
+- Ayarlardan GitHub sürüm sayfası açılır. Launcher kurulum dosyası indirip çalıştırmaz.
+- Uzak kullanıcı durumu paylaşımı varsayılan olarak kapalıdır. Etkinleştirmek için yönetici panelinden HTTPS adresi ve açık onay gerekir.
+
 ## 2.8.0
 - Fortnite tarzı oyun içi lobi (`LobbyScreen`): Minecraft ana menüsü artık animasyonlu gökyüzü, diyagonal ışık huzmeleri, dönen neon platform, canlı blok karakter önizlemesi, mod seçici kartlar ve eğik sarı `OYNA!` butonu ile açılıyor.
 - `DOLAP` sekmesi: 4 lobi teması (`Corbel Mor`, `Lobi Mavi`, `Gün Batımı`, `Gece Siber`), 4 karakter görünümü, pelerin ve elde tutulan eşya aç/kapat seçenekleri (`config/corbel-lobby.properties`).

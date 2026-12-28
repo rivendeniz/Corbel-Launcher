@@ -69,8 +69,8 @@ function themePanel() {
     h('div', { class: 'lang-row' }, h('div', {}, h('div', { class: 'row-title' }, 'Güncellemeler'),
       h('div', { class: 'row-sub' }, tr('Sürüm') + ' ' + ((typeof S !== 'undefined' && S && S.app_version) || ''))),
       h('button', { class: 'btn small', onclick: async () => {
-        try { await api('/update/check', { method: 'POST' }); toast(tr('Güncelleme kontrol ediliyor…')); } catch (e) { toast(e.message, 'error'); }
-      } }, 'Güncellemeleri denetle')),
+        try { await api('/open-external', { method: 'POST', body: { url: 'https://github.com/rivendeniz/Corbel-Launcher/releases/latest' } }); } catch (e) { toast(e.message, 'error'); }
+      } }, LANG === 'en' ? 'View latest release on GitHub' : 'GitHub’da son sürümü aç')),
     h('div', { class: 'lang-row' }, h('div', {}, h('div', { class: 'row-title' }, 'Oyun ana ekranı teması'),
       h('div', { class: 'row-sub' }, 'Minecraft açılış ekranı (1.14+): sabah/öğlen güneşli, akşam/gece karanlık')), gtSeg),
     h('p', { class: 'muted', style: 'margin:0;line-height:1.5' },

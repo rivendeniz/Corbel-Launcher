@@ -76,8 +76,6 @@ public static class Program
         Task.Run(async () => { await Task.Delay(6000, bgCts.Token); try { Crash.ScanOnStartup(); } catch (Exception e) { App.Log("Çökme taraması başarısız: " + e.Message); } }, bgCts.Token);
         if (!Native.CoreReady) App.Log("Yerel çekirdek (riven_core) bulunamadı; dahili C# çekirdeği kullanılıyor, tüm özellikler çalışır.");
         Task.Run(Auth.AutoLogin); Discord.Start(); Presence.Start(bgCts.Token);
-        if (!string.IsNullOrWhiteSpace(App.UpdateRepo))
-            Task.Run(async () => { await Task.Delay(8000, bgCts.Token); while (!bgCts.IsCancellationRequested) { Updater.Cycle(); await Task.Delay(TimeSpan.FromMinutes(10), bgCts.Token); } }, bgCts.Token);
         try
         {
             var win = new PhotinoWindow();
@@ -210,10 +208,9 @@ public static class Program
             ["theme"] = App.CfgStr("theme", "aqua"), ["accent"] = App.CfgStr("accent"), ["lang"] = App.CfgStr("lang", App.SystemLang()), ["ny_cfg"] = App.CfgStr("ny_cfg", ""), ["game_theme"] = App.CfgStr("riven_theme", "auto"),
             ["ui_accent"] = App.CfgStr("ui_accent", "#22d3ee"), ["ui_glass"] = (int?)App.Cfg["ui_glass"] ?? 62, ["ui_hud"] = (bool?)App.Cfg["ui_hud"] ?? true,
             ["ui_presets"] = new JsonArray(Presets.Select(p => (JsonNode)new JsonArray(p.Item1, p.Item2, p.Item3)).ToArray()),
-            ["update"] = App_UpdateCopy(), ["app_version"] = App.Version, ["crash"] = Crash.Snapshot()
+            ["app_version"] = App.Version, ["crash"] = Crash.Snapshot()
         };
     }
-    static JsonNode App_UpdateCopy() => Updater.State.DeepClone();
     static JsonObject InstB(JsonObject b) => App.GetInstance(App.ValidId((string)b["instance"]));
     static string PType(JsonObject b) { var t = (string)b["type"] ?? "mod"; if (t is not ("mod" or "resourcepack" or "shader" or "world")) throw new ApiError("Geçersiz tür."); return t; }
 
@@ -244,8 +241,6 @@ public static class Program
             catch { }
             return Ok();
         });
-        R("POST", "/update/check", (m, q, b) => { Updater.Cycle(); return Ok(); });
-        R("POST", "/update/install", (m, q, b) => { if ((string)Updater.State["state"] is not ("ready" or "waiting")) throw new ApiError("Kurulacak bir güncelleme hazır değil."); Updater.InstallNow(); return Ok(); });
         R("GET", "/versions", (m, q, b) =>
         {
             List<string> v = new(); try { v = Mc.ReleaseVersions().Where(App.PlainRelease).ToList(); } catch (Exception e) { App.Log("Sürüm listesi alınamadı: " + e.Message); }

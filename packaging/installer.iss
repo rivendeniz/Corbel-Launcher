@@ -1,8 +1,10 @@
 ; Inno Setup: Windows kurulum paketi (C# + C++ surumu). ISCC /DAppVersion=2.6.9 packaging\installer.iss
 #ifndef AppVersion
-  #define AppVersion "2.8.0"
+  #define AppVersion "2.8.1"
 #endif
 [Setup]
+LicenseFile=..\LICENSE
+AppPublisherURL=https://github.com/rivendeniz/Corbel-Launcher
 AppName=Corbel Launcher
 AppVersion={#AppVersion}
 AppPublisher=Corbel Launcher
@@ -40,5 +42,3 @@ Name: "{autodesktop}\Corbel Launcher"; Filename: "{app}\Corbel Launcher.exe"; Ic
 Name: "desktopicon"; Description: "Masaüstü kısayolu"; Flags: unchecked
 [Run]
 Filename: "{app}\Corbel Launcher.exe"; Description: "Corbel Launcher'ı başlat"; Flags: nowait postinstall skipifsilent
-; Otomatik güncellemede (sessiz kurulum) launcher kurulum bitince kendiliğinden yeniden açılır
-Filename: "{app}\Corbel Launcher.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
