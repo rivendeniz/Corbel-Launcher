@@ -112,7 +112,8 @@ jobs:
           foreach ($file in @($files[0].FullName, "build/win/Corbel Launcher.exe", "build/win/Corbel Launcher.dll", "build/win/riven_core.dll")) {
             $info = (Get-Item -LiteralPath $file).VersionInfo
             $expected = ([xml](Get-Content -Raw app/Corbel.csproj)).Project.PropertyGroup.Version
-            if ($info.ProductName -ne "Corbel Launcher" -or $info.ProductVersion -ne $expected) {
+            if ($info.ProductName.Trim() -ne "Corbel Launcher" -or $info.ProductVersion.Trim() -ne $expected) {
+              Write-Output "::error::Unexpected product metadata for $file ($($info.ProductName) $($info.ProductVersion)), expected Corbel Launcher $expected"
               throw "Unexpected product metadata for $file ($($info.ProductName) $($info.ProductVersion)), expected Corbel Launcher $expected"
             }
             $sig = Get-AuthenticodeSignature -LiteralPath $file
