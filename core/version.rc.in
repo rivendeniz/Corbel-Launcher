@@ -1,0 +1,28 @@
+#include <windows.h>
+1 VERSIONINFO
+FILEVERSION @CORBEL_NUMERIC_VERSION@
+PRODUCTVERSION @CORBEL_NUMERIC_VERSION@
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_DLL
+FILESUBTYPE 0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Corbel Launcher\0"
+      VALUE "FileDescription", "Corbel Launcher native core\0"
+      VALUE "FileVersion", "@CORBEL_VERSION@.0\0"
+      VALUE "InternalName", "riven_core\0"
+      VALUE "OriginalFilename", "riven_core.dll\0"
+      VALUE "ProductName", "Corbel Launcher\0"
+      VALUE "ProductVersion", "@CORBEL_VERSION@\0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

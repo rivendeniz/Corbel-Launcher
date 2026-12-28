@@ -110,6 +110,11 @@ jobs:
           $files = @(Get-ChildItem build/installer/*.exe)
           if ($files.Count -ne 1) { throw "Expected one installer" }
           foreach ($file in @($files[0].FullName, "build/win/Corbel Launcher.exe", "build/win/Corbel Launcher.dll", "build/win/riven_core.dll")) {
+            $info = (Get-Item -LiteralPath $file).VersionInfo
+            $expected = ([xml](Get-Content -Raw app/Corbel.csproj)).Project.PropertyGroup.Version
+            if ($info.ProductName -ne "Corbel Launcher" -or $info.ProductVersion -ne $expected) {
+              throw "Unexpected product metadata for $file ($($info.ProductName) $($info.ProductVersion)), expected Corbel Launcher $expected"
+            }
             $sig = Get-AuthenticodeSignature -LiteralPath $file
             if ($sig.Status -ne 'Valid') {
               if ($env:SIGNING_CONFIGURED -eq 'true' -or $sig.Status -ne 'NotSigned') { throw "Signature verification failed: $file" }

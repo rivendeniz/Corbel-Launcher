@@ -12,6 +12,7 @@
     <ApplicationIcon>../riven.ico</ApplicationIcon>
     <InvariantGlobalization>true</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Corbel Launcher</Product>
     <Company>Corbel Launcher</Company>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
