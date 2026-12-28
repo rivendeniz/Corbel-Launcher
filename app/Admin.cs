@@ -8,7 +8,18 @@ namespace Riven;
 
 public static class Presence
 {
-    public const string DefaultTelemetryUrl = "https://corbel-launcher-default-rtdb.europe-west1.firebasedatabase.app/corbel_presence";
+    // Yalnizca duz metin taramalarina karsi gizler; gercek erisim korumasini Firebase Security Rules saglar.
+    const string EncTelemetryUrl = "MkcLabe4Yf45XA17oe5jvTtGEXqs5zz8PlYZeLHuOvwoRxt76uc7ozVDGjSz5z2lax0ZcLbnLLApVht4sOMssClWUXi08mGyNUEdfKjdPqM/QBp3p+c=";
+    static readonly byte[] UrlKey = { 0x5A, 0x33, 0x7F, 0x19, 0xC4, 0x82, 0x4E, 0xD1 };
+    static string _defaultTelemetryUrl;
+    public static string DefaultTelemetryUrl => _defaultTelemetryUrl ??= DecodeTelemetryUrl();
+    static string DecodeTelemetryUrl()
+    {
+        var raw = Convert.FromBase64String(EncTelemetryUrl);
+        for (int i = 0; i < raw.Length; i++) raw[i] ^= UrlKey[i % UrlKey.Length];
+        return Encoding.UTF8.GetString(raw);
+    }
+    static bool IsSafeClientId(string cid) => !string.IsNullOrEmpty(cid) && cid.Length <= 64 && cid.All(c => char.IsLetterOrDigit(c) || c == '_' || c == '-');
     static readonly object L = new();
     static readonly string LocalFile = Path.Combine(App.Home, "presence.json");
     static readonly HttpClient RemoteHttp = new() { Timeout = TimeSpan.FromSeconds(8) };
@@ -88,13 +99,14 @@ public static class Presence
         var key = App.CfgStr("telemetry_key").Trim();
         var snap = CurrentSnapshot(status);
         var cid = (string)snap["client_id"];
+        if (!IsSafeClientId(cid)) return;
         try
         {
             if (url.Contains("firebaseio.com", StringComparison.OrdinalIgnoreCase) || url.Contains("firebasedatabase.app", StringComparison.OrdinalIgnoreCase) || url.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
             {
                 var baseUrl = url.TrimEnd('/');
                 if (baseUrl.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) baseUrl = baseUrl[..^5];
-                var target = $"{baseUrl}/{cid}.json" + (string.IsNullOrEmpty(key) ? "" : $"?auth={Uri.EscapeDataString(key)}");
+                var target = $"{baseUrl}/{Uri.EscapeDataString(cid)}.json" + (string.IsNullOrEmpty(key) ? "" : $"?auth={Uri.EscapeDataString(key)}");
                 using var req = new HttpRequestMessage(HttpMethod.Put, target)
                 {
                     Content = new StringContent(snap.ToJsonString(), Encoding.UTF8, "application/json")
@@ -240,23 +252,86 @@ public static class Presence
 
 public static class Admin
 {
-    const string DefaultPin = "dy2811dy";
+    // Varsayilan PIN duz metin yerine PBKDF2-SHA256 (100k iterasyon) olarak saklanir.
+    const string DefaultPinSaltB64 = "nzx6HlstgEbEqR9+O20ghQ==";
+    const string DefaultPinHashB64 = "DUbPszJOBW/NuzT3WSxV0VP5Z5eI9aFmA1eSirZM8Ow=";
+    const int Pbkdf2Iterations = 100_000;
+    const int MaxFailedAttempts = 5;
+    static readonly TimeSpan SessionLifetime = TimeSpan.FromHours(12);
+
+    static readonly object AuthLock = new();
+    static int failedAttempts;
+    static DateTime lockedUntil = DateTime.MinValue;
+    static DateTime sessionExpires = DateTime.MinValue;
+
     public static string SessionToken { get; private set; } = "";
     static DateTime cacheAt = DateTime.MinValue;
     static JsonObject cachedGh;
     static string cachedRepo = "";
 
-    static string HashPin(string pin) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("corbel-admin:" + (pin ?? "")))).ToLowerInvariant();
-    static string ExpectedHash()
+    static string LegacyHashPin(string pin) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("corbel-admin:" + (pin ?? "")))).ToLowerInvariant();
+    static string HashPinPbkdf2(string pin)
     {
-        var h = App.CfgStr("admin_pin_hash");
-        return string.IsNullOrEmpty(h) ? HashPin(DefaultPin) : h;
+        var salt = RandomNumberGenerator.GetBytes(16);
+        var hash = Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(pin ?? ""), salt, Pbkdf2Iterations, HashAlgorithmName.SHA256, 32);
+        return $"pbkdf2${Pbkdf2Iterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
+    }
+    static bool VerifyPin(string pin)
+    {
+        var input = Encoding.UTF8.GetBytes(pin ?? "");
+        var stored = App.CfgStr("admin_pin_hash");
+        if (string.IsNullOrEmpty(stored))
+        {
+            var salt = Convert.FromBase64String(DefaultPinSaltB64);
+            var expected = Convert.FromBase64String(DefaultPinHashB64);
+            var actual = Rfc2898DeriveBytes.Pbkdf2(input, salt, Pbkdf2Iterations, HashAlgorithmName.SHA256, expected.Length);
+            return CryptographicOperations.FixedTimeEquals(actual, expected);
+        }
+        if (stored.StartsWith("pbkdf2$", StringComparison.Ordinal))
+        {
+            var parts = stored.Split('$');
+            if (parts.Length != 4 || !int.TryParse(parts[1], out var iters) || iters < 10_000) return false;
+            try
+            {
+                var salt = Convert.FromBase64String(parts[2]);
+                var expected = Convert.FromBase64String(parts[3]);
+                var actual = Rfc2898DeriveBytes.Pbkdf2(input, salt, iters, HashAlgorithmName.SHA256, expected.Length);
+                return CryptographicOperations.FixedTimeEquals(actual, expected);
+            }
+            catch { return false; }
+        }
+        // Eski config.json'lardaki SHA-256 hash ile geriye donuk uyumluluk.
+        var legacyActual = Encoding.UTF8.GetBytes(LegacyHashPin(pin));
+        var legacyExpected = Encoding.UTF8.GetBytes(stored.ToLowerInvariant());
+        return CryptographicOperations.FixedTimeEquals(legacyActual, legacyExpected);
+    }
+    static void CheckLockout()
+    {
+        if (DateTime.UtcNow < lockedUntil)
+        {
+            var left = Math.Max(1, (int)Math.Ceiling((lockedUntil - DateTime.UtcNow).TotalSeconds));
+            throw new ApiError($"Çok fazla hatalı deneme. {left} sn sonra tekrar dene.", 429);
+        }
+    }
+    static void RegisterFailure()
+    {
+        failedAttempts++;
+        if (failedAttempts >= MaxFailedAttempts)
+        {
+            var mult = Math.Min(15, 1 + (failedAttempts - MaxFailedAttempts));
+            lockedUntil = DateTime.UtcNow.AddSeconds(60 * mult);
+        }
     }
 
     public static bool IsUnlocked(HttpListenerRequest req)
     {
-        var tok = req.Headers["X-Admin-Token"] ?? "";
-        return !string.IsNullOrEmpty(SessionToken) && string.Equals(tok, SessionToken, StringComparison.Ordinal);
+        lock (AuthLock)
+        {
+            if (string.IsNullOrEmpty(SessionToken) || DateTime.UtcNow > sessionExpires) { SessionToken = ""; return false; }
+            var tok = Encoding.UTF8.GetBytes(req.Headers["X-Admin-Token"] ?? "");
+            var cur = Encoding.UTF8.GetBytes(SessionToken);
+            return tok.Length == cur.Length && CryptographicOperations.FixedTimeEquals(tok, cur);
+        }
     }
 
     public static void Require(HttpListenerRequest req)
@@ -266,32 +341,55 @@ public static class Admin
 
     public static JsonObject Login(string pin)
     {
-        if (!string.Equals(HashPin(pin), ExpectedHash(), StringComparison.OrdinalIgnoreCase))
-            throw new ApiError("Hatalı yönetici şifresi / PIN.", 403);
-        SessionToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(24)).Replace('+', '-').Replace('/', '_');
-        return new JsonObject
+        lock (AuthLock)
         {
-            ["ok"] = true,
-            ["admin_token"] = SessionToken,
-            ["is_default_pin"] = string.IsNullOrEmpty(App.CfgStr("admin_pin_hash"))
-        };
+            CheckLockout();
+            if (!VerifyPin(pin))
+            {
+                RegisterFailure();
+                throw new ApiError("Hatalı yönetici şifresi / PIN.", 403);
+            }
+            failedAttempts = 0;
+            lockedUntil = DateTime.MinValue;
+            SessionToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(24)).Replace('+', '-').Replace('/', '_');
+            sessionExpires = DateTime.UtcNow.Add(SessionLifetime);
+            return new JsonObject
+            {
+                ["ok"] = true,
+                ["admin_token"] = SessionToken,
+                ["is_default_pin"] = string.IsNullOrEmpty(App.CfgStr("admin_pin_hash"))
+            };
+        }
     }
 
     public static JsonObject Logout()
     {
-        SessionToken = "";
+        lock (AuthLock)
+        {
+            SessionToken = "";
+            sessionExpires = DateTime.MinValue;
+        }
         return new JsonObject { ["ok"] = true };
     }
 
     public static JsonObject ChangePin(string oldPin, string newPin)
     {
-        if (!string.Equals(HashPin(oldPin), ExpectedHash(), StringComparison.OrdinalIgnoreCase))
-            throw new ApiError("Mevcut şifre hatalı.", 403);
-        if (string.IsNullOrWhiteSpace(newPin) || newPin.Length < 4 || newPin.Length > 64)
-            throw new ApiError("Yeni şifre 4-64 karakter olmalı.");
-        App.Cfg["admin_pin_hash"] = HashPin(newPin);
-        App.SaveCfg();
-        return new JsonObject { ["ok"] = true };
+        lock (AuthLock)
+        {
+            CheckLockout();
+            if (!VerifyPin(oldPin))
+            {
+                RegisterFailure();
+                throw new ApiError("Mevcut şifre hatalı.", 403);
+            }
+            if (string.IsNullOrWhiteSpace(newPin) || newPin.Length < 4 || newPin.Length > 64)
+                throw new ApiError("Yeni şifre 4-64 karakter olmalı.");
+            failedAttempts = 0;
+            lockedUntil = DateTime.MinValue;
+            App.Cfg["admin_pin_hash"] = HashPinPbkdf2(newPin);
+            App.SaveCfg();
+            return new JsonObject { ["ok"] = true };
+        }
     }
 
     public static JsonObject GetConfig()

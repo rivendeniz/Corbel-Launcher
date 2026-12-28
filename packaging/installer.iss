@@ -1,6 +1,6 @@
 ; Inno Setup: Windows kurulum paketi (C# + C++ surumu). ISCC /DAppVersion=2.6.9 packaging\installer.iss
 #ifndef AppVersion
-  #define AppVersion "2.6.9"
+  #define AppVersion "2.8.0"
 #endif
 [Setup]
 AppName=Corbel Launcher

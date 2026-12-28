@@ -233,7 +233,7 @@
       h('div', { class: 'admin-head' },
         h('div', { class: 'admin-head-title' },
           h('h2', {}, 'Yönetici Paneli'),
-          h('span', { class: 'admin-badge' }, `v${s.launcher_version || '2.7.5'} · Oto-Güncelleme ${s.auto_update_enabled ? 'Aktif' : 'Kapalı'}`)
+          h('span', { class: 'admin-badge' }, `v${s.launcher_version || '2.8.0'} · Oto-Güncelleme ${s.auto_update_enabled ? 'Aktif' : 'Kapalı'}`)
         ),
         h('div', { class: 'admin-actions' },
           h('button', { class: 'btn', onclick: async () => { toast('Yenileniyor…'); const v = $('#view'); v.replaceChildren(await page(true)); } }, 'Yenile'),
@@ -243,7 +243,7 @@
       ),
 
       data.config && data.config.is_default_pin
-        ? h('div', { class: 'notice' }, 'Güvenlik: Varsayılan yönetici şifresi aktif. İstersen "Ayarlar" bölümünden değiştirebilirsin.')
+        ? h('div', { class: 'notice' }, 'Güvenlik: Varsayılan yönetici şifresi aktif. "Ayarlar" bölümünden kendi şifreni belirlemen önerilir.')
         : null,
 
       s.source === 'local'

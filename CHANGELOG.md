@@ -1,5 +1,11 @@
 # Corbel Launcher (eski adÄ± Riven Launcher)
 
+## 2.8.0
+- Fortnite tarzı oyun içi lobi (`LobbyScreen`): Minecraft ana menüsü artık animasyonlu gökyüzü, diyagonal ışık huzmeleri, dönen neon platform, canlı blok karakter önizlemesi, mod seçici kartlar ve eğik sarı `OYNA!` butonu ile açılıyor.
+- `DOLAP` sekmesi: 4 lobi teması (`Corbel Mor`, `Lobi Mavi`, `Gün Batımı`, `Gece Siber`), 4 karakter görünümü, pelerin ve elde tutulan eşya aç/kapat seçenekleri (`config/corbel-lobby.properties`).
+- GitHub Actions (`build.yml`): `corbeltag-26.x` modlarına ek olarak `corbeltag-1.21.x.jar` derleme işi (`tag121`) eklendi; tüm modlar ve Windows `Setup.exe` birlikte paketleniyor.
+- Yönetici paneli ve Firebase güvenliği (`app/Admin.cs`): Düz metin yönetici PIN'i kaldırılıp `PBKDF2-HMAC-SHA256` (100.000 iterasyon, salt + hash) ve sabit zamanlı doğrulama (`FixedTimeEquals`) eklendi; 5 hatalı denemeden sonra artan süreli kilitleme ve 12 saatlik oturum süresi getirildi. Varsayılan Firebase adresi kodda XOR+Base64 ile gizlendi ve `client_id` yol doğrulaması eklendi.
+- Açılış ve kapanış animasyonları (`web/fixes.css`, `web/extras.js`): Pencere açılırken `0.38 sn` yumuşak giriş animasyonu ve **Kapat** düğmesiyle kapatırken `210 ms` kapanış animasyonu eklendi (`prefers-reduced-motion` uyumlu).
 ## 2.7.3
 - Otomatik donanÄ±m FPS ayarÄ±: her instance baÅŸlatÄ±ldÄ±ÄŸÄ±nda henÃ¼z ayarlanmamÄ±ÅŸsa (`hw_tier`) CPU, GPU ve RAM otomatik algÄ±lanÄ±r; RAM, G1GC JVM bayraklarÄ± ve `options.txt` ayarlarÄ± (`renderDistance`, `simulationDistance`, `maxFps`, `enableVsync:false`, `particles`, `mipmapLevels`, `entityShadows` vb.) en yÃ¼ksek FPS iÃ§in uygulanÄ±r.
 - AntivirÃ¼s dostu donanÄ±m algÄ±lama: Windows'ta `powershell.exe -Command` alt sÃ¼reci yerine CPU/GPU bilgisi doÄŸrudan KayÄ±t Defteri'nden okunur.

@@ -1,5 +1,7 @@
 # Corbel Launcher (C# + C++)
 
+Corbel Launcher kaynak kodu [MIT Lisansı](LICENSE) ile sunulur. Üçüncü taraf bileşenlerin kendi lisansları geçerlidir.
+
 Python sÃ¼rÃ¼mÃ¼nÃ¼n birebir yeniden yazÄ±mÄ±. **Web arayÃ¼zÃ¼ (web/) deÄŸiÅŸmedi**; yeni arka uÃ§ aynÄ± `/api/...` sÃ¶zleÅŸmesini konuÅŸur.
 
 | Katman | Dil | Ä°Ã§erik |
@@ -12,10 +14,10 @@ MasaÃ¼stÃ¼ sÃ¼rÃ¼mÃ¼ yalnÄ±zca **Windows (Setup.exe)** iÃ§indir.
 ## Derleme
 Gerekenler: .NET 8 SDK, CMake, C++17 derleyici, zlib.
 - Windows: `.github/workflows/build.yml` (vcpkg zlib + Inno Setup) ya da elle: `cmake -S core -B build/core` â†’ `dotnet publish app -r win-x64 --self-contained` â†’ `packaging/installer.iss`
-- GitHub'a `v2.7.3` etiketi gÃ¶nderilince Windows kurulum paketi Ã¼retilir ve release'e eklenir.
+- GitHub'a `v2.8.0` etiketi gönderilince Windows kurulum paketi üretilir ve release'e eklenir.
 
-## GÃ¼ncel Durum ve Bilinen Eksikler
-- GÃ¼ncel proje sÃ¼rÃ¼mÃ¼ `app/Corbel.csproj` iÃ§inde **2.7.0** (`CHANGELOG.md` `2.7.0`'a kadar gÃ¼nceldir).
+## Güncel Durum ve Bilinen Eksikler
+- Güncel proje sürümü `app/Corbel.csproj` içinde **2.8.0** (`CHANGELOG.md` `2.8.0`'a kadar günceldir).
 - Her instance baÅŸlatÄ±ldÄ±ÄŸÄ±nda donanÄ±m (CPU/GPU/RAM) otomatik algÄ±lanÄ±r ve en yÃ¼ksek FPS iÃ§in RAM, G1GC Java bayraklarÄ± ve `options.txt` ayarlarÄ± uygulanÄ±r (Windows'ta PowerShell sÃ¼reci baÅŸlatmadan doÄŸrudan KayÄ±t Defteri Ã¼zerinden okunur).
 - Ä°lk aÃ§Ä±lÄ±ÅŸta bilgisayarÄ±n sistem dili kontrol edilir: TÃ¼rkÃ§e sistemlerde `tr` (ve oyunda `tr_tr`), diÄŸer dillerde `en` (ve oyunda `en_us`) otomatik seÃ§ilir.
 - `mods/` iÃ§inde `corbeltag-1.21.x.jar`, `corbeltag-26.jar`, `corbeltag-26.2.jar` ve `corbeltag-26.3.jar` hazÄ±rdÄ±r; `26.4+` henÃ¼z desteklenmiyor.

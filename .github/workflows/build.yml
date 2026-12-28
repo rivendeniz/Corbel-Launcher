@@ -28,8 +28,21 @@ jobs:
           name: tag-${{ matrix.jar }}
           path: corbeltag-26/build/libs/${{ matrix.jar }}.jar
           if-no-files-found: error
+  tag121:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - name: Derle (1.21.x intermediary + Rw yamasi)
+        run: python3 corbeltag-src/tools/build121.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tag-corbeltag-1.21.x
+          path: corbeltag-src/build/out/corbeltag-1.21.x.jar
+          if-no-files-found: error
   windows:
-    needs: tag26
+    needs: [tag26, tag121]
     if: ${{ !cancelled() }}
     runs-on: windows-latest
     steps:
@@ -54,7 +67,7 @@ jobs:
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
-            if (-not $v) { $v = '2.6.9' }
+            if (-not $v) { $v = '2.8.0' }
           }
           $assemblyVersion = "$v.0"
           dotnet publish app/Corbel.csproj -c Release -r win-x64 --self-contained true -p:Version=$v "-p:AssemblyVersion=$assemblyVersion" "-p:FileVersion=$assemblyVersion" -o build/win
@@ -86,7 +99,7 @@ jobs:
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
-            if (-not $v) { $v = '2.6.9' }
+            if (-not $v) { $v = '2.8.0' }
           }
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=$v packaging/installer.iss
       - name: Code signing (Setup.exe)

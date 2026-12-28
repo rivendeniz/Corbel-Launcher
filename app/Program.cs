@@ -97,7 +97,6 @@ public static class Program
                .Load(url).WaitForClose();
         }
         catch (Exception e) { App.Log("Pencere açılamadı, tarayıcı kullanılıyor: " + e.Message); BrowserFallback(url); while ((DateTime.UtcNow - App.Ping).TotalSeconds < 120 && App.Bye == null) Thread.Sleep(1000); }
-        foreach (var pid in App.Running.Values.ToList()) { /* oyunlar launcher kapansa da devam eder */ }
         Presence.SetOffline();
         bgCts.Cancel();
         listener.Close();
@@ -107,7 +106,7 @@ public static class Program
     {
         foreach (var n in new[] { "microsoft-edge", "google-chrome", "chromium", "chromium-browser", "msedge", "chrome" })
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(n, $"--app={url} --window-size=1240,800 --user-data-dir=\"{Path.Combine(App.Home, "browser")}\" --no-first-run") { UseShellExecute = true }); return; } catch { }
-        App.OpenUrl(url);
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
     }
 
     static HttpListener StartServer()
@@ -174,7 +173,8 @@ public static class Program
             if (m == "POST") { if (req.ContentLength64 > 1_000_000) { SendJson(c, 413, new JsonObject { ["error"] = "İstek çok büyük." }); return; }
                 using var sr = new StreamReader(req.InputStream, Encoding.UTF8); var txt = sr.ReadToEnd(); try { body = (string.IsNullOrWhiteSpace(txt) ? new JsonObject() : JsonNode.Parse(txt)) as JsonObject ?? new(); } catch { SendJson(c, 400, new JsonObject { ["error"] = "Geçersiz JSON." }); return; } }
             var ap = path[4..];
-            if (ap.StartsWith("/admin/") && ap != "/admin/login" && ap != "/admin/status")
+            if (m == "GET" && ap == "/admin/status") { SendJson(c, 200, new JsonObject { ["unlocked"] = Admin.IsUnlocked(req) }); return; }
+            if (ap.StartsWith("/admin/") && ap != "/admin/login")
             {
                 if (!Admin.IsUnlocked(req)) { SendJson(c, 403, new JsonObject { ["error"] = "Yönetici yetkisi gerekli." }); return; }
             }
@@ -271,7 +271,7 @@ public static class Program
         R("POST", $"/instances/{ID}/update", (m, q, b) => new JsonObject { ["instance"] = Content.PublicInstance(Instances.Update(App.ValidId(m.Groups[1].Value), b)) });
         R("POST", $"/instances/{ID}/delete", (m, q, b) =>
         {
-            var i = App.GetInstance(App.ValidId(m.Groups[1].Value)); if (App.Running.ContainsKey((string)i["id"])) throw new ApiError("Çalışan instance silinemez."); Instances.Remove(i); return Ok();
+            var i = App.GetInstance(App.ValidId(m.Groups[1].Value)); bool running; lock (Instances.LaunchLock) running = App.Running.ContainsKey((string)i["id"]); if (running) throw new ApiError("Çalışan instance silinemez."); Instances.Remove(i); return Ok();
         });
         R("POST", $"/instances/{ID}/launch", (m, q, b) => { Instances.Launch(App.GetInstance(App.ValidId(m.Groups[1].Value)), (bool?)b["repair"] == true, (string)b["quick_play_server"]); return Ok(); });
         R("POST", $"/instances/{ID}/crash/fix", (m, q, b) => Crash.Fix(App.GetInstance(App.ValidId(m.Groups[1].Value)), (string)b["action"] ?? "relaunch"));
@@ -309,7 +309,7 @@ public static class Program
         R("POST", $"/instances/{ID}/worlds/folder", (m, q, b) => { App.OpenPath(Worlds.Dir(App.GetInstance(App.ValidId(m.Groups[1].Value)), (string)b["folder"])); return Ok(); });
         R("POST", $"/instances/{ID}/worlds/delete", (m, q, b) =>
         {
-            var i = App.GetInstance(App.ValidId(m.Groups[1].Value)); if (App.Running.ContainsKey((string)i["id"])) throw new ApiError("Oyun açıkken dünya silinemez."); var wdir = Worlds.Dir(i, (string)b["folder"]); Directory.Delete(wdir, true); Content.ForgetWorld(i, Path.GetFileName(wdir)); return Ok();
+            var i = App.GetInstance(App.ValidId(m.Groups[1].Value)); bool running; lock (Instances.LaunchLock) running = App.Running.ContainsKey((string)i["id"]); if (running) throw new ApiError("Oyun açıkken dünya silinemez."); var wdir = Worlds.Dir(i, (string)b["folder"]); Directory.Delete(wdir, true); Content.ForgetWorld(i, Path.GetFileName(wdir)); return Ok();
         });
         R("GET", $"/instances/{ID}/screenshots", (m, q, b) => new JsonObject { ["items"] = Screenshots.List(App.GetInstance(App.ValidId(m.Groups[1].Value))) });
         R("POST", $"/instances/{ID}/screenshots/folder", (m, q, b) => { var d = Screenshots.Dir(App.GetInstance(App.ValidId(m.Groups[1].Value))); Directory.CreateDirectory(d); App.OpenPath(d); return Ok(); });
@@ -317,12 +317,12 @@ public static class Program
         R("GET", $"/instances/{ID}/servers", (m, q, b) => ServerList.Get(App.GetInstance(App.ValidId(m.Groups[1].Value))));
         R("POST", $"/instances/{ID}/servers/add", (m, q, b) =>
         {
-            var i = App.GetInstance(App.ValidId(m.Groups[1].Value)); if (App.Running.ContainsKey((string)i["id"])) throw new ApiError("Sunucuyu eklemek için önce oyunu kapat.");
+            var i = App.GetInstance(App.ValidId(m.Groups[1].Value)); bool running; lock (Instances.LaunchLock) running = App.Running.ContainsKey((string)i["id"]); if (running) throw new ApiError("Sunucuyu eklemek için önce oyunu kapat.");
             return ServerList.Add(i, (string)b["name"], (string)b["address"]);
         });
         R("POST", $"/instances/{ID}/servers/delete", (m, q, b) =>
         {
-            var i = App.GetInstance(App.ValidId(m.Groups[1].Value)); if (App.Running.ContainsKey((string)i["id"])) throw new ApiError("Sunucuyu silmek için önce oyunu kapat.");
+            var i = App.GetInstance(App.ValidId(m.Groups[1].Value)); bool running; lock (Instances.LaunchLock) running = App.Running.ContainsKey((string)i["id"]); if (running) throw new ApiError("Sunucuyu silmek için önce oyunu kapat.");
             return ServerList.Delete(i, (int?)b["index"] ?? -1);
         });
 
@@ -416,7 +416,7 @@ public static class Program
         R("POST", "/skins/apply", (m, q, b) => { var id = (string)b["id"]; var f = Skins.File_(id); if (!File.Exists(f)) throw new ApiError("Skin bulunamadı.", 404); var d = File.ReadAllBytes(f); Skins.Upload(d, Skins.IsSlimId(id)); App.Cfg["skin_active"] = id; App.Cfg["skin_synced"] = id; App.SaveCfg(); return Ok(); });
 
         // yonetici paneli (sadece admin)
-        R("GET", "/admin/status", (m, q, b) => new JsonObject { ["unlocked"] = !string.IsNullOrEmpty(Admin.SessionToken) });
+        // /admin/status is handled in Handle() with Admin.IsUnlocked(req) for token verification.
         R("POST", "/admin/login", (m, q, b) => Admin.Login((string)b["pin"] ?? ""));
         R("POST", "/admin/logout", (m, q, b) => Admin.Logout());
         R("POST", "/admin/pin", (m, q, b) => Admin.ChangePin((string)b["old_pin"] ?? "", (string)b["new_pin"] ?? ""));

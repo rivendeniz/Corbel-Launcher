@@ -512,8 +512,9 @@ public static class Discord
             {
                 var c = Cfg(); if (!(bool)c["enabled"] || (string)c["client_id"] == "") { if (Connected) Close(); Error = (string)c["client_id"] == "" ? "Uygulama kimliği girilmemiş." : ""; Thread.Sleep(5000); continue; }
                 if (!Connected || connectedId != (string)c["client_id"]) { Close(); if (!Open((string)c["client_id"])) { Error = "Discord açık değil."; Thread.Sleep(15000); continue; } Connected = true; Error = ""; }
-                var running = App.Running.Keys.FirstOrDefault(); var act = new JsonObject { ["assets"] = new JsonObject { ["large_image"] = "riven", ["large_text"] = App.Name } };
-                if (running != null) { var inst = App.GetInstance(running); act["details"] = (bool)c["show_name"] ? $"Oynuyor: {(string)inst["name"]}" : "Minecraft oynuyor"; act["state"] = (string)inst["mc_version"]; act["timestamps"] = new JsonObject { ["start"] = new DateTimeOffset(App.RunStarted.GetValueOrDefault(running, DateTime.UtcNow)).ToUnixTimeSeconds() }; }
+                string running; DateTime runAt = DateTime.UtcNow; lock (Instances.LaunchLock) { running = App.Running.Keys.FirstOrDefault(); if (running != null) runAt = App.RunStarted.GetValueOrDefault(running, DateTime.UtcNow); }
+                var act = new JsonObject { ["assets"] = new JsonObject { ["large_image"] = "riven", ["large_text"] = App.Name } };
+                if (running != null) { var inst = App.GetInstance(running); act["details"] = (bool)c["show_name"] ? $"Oynuyor: {(string)inst["name"]}" : "Minecraft oynuyor"; act["state"] = (string)inst["mc_version"]; act["timestamps"] = new JsonObject { ["start"] = new DateTimeOffset(runAt).ToUnixTimeSeconds() }; }
                 else { act["details"] = "Launcher'da"; act["timestamps"] = new JsonObject { ["start"] = start }; }
                 Frame(1, new JsonObject { ["cmd"] = "SET_ACTIVITY", ["args"] = new JsonObject { ["pid"] = Environment.ProcessId, ["activity"] = act }, ["nonce"] = Guid.NewGuid().ToString() }); ReadFrame();
             }
@@ -649,7 +650,7 @@ public static class Updater
     static void AutoInstall() => Task.Run(async () =>
     {
         bool waited = false;
-        while (true) { bool busy; try { busy = App.Running.Count > 0; } catch { busy = false; } if (!busy) break; if (!waited) { waited = true; State["state"] = "waiting"; } await Task.Delay(3000); }
+        while (true) { bool busy; lock (Instances.LaunchLock) busy = App.Running.Count > 0; if (!busy) break; if (!waited) { waited = true; State["state"] = "waiting"; } await Task.Delay(3000); }
         InstallNow();
     });
     /// <summary>Hazır güncellemeyi kurar ve launcher'ı kapatır; kurucu bitince launcher yeniden açılır.</summary>

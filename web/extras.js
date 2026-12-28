@@ -732,10 +732,18 @@ function showLogin() {
       b.addEventListener('click', fn);
       return b;
     };
+    let closing = false;
+    const closeAnimated = () => {
+      if (closing) return;
+      closing = true;
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.documentElement.classList.add('win-closing');
+      setTimeout(() => { call('close', {}); }, reduced ? 0 : 210);
+    };
     box.append(
       mk('wc-min', 'Küçült', SVG.min, () => call('minimize', {})),
       mk('wc-max', 'Büyüt / Geri al', SVG.max, () => call('maximize', {})),
-      mk('wc-close', 'Kapat', SVG.close, () => call('close', {})));
+      mk('wc-close', 'Kapat', SVG.close, closeAnimated));
     box.hidden = false;
 
     // Pencere ekrana göre çok küçük açıldıysa (DPI / kayıtlı boyut) bir kere büyüt ve ortala
