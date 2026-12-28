@@ -81,13 +81,20 @@ public static class Program
         }
         else if (migrated) App.SaveCfg();
         if (string.IsNullOrEmpty(App.CfgStr("lang"))) { App.Cfg["lang"] = App.SystemLang(); App.SaveCfg(); }
+        var disableUpdates = Path.Combine(App.Home, "disable-updates.flag");
+        if (File.Exists(disableUpdates))
+        {
+            App.Cfg["auto_update"] = false;
+            App.SaveCfg();
+            File.Delete(disableUpdates);
+        }
         Define();
         var listener = StartServer(); var url = $"http://127.0.0.1:{App.Port}/";
         using var bgCts = new CancellationTokenSource();
         Task.Run(() => { try { Instances_TagAll(); } catch (Exception e) { App.Log("Başlangıçta Corbel Tag eşitlenemedi: " + e.Message); } });
         Task.Run(async () => { await Task.Delay(6000, bgCts.Token); try { Crash.ScanOnStartup(); } catch (Exception e) { App.Log("Çökme taraması başarısız: " + e.Message); } }, bgCts.Token);
         if (!Native.CoreReady) App.Log("Yerel çekirdek (riven_core) bulunamadı; dahili C# çekirdeği kullanılıyor, tüm özellikler çalışır.");
-        Task.Run(Auth.AutoLogin); Discord.Start(); Presence.Start(bgCts.Token);
+        Task.Run(Auth.AutoLogin); Discord.Start(); Presence.Start(bgCts.Token); Updater.Start(bgCts.Token);
         try
         {
             var win = new PhotinoWindow();
@@ -110,6 +117,7 @@ public static class Program
         Presence.SetOffline();
         bgCts.Cancel();
         listener.Close();
+        Updater.OnExit();
     }
     static void Instances_TagAll() { foreach (var i in App.LoadInstances().OfType<JsonObject>()) try { Instances.InstallTagJar(i); } catch (Exception e) { App.Log($"Corbel Tag atlandı ({i["name"]}): {e.Message}"); } }
     static void BrowserFallback(string url)
@@ -220,7 +228,7 @@ public static class Program
             ["theme"] = App.CfgStr("theme", "aqua"), ["accent"] = App.CfgStr("accent"), ["lang"] = App.CfgStr("lang", App.SystemLang()), ["ny_cfg"] = App.CfgStr("ny_cfg", ""), ["game_theme"] = App.CfgStr("riven_theme", "auto"),
             ["ui_accent"] = App.CfgStr("ui_accent", "#22d3ee"), ["ui_glass"] = (int?)App.Cfg["ui_glass"] ?? 62, ["ui_hud"] = (bool?)App.Cfg["ui_hud"] ?? true,
             ["ui_presets"] = new JsonArray(Presets.Select(p => (JsonNode)new JsonArray(p.Item1, p.Item2, p.Item3)).ToArray()),
-            ["app_version"] = App.Version, ["crash"] = Crash.Snapshot()
+            ["app_version"] = App.Version, ["update"] = Updater.Snapshot(), ["crash"] = Crash.Snapshot()
         };
     }
     static JsonObject InstB(JsonObject b) => App.GetInstance(App.ValidId((string)b["instance"]));
@@ -391,6 +399,8 @@ public static class Program
             if (b["glass"] != null) App.Cfg["ui_glass"] = Math.Clamp((int)b["glass"], 0, 100); if (b["hud"] != null) App.Cfg["ui_hud"] = (bool)b["hud"]; App.SaveCfg();
             return new JsonObject { ["ui_accent"] = App.CfgStr("ui_accent", "#22d3ee"), ["ui_glass"] = (int?)App.Cfg["ui_glass"] ?? 62, ["ui_hud"] = (bool?)App.Cfg["ui_hud"] ?? true };
         });
+        R("POST", "/update/settings", (m, q, b) => Updater.Set((bool?)b["enabled"] ?? throw new ApiError("Missing enabled")));
+        R("POST", "/update/approve", (m, q, b) => Updater.Approve());
         R("POST", "/lang", (m, q, b) => { var l = (string)b["lang"]; if (l is not ("tr" or "en")) throw new ApiError("Geçersiz dil."); App.Cfg["lang"] = l; App.SaveCfg(); return new JsonObject { ["lang"] = l }; });
         R("GET", "/discord", (m, q, b) => Discord.Status());
         R("POST", "/discord", (m, q, b) => Discord.Set(b));

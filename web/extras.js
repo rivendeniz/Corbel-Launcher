@@ -24,6 +24,34 @@ function applyAccent(hex) {
   currentAccent = hex;
 }
 
+function autoUpdateRow() {
+  const english = LANG === 'en';
+  const button = h('button', { class: 'btn small', role: 'switch',
+    'aria-label': english ? 'Automatic updates' : 'Otomatik güncelleme' });
+  const status = h('div', { class: 'row-sub', id: 'auto-update-status' });
+  function paint(u) {
+    button.setAttribute('aria-checked', String(u.enabled));
+    button.classList.toggle('primary', u.enabled);
+    button.textContent = u.enabled ? (english ? 'On' : 'Açık') : (english ? 'Off' : 'Kapalı');
+    status.textContent = updateLabel(u);
+  }
+  paint(S.update || { enabled: true, state: "idle" });
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      const u = await api('/update/settings', { method: 'POST', body: { enabled: button.getAttribute("aria-checked") !== "true" } });
+      S.update = u;
+      paint(u);
+      showLauncherUpdate(u);
+    } catch (e) { toast(e.message, 'error'); }
+    finally { button.disabled = false; }
+  };
+  return h('div', { class: 'lang-row' }, h('div', {},
+    h('div', { class: 'row-title' }, english ? 'Automatic updates' : 'Otomatik güncelleme'),
+    h('div', { class: 'row-sub' }, english ? 'Verified publisher updates install on exit. Others need approval.' : 'Aynı yayıncı imzası doğrulanırsa çıkışta kurulur. Diğer sürümler onay ister.'),
+    status), button);
+}
+
 function themePanel() {
   const start = currentAccent || '#22d3ee';
   const picker = h('input', { type: 'color', class: 'color-input', value: start, title: 'İstediğin rengi seç' });
@@ -66,6 +94,7 @@ function themePanel() {
   return h('div', { class: 'panel form' }, h('h3', { class: 'section-title' }, 'Görünüm ve dil'),
     h('div', { class: 'lang-row' }, h('div', {}, h('div', { class: 'row-title' }, 'Dil'),
       h('div', { class: 'row-sub' }, 'Arayüz dilini seç')), langSeg),
+    autoUpdateRow(),
     h('div', { class: 'lang-row' }, h('div', {}, h('div', { class: 'row-title' }, 'Güncellemeler'),
       h('div', { class: 'row-sub' }, tr('Sürüm') + ' ' + ((typeof S !== 'undefined' && S && S.app_version) || ''))),
       h('button', { class: 'btn small', onclick: async () => {

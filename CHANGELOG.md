@@ -1,5 +1,11 @@
 # Corbel Launcher (eski adı Riven Launcher)
 
+## 2.8.2
+- Ayarlar > Görünüm ve dil > Otomatik güncelleme anahtarı eklendi. Varsayılan olarak açıktır. Kapatmak bekleyen kurulumu da iptal eder.
+- Windows kurulumları başlangıçta ve saatte bir GitHub sürümlerini denetler. Yeni kararlı sürümün adresi, boyutu, SHA-256 değeri ve ürün bilgileri doğrulanır.
+- Oyun kapalıyken launcher'dan çıkışta, yalnızca aynı güvenilir sertifikayla imzalanmış sürümler otomatik kurulur. İmzasız sürümlerde kurulum ekranı için onay gerekir.
+- 2.8.1 ve öncesinden geçiş için bir kez Setup.exe çalıştırılmalıdır.
+
 ## 2.8.1
 - Kurulumda gizlilik bildirimi ve paylaşımı kapatma seçeneği eklendi. Discord durum paylaşımı yeni profillerde kapalıdır.
 - GitHub, CurseForge ve telemetri anahtarları Windows DPAPI ile korunur. Kayıtlı değerler ilk açılışta taşınır.

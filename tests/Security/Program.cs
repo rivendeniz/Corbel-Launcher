@@ -26,3 +26,38 @@ AdminSecrets.Set(config, "github_token", "replacement");
 Check(AdminSecrets.Read(config, "github_token") == "replacement", "rotation");
 AdminSecrets.Set(config, "github_token", "");
 Check(!config.ContainsKey("dpapi_v1_github_token") && AdminSecrets.Read(config, "github_token") == "", "removal");
+
+var payload = new byte[] { 12, 34, 56 };
+string digest = "sha256:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(payload));
+const string installer = "Corbel-Launcher-2.8.3-Setup.exe";
+var asset = new JsonObject {
+    ["name"] = installer, ["size"] = (long)payload.Length, ["digest"] = digest,
+    ["browser_download_url"] = $"https://github.com/{UpdatePackage.Repo}/releases/download/v2.8.3/{installer}"
+};
+var release = new JsonObject {
+    ["draft"] = false, ["prerelease"] = false, ["tag_name"] = "v2.8.3", ["assets"] = new JsonArray(asset)
+};
+var package = UpdatePackage.Select(release, "2.8.2");
+Check(package.Version == "2.8.3", "new stable release");
+Check(UpdatePackage.Select(release, "2.8.3") == null, "same version ignored");
+Check(UpdatePackage.Select(release, "2.9.0") == null, "downgrade rejected");
+release["prerelease"] = true;
+Check(UpdatePackage.Select(release, "2.8.2") == null, "prerelease ignored");
+release["prerelease"] = false;
+release["draft"] = true;
+Check(UpdatePackage.Select(release, "2.8.2") == null, "draft ignored");
+release["draft"] = false;
+package.Verify(new MemoryStream(payload));
+void Reject(Action action, string name)
+{
+    try { action(); } catch (InvalidDataException) { Check(true, name); return; }
+    throw new Exception(name);
+}
+Reject(() => package.Verify(new MemoryStream(new byte[] {12,34,57})), "tampered file rejected");
+Reject(() => package.Verify(new MemoryStream(new byte[] {12,34})), "truncated file rejected");
+asset["digest"] = null;
+Reject(() => UpdatePackage.Select(release, "2.8.2"), "missing digest rejected");
+asset["digest"] = digest;
+asset["browser_download_url"] = "https://example.org/" + installer;
+Reject(() => UpdatePackage.Select(release, "2.8.2"), "different origin rejected");
+Check(!PublisherTrust.SamePublisher(Environment.ProcessPath), "unsigned app cannot auto-install");

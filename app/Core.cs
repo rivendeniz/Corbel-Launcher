@@ -266,9 +266,9 @@ static class Png
 public static class App
 {
     public const string Name = "Corbel Launcher", DefaultVersion = "1.21.11";
-    public static readonly string Version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "2.8.1";
+    public static readonly string Version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "2.8.2";
     public static readonly string Ua = $"Corbel/{Version} (kisisel kullanim)";
-    public const string UpdateRepo = "";
+    public const string UpdateRepo = UpdatePackage.Repo;
     public const string DefaultStatsRepo = "rivendeniz/Corbel-Launcher";
     public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".riven");
     public static readonly string InstancesDir = Path.Combine(Home, "instances"), ConfigFile = Path.Combine(Home, "config.json"), InstancesFile = Path.Combine(Home, "instances.json");

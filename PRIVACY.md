@@ -3,6 +3,10 @@
 Applies to the Windows launcher starting with version 2.8.1.
 Project maintainer: rivendeniz, https://github.com/rivendeniz/Corbel-Launcher
 
+## Automatic updates in 2.8.2
+
+Windows installations contact GitHub at startup and hourly by default. Requests include the launcher version and network address. New stable installers are downloaded to .riven/updates. Select "Disable automatic update checks and downloads" in Setup or turn off Automatic updates in Settings to stop checks and pending installations. Unsigned builds require approval to open Setup. Cached installers may remain until deleted.
+
 ## Before installation
 
 Discord activity and remote presence sharing are off by default on a new profile. On an upgrade, select "Disable Discord activity and remote presence sharing" in Setup to turn both off at the next launch. Leaving that option clear keeps existing preferences. Uncheck the launch option to review your configuration before starting. Older releases, including 2.8.0, may send presence data automatically.

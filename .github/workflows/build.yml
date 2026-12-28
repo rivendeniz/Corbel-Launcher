@@ -70,7 +70,7 @@ jobs:
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
-            if (-not $v) { $v = '2.8.1' }
+            if (-not $v) { $v = '2.8.2' }
           }
           $assemblyVersion = "$v.0"
           dotnet publish app/Corbel.csproj -c Release -r win-x64 --self-contained true -p:Version=$v "-p:AssemblyVersion=$assemblyVersion" "-p:FileVersion=$assemblyVersion" -o build/win
@@ -89,7 +89,7 @@ jobs:
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
-            if (-not $v) { $v = '2.8.1' }
+            if (-not $v) { $v = '2.8.2' }
           }
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=$v packaging/installer.iss
       - name: Code signing (Setup.exe)
@@ -143,7 +143,9 @@ jobs:
 
             Corbel Launcher manages Minecraft installations, mods and profiles on Windows x64. Download the Setup.exe asset below. Back up your worlds before upgrading.
 
-            This release adds Windows credential protection, opt-in presence sharing and a privacy notice in Setup. The launcher is licensed under GPL-3.0-only.
+            2.8.1 ve öncesi için Setup.exe dosyasını bir kez çalıştırın. Ayarlar > Görünüm ve dil > Otomatik güncelleme seçeneği varsayılan olarak açıktır. İmzasız sürümlerde kurulum onay ister.
+
+            Automatic update checks and downloads are enabled by default. Only matching trusted signatures allow unattended installation on exit. You can turn updates off in Settings.
 
             [Code signing policy](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CODE_SIGNING_POLICY.md) · [Privacy policy](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/PRIVACY.md)
 

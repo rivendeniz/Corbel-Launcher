@@ -400,7 +400,7 @@ public static class Admin
         {
             ["stats_repo"] = App.CfgStr("stats_repo", App.DefaultStatsRepo),
             ["update_repo"] = App.UpdateRepo,
-            ["auto_update_enabled"] = !string.IsNullOrWhiteSpace(App.UpdateRepo),
+            ["auto_update_enabled"] = Updater.Enabled,
             ["has_github_token"] = !string.IsNullOrEmpty(ghTok),
             ["telemetry_url"] = App.CfgStr("telemetry_url"),
             ["telemetry_enabled"] = Presence.Enabled,
@@ -552,7 +552,7 @@ public static class Admin
                 ["source"] = source,
                 ["remote_error"] = remoteError,
                 ["launcher_version"] = App.Version,
-                ["auto_update_enabled"] = !string.IsNullOrWhiteSpace(App.UpdateRepo)
+                ["auto_update_enabled"] = Updater.Enabled
             },
             ["users"] = users,
             ["github"] = GitHubStats(forceGithub),

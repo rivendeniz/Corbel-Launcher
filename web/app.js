@@ -197,11 +197,50 @@ function appendConsole(text) {
   if (nearBottom) consoleEl.scrollTop = consoleEl.scrollHeight;
 }
 
+function updateLabel(u) {
+  const labels = {
+    off: ['Denetim ve indirme kapalı.', 'Checks and downloads off.'],
+    idle: ['Saatte bir denetlenir.', 'Checks hourly.'],
+    current: ['Son sürümü kullanıyorsun.', 'Up to date.'],
+    checking: ['Sürüm denetleniyor…', 'Checking for updates…'],
+    downloading: ['Güncelleme indiriliyor…', 'Downloading update…'],
+    error: ['Denetim başarısız. Bir saat sonra tekrar denenecek.', 'Check failed. Retrying in one hour.'],
+    portable: ['Otomatik kurulum için Setup.exe gerekir.', 'Automatic installation requires Setup.exe.'],
+    ready: ['Oyun kapalıysa çıkışta kurulacak.', 'Will install on exit if the game is closed.'],
+    confirm: ['Yayıncı imzası doğrulanamadı. Kurulum için onay gerekiyor.', 'Publisher not verified. Approval required.'],
+    approved: ['Oyun kapalıysa çıkışta kurulum ekranı açılacak.', 'Setup will open on exit if the game is closed.']
+  };
+  return (labels[u.enabled ? u.state : 'off'] || labels.idle)[LANG === 'en' ? 1 : 0];
+}
+
+let dismissedUpdate = '';
+function showLauncherUpdate(u) {
+  if (!u) return;
+  const status = document.getElementById('auto-update-status');
+  if (status) status.textContent = updateLabel(u);
+  const key = [u.version, u.state, LANG].join('/');
+  const old = document.getElementById('update-bar');
+  if (!u.enabled || !u.version || key === dismissedUpdate) { old?.remove(); return; }
+  if (old?.dataset.key === key) return;
+  old?.remove();
+  const bar = h('div', { id: 'update-bar', class: 'update-bar', 'data-key': key },
+    'Corbel ' + u.version + ' · ' + updateLabel(u) + ' ');
+  if (u.state === 'confirm') bar.append(h('button', { class: 'btn small', onclick: async () => {
+    try {
+      S.update = await api('/update/approve', { method: 'POST' });
+      showLauncherUpdate(S.update);
+    } catch (e) { toast(e.message, 'error'); }
+  } }, LANG === 'en' ? 'Open Setup on exit' : 'Çıkışta kurulumu aç'));
+  bar.append(h('button', { class: 'btn small', onclick: () => { dismissedUpdate = key; bar.remove(); } }, '×'));
+  document.body.append(bar);
+}
+
 async function pollOnce() {
   if (document.hidden) return;   // pencere küçültülmüşken sunucuyu yorma
   try {
     const s = await api('/state?since=' + logIdx);
     S = s;
+    showLauncherUpdate(s.update);
     logIdx = s.log_idx;
     if (s.crash) crashModal(s.crash);
     if (s.lang && s.lang !== LANG) setLang(s.lang, false);

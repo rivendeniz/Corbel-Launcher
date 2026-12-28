@@ -1,6 +1,6 @@
 ; Inno Setup: Windows kurulum paketi (C# + C++ surumu). ISCC /DAppVersion=2.6.9 packaging\installer.iss
 #ifndef AppVersion
-  #define AppVersion "2.8.1"
+  #define AppVersion "2.8.2"
 #endif
 [Setup]
 InfoBeforeFile=..\PRIVACY.md
@@ -45,6 +45,7 @@ Source: "..\build\win\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Name: "{group}\Corbel Launcher"; Filename: "{app}\Corbel Launcher.exe"; IconFilename: "{app}\riven.ico"
 Name: "{autodesktop}\Corbel Launcher"; Filename: "{app}\Corbel Launcher.exe"; IconFilename: "{app}\riven.ico"; Tasks: desktopicon
 [Tasks]
+Name: "disableupdates"; Description: "Disable automatic update checks and downloads"; Flags: unchecked
 Name: "privatereset"; Description: "Disable Discord activity and remote presence sharing, including saved preferences"; Flags: checkedonce
 Name: "desktopicon"; Description: "Masaüstü kısayolu"; Flags: unchecked
 [Run]
@@ -55,6 +56,13 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var
   DataDir: String;
 begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('disableupdates') then
+  begin
+    DataDir := ExpandConstant('{%USERPROFILE}\.riven');
+    if not ForceDirectories(DataDir) or
+       not SaveStringToFile(DataDir + '\disable-updates.flag', '1', False) then
+      RaiseException('Could not save update preference.');
+  end;
   if (CurStep = ssPostInstall) and WizardIsTaskSelected('privatereset') then
   begin
     DataDir := ExpandConstant('{%USERPROFILE}\.riven');
