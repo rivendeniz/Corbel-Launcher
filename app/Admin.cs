@@ -11,15 +11,21 @@ public static class Presence
     public static bool Enabled => App.Cfg["telemetry_enabled"] is JsonValue v && v.TryGetValue<bool>(out var enabled) && enabled;
     public static bool ValidEndpoint(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri)
         && uri.Scheme == Uri.UriSchemeHttps && !string.IsNullOrEmpty(uri.Host) && uri.UserInfo.Length == 0;
-    static string Endpoint()
+    static (string url, string key) Endpoint()
     {
-        var url = App.CfgStr("telemetry_url").Trim();
-        return Enabled && ValidEndpoint(url) ? url : "";
+        lock (App.DataLock)
+        {
+            var url = App.CfgStr("telemetry_url").Trim();
+            if (!Enabled || !ValidEndpoint(url)) return ("", "");
+            var key = AdminSecrets.Read(App.Cfg, "telemetry_key");
+            if (key.Length == 0 && App.Cfg.ContainsKey("dpapi_v1_telemetry_key")) return ("", "");
+            return (url, key);
+        }
     }
     static bool IsSafeClientId(string cid) => !string.IsNullOrEmpty(cid) && cid.Length <= 64 && cid.All(c => char.IsLetterOrDigit(c) || c == '_' || c == '-');
     static readonly object L = new();
     static readonly string LocalFile = Path.Combine(App.Home, "presence.json");
-    static readonly HttpClient RemoteHttp = new() { Timeout = TimeSpan.FromSeconds(8) };
+    static readonly HttpClient RemoteHttp = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(8) };
 
     public static string ClientId()
     {
@@ -91,9 +97,8 @@ public static class Presence
 
     public static void PingRemote(string status = "online")
     {
-        var url = Endpoint();
+        var (url, key) = Endpoint();
         if (url.Length == 0) return;
-        var key = App.CfgStr("telemetry_key").Trim();
         var snap = CurrentSnapshot(status);
         var cid = (string)snap["client_id"];
         if (!IsSafeClientId(cid)) return;
@@ -173,8 +178,7 @@ public static class Presence
             }
         }
 
-        var url = Endpoint();
-        var key = App.CfgStr("telemetry_key").Trim();
+        var (url, key) = Endpoint();
         if (!string.IsNullOrEmpty(url))
         {
             try
@@ -390,8 +394,8 @@ public static class Admin
 
     public static JsonObject GetConfig()
     {
-        var ghTok = App.CfgStr("github_token");
-        var telKey = App.CfgStr("telemetry_key");
+        var ghTok = AdminSecrets.Read(App.Cfg, "github_token");
+        var telKey = AdminSecrets.Read(App.Cfg, "telemetry_key");
         return new JsonObject
         {
             ["stats_repo"] = App.CfgStr("stats_repo", App.DefaultStatsRepo),
@@ -407,33 +411,38 @@ public static class Admin
 
     public static JsonObject SaveConfig(JsonObject b)
     {
-        if (b["telemetry_url"] != null || b["telemetry_enabled"] != null)
+        lock (App.DataLock)
         {
-            var target = ((string)b["telemetry_url"] ?? App.CfgStr("telemetry_url")).Trim();
-            bool enabled = (bool?)b["telemetry_enabled"] ?? false;
-            if (enabled && !Presence.ValidEndpoint(target)) throw new ApiError("Geçerli bir HTTPS adresi girin.");
-            if (target != App.CfgStr("telemetry_url").Trim()) App.Cfg.Remove("telemetry_key");
-            App.Cfg["telemetry_enabled"] = enabled;
+            var next = (JsonObject)App.Cfg.DeepClone();
+            if (b["telemetry_url"] != null || b["telemetry_enabled"] != null)
+            {
+                var target = ((string)b["telemetry_url"] ?? App.CfgStr("telemetry_url")).Trim();
+                bool enabled = (bool?)b["telemetry_enabled"] ?? false;
+                if (enabled && !Presence.ValidEndpoint(target)) throw new ApiError("Geçerli bir HTTPS adresi girin.");
+                if (target != App.CfgStr("telemetry_url").Trim()) AdminSecrets.Set(next, "telemetry_key", "");
+                next["telemetry_enabled"] = enabled;
+            }
+            if (b["stats_repo"] != null)
+            {
+                var r = ((string)b["stats_repo"] ?? "").Trim();
+                if (r == "") r = App.DefaultStatsRepo;
+                next["stats_repo"] = r;
+                cachedGh = null;
+            }
+            if (b["github_token"] != null)
+            {
+                var t = ((string)b["github_token"] ?? "").Trim();
+                if (t != "__KEEP__") { AdminSecrets.Set(next, "github_token", t); cachedGh = null; }
+            }
+            if (b["telemetry_url"] != null) next["telemetry_url"] = ((string)b["telemetry_url"] ?? "").Trim();
+            if (b["telemetry_key"] != null)
+            {
+                var k = ((string)b["telemetry_key"] ?? "").Trim();
+                if (k != "__KEEP__") AdminSecrets.Set(next, "telemetry_key", k);
+            }
+            App.WriteJson(App.ConfigFile, next);
+            App.Cfg = next;
         }
-        if (b["stats_repo"] != null)
-        {
-            var r = ((string)b["stats_repo"] ?? "").Trim();
-            if (r == "") r = App.DefaultStatsRepo;
-            App.Cfg["stats_repo"] = r;
-            cachedGh = null;
-        }
-        if (b["github_token"] != null)
-        {
-            var t = ((string)b["github_token"] ?? "").Trim();
-            if (t != "__KEEP__") { App.Cfg["github_token"] = t; cachedGh = null; }
-        }
-        if (b["telemetry_url"] != null) App.Cfg["telemetry_url"] = ((string)b["telemetry_url"] ?? "").Trim();
-        if (b["telemetry_key"] != null)
-        {
-            var k = ((string)b["telemetry_key"] ?? "").Trim();
-            if (k != "__KEEP__") App.Cfg["telemetry_key"] = k;
-        }
-        App.SaveCfg();
         return GetConfig();
     }
 
@@ -445,7 +454,7 @@ public static class Admin
             return (JsonObject)cachedGh.DeepClone();
 
         var hdrs = new List<(string, string)> { ("Accept", "application/vnd.github+json") };
-        var tok = App.CfgStr("github_token").Trim();
+        var tok = AdminSecrets.Read(App.Cfg, "github_token").Trim();
         if (!string.IsNullOrEmpty(tok)) hdrs.Add(("Authorization", "Bearer " + tok));
 
         try

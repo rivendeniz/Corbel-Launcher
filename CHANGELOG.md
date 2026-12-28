@@ -1,6 +1,7 @@
 # Corbel Launcher (eski adı Riven Launcher)
 
 ## 2.8.1
+- GitHub ve telemetri anahtarları Windows DPAPI ile korunur. Kayıtlı değerler ilk açılışta taşınır.
 - Launcher GPL-3.0-only lisansına geçti. Önceki MIT bildirimi pakette korunuyor.
 - Ayarlardan GitHub sürüm sayfası açılır. Launcher kurulum dosyası indirip çalıştırmaz.
 - Uzak kullanıcı durumu paylaşımı varsayılan olarak kapalıdır. Etkinleştirmek için yönetici panelinden HTTPS adresi ve açık onay gerekir.

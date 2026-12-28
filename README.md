@@ -26,4 +26,10 @@ Gerekenler: .NET 8 SDK, CMake, C++17 derleyici, zlib.
 - Modpack: Modrinth `.mrpack` ve CurseForge `manifest.json` paketleri Fabric / Forge olarak kurulabilir. Yayıncı indirme iznini kapattığı CurseForge mod dosyaları, kurulum özetinde elle indirme bağlantısıyla gösterilir. Quilt / NeoForge henüz desteklenmiyor.
 - Resmi launcher oturumunu içe aktarma (`imported`) yok; Microsoft cihaz kodu/tarayıcı girişi + çevrimdışı mod desteklenir.
 - Refresh token Windows DPAPI ile şifrelenir.
-- `app/` ve `core/` için otomatik birim testi projesi henüz eklenmedi.
+- Windows üzerinde `dotnet run --project tests/Security -c Release` komutu anahtar saklama ve geçiş testlerini çalıştırır. Oyun başlatma ve C++ çekirdeği henüz bu testlere dahil değildir.
+
+## Windows güvenliği
+
+GitHub ve telemetri anahtarları ilk açılışta Windows DPAPI ile geçerli kullanıcı hesabına bağlanır. Eski ayar yedeklerinde açık anahtarlar kalabilir. Böyle bir yedek paylaşıldıysa ilgili anahtarları yenileyin.
+
+GitHub Actions, `CERT_PFX_B64` ve `CERT_PASSWORD` depo sırları yapılandırıldığında uygulamayı, iki DLL dosyasını ve kurulum paketini imzalar. İmza, zaman damgası veya sertifika doğrulaması başarısız olursa işlem durur. İki değer de yoksa sürüm imzasız olarak belirtilir. SHA-256 dosya bütünlüğünü kontrol eder, yayıncı kimliğini doğrulamaz.

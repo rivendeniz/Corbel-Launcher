@@ -1,6 +1,6 @@
 name: build
 on:
-  push: { tags: ['v*'] }
+  push: { branches: [main], tags: ['v*'] }
   workflow_dispatch:
 env:
   MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
@@ -43,7 +43,8 @@ jobs:
           if-no-files-found: error
   windows:
     needs: [tag26, tag121]
-    if: ${{ !cancelled() }}
+    outputs:
+      signature: ${{ steps.verify.outputs.signature }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,6 +52,8 @@ jobs:
         with: { pattern: tag-*, path: mods, merge-multiple: true }
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '8.0.x' }
+      - name: Test Windows credential storage
+        run: dotnet run --project tests/Security -c Release
       - name: "C++ cekirdek (zlib vcpkg)"
         run: |
           vcpkg install zlib:x64-windows
@@ -63,7 +66,7 @@ jobs:
       - name: Publish Windows launcher
         shell: pwsh
         run: |
-          $v = "${{ github.ref_name }}".TrimStart('v')
+          $v = $env:GITHUB_REF_NAME.TrimStart('v')
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
@@ -78,24 +81,11 @@ jobs:
           CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
         shell: pwsh
         run: |
-          if (-not $env:CERT_PFX_B64 -or -not $env:CERT_PASSWORD) {
-            Write-Warning "Kod imzalama sertifikası eksik. Çıktı imzasız olacak."
-            exit 0
-          }
-          $pfx = Join-Path $env:RUNNER_TEMP "cert.pfx"
-          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT_PFX_B64))
-          $st = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
-          if (-not $st) { throw "signtool.exe bulunamadi." }
-          $targets = @("build/win/Corbel Launcher.exe", "build/win/Corbel Launcher.dll")
-          if (Test-Path "build/win/riven_core.dll") { $targets += "build/win/riven_core.dll" }
-          foreach ($t in $targets) {
-            & $st.FullName sign /f $pfx /p $env:CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $t
-            if ($LASTEXITCODE -ne 0) { throw "Imzalama basarisiz: $t" }
-          }
+          ./tools/sign-windows.ps1 -Files @("build/win/Corbel Launcher.exe", "build/win/Corbel Launcher.dll", "build/win/riven_core.dll")
       - name: Inno Setup
         run: |
           choco install innosetup -y
-          $v = "${{ github.ref_name }}".TrimStart('v')
+          $v = $env:GITHUB_REF_NAME.TrimStart('v')
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
@@ -108,25 +98,11 @@ jobs:
           CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
         shell: pwsh
         run: |
-          if (-not $env:CERT_PFX_B64 -or -not $env:CERT_PASSWORD) {
-            Write-Warning "Kod imzalama sertifikası eksik. Çıktı imzasız olacak."
-            exit 0
-          }
-          $pfx = Join-Path $env:RUNNER_TEMP "cert.pfx"
-          if (-not (Test-Path $pfx)) { [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT_PFX_B64)) }
-          $st = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
-          if (-not $st) { throw "signtool.exe bulunamadi." }
-          Get-ChildItem "build/installer/*.exe" | ForEach-Object {
-            & $st.FullName sign /f $pfx /p $env:CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $_.FullName
-            if ($LASTEXITCODE -ne 0) { throw "Imzalama basarisiz: $($_.FullName)" }
-          }
-      - name: Gecici sertifikayi temizle
-        if: ${{ always() }}
-        shell: pwsh
-        run: |
-          $pfx = Join-Path $env:RUNNER_TEMP "cert.pfx"
-          if (Test-Path $pfx) { Remove-Item -Force $pfx }
+          $installers = @(Get-ChildItem build/installer/*.exe)
+          if ($installers.Count -ne 1) { throw "Expected one installer" }
+          ./tools/sign-windows.ps1 -Files @($installers[0].FullName)
       - name: Verify signature and publish SHA-256
+        id: verify
         shell: pwsh
         env:
           SIGNING_CONFIGURED: ${{ secrets.CERT_PFX_B64 != '' || secrets.CERT_PASSWORD != '' }}
@@ -140,6 +116,8 @@ jobs:
               Write-Output "::warning::Unsigned file: $file"
             }
           }
+          $status = if ($env:SIGNING_CONFIGURED -eq 'true') { 'İmza doğrulandı' } else { 'İmzasız derleme' }
+          "signature=$status" >> $env:GITHUB_OUTPUT
           $hash = (Get-FileHash -LiteralPath $files[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $($files[0].Name)" | Set-Content -Encoding ascii build/installer/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
@@ -155,5 +133,7 @@ jobs:
         with:
           files: "**/*"
           body: |
+            **${{ needs.windows.outputs.signature }}**
+
             [Bu sürümün kaynak kodu ve derleme dosyaları](https://github.com/${{ github.repository }}/archive/refs/tags/${{ github.ref_name }}.zip)
             Kurulum dosyasının SHA-256 değeri SHA256SUMS.txt içinde yer alır.

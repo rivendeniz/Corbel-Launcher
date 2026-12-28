@@ -68,6 +68,7 @@ public static class Program
     {
         Directory.CreateDirectory(App.InstancesDir);
         App.Cfg = App.ReadJson(App.ConfigFile, new JsonObject()) as JsonObject ?? new JsonObject();
+        if (OperatingSystem.IsWindows() && AdminSecrets.Migrate(App.Cfg)) App.SaveCfg();
         if (string.IsNullOrEmpty(App.CfgStr("lang"))) { App.Cfg["lang"] = App.SystemLang(); App.SaveCfg(); }
         Define();
         var listener = StartServer(); var url = $"http://127.0.0.1:{App.Port}/";
