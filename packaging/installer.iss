@@ -1,6 +1,6 @@
 ; Inno Setup: Windows kurulum paketi (C# + C++ surumu). ISCC /DAppVersion=2.6.9 packaging\installer.iss
 #ifndef AppVersion
-  #define AppVersion "2.8.5"
+  #define AppVersion "2.8.6"
 #endif
 [Setup]
 InfoBeforeFile=..\PRIVACY.md

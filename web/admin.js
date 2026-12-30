@@ -300,7 +300,7 @@
       h('div', { class: 'admin-head' },
         h('div', { class: 'admin-head-title' },
           h('h2', {}, 'Yönetici Paneli'),
-          h('span', { class: 'admin-badge' }, `v${s.launcher_version || '2.8.5'} · Oto-Güncelleme ${s.auto_update_enabled ? 'Aktif' : 'Kapalı'}`)
+          h('span', { class: 'admin-badge' }, `v${s.launcher_version || '2.8.6'} · Oto-Güncelleme ${s.auto_update_enabled ? 'Aktif' : 'Kapalı'}`)
         ),
         h('div', { class: 'admin-actions' },
           stamp,

@@ -1,5 +1,9 @@
 # Corbel Launcher (eski adı Riven Launcher)
 
+## 2.8.6
+- Yönetici paneli açıkken kullanıcı durumları 15 saniyede, GitHub indirme sayıları 5 dakikada bir yenilenir.
+- Son kontrol saati gösterilir. Yenileme sırasında arama ve filtreler korunur.
+
 ## 2.8.5
 - Yönetici paneli eski Firebase kayıtlarını ve 2.8.4 ile gelen şifreli kayıtları birlikte gösterir. Aynı cihaz ve kullanıcı adı için en güncel kayıt kullanılır.
 - Bozuk şifreli kayıtlar atlanır. Yeni kayıtlar şifreli gönderilmeye devam eder.
