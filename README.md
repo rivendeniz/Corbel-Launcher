@@ -1,4 +1,6 @@
-# Corbel Launcher
+# Corbel Launcher 3.0.0 · Tauri preview
+
+This Windows development branch uses Tauri 2 and WebView2 for the desktop window. The bundled .NET 8 service keeps the existing local HTTP API and C++ game integration. The public release links below point to the stable 2.x line. This preview has a separate installation and profile under `%USERPROFILE%\.corbel-tauri`. Accounts and instances from 2.x are not migrated automatically. The standard Minecraft library cache is shared.
 
 [Download for Windows x64](https://github.com/rivendeniz/Corbel-Launcher/releases/latest) · [Code signing policy](CODE_SIGNING_POLICY.md) · [Privacy policy](PRIVACY.md) · [Türkçe](README.tr.md)
 
@@ -27,7 +29,7 @@ The [Code signing policy](CODE_SIGNING_POLICY.md) lists the maintainer, review p
 
 ## Build from source
 
-Use Windows x64 with .NET 8 SDK, CMake, Visual Studio C++17 tools, vcpkg and Inno Setup 6. Set VCPKG_ROOT to your vcpkg directory. From the repository root in PowerShell, run these commands for a local build using the bundled mods.
+Use Windows x64 with Rust stable (MSVC), WebView2, .NET 8 SDK, CMake, Visual Studio C++17 tools, vcpkg and Inno Setup 6. Set VCPKG_ROOT to your vcpkg directory. From the repository root in PowerShell, run these commands for a local build using the bundled mods.
 
 ```powershell
 dotnet run --project tests/Security -c Release
@@ -36,10 +38,14 @@ cmake -S core -B build/core -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scrip
 cmake --build build/core --config Release
 dotnet publish app/Corbel.csproj -c Release -r win-x64 --self-contained true -o build/win
 Copy-Item build/core/Release/*.dll build/win/
+cargo build --release --locked --manifest-path src-tauri/Cargo.toml
+Copy-Item src-tauri/target/release/corbel-desktop.exe "build/win/Corbel Launcher.exe"
 & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging/installer.iss
 ```
 
 The [build workflow](.github/workflows/build.yml) rebuilds CorbelTag from source, runs Windows credential tests and packages the installer. See [build history](https://github.com/rivendeniz/Corbel-Launcher/actions) and the [changelog](CHANGELOG.md). Tests cover credential storage. Game launch, native code and first-run setup still need manual testing.
+
+Run `build/win/Corbel Launcher.exe` with its adjacent service, runtime and web assets. For isolated local tests, add `--sandbox` in a writable build folder. This uses a separate sandbox directory for the profile and Minecraft cache, with updates, Discord and remote status disabled on startup.
 
 ## License
 

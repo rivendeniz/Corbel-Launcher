@@ -5,7 +5,7 @@ Project maintainer: rivendeniz, https://github.com/rivendeniz/Corbel-Launcher
 
 ## Automatic updates
 
-Windows installations contact GitHub at startup and every three minutes by default. Requests include the launcher version and network address. New stable installers are downloaded to .riven/updates. Select "Disable automatic update checks, downloads and silent installation" in Setup or turn off Automatic updates in Settings to stop checks and pending installations. Updates install silently when no game is running or preparing. The launcher restarts automatically. Unsigned installations rely on the official GitHub release and its SHA-256 digest. Cached installers may remain until deleted.
+Windows installations contact GitHub at startup and every three minutes by default. Requests include the launcher version and network address. New stable installers are downloaded to .corbel-tauri/updates. Select "Disable automatic update checks, downloads and silent installation" in Setup or turn off Automatic updates in Settings to stop checks and pending installations. Updates install silently when no game is running or preparing. The launcher restarts automatically. Unsigned installations rely on the official GitHub release and its SHA-256 digest. Cached installers may remain until deleted.
 
 ## Before installation
 
@@ -13,7 +13,7 @@ Discord activity is off by default. Remote presence starts automatically on new 
 
 ## Data on your computer
 
-The launcher stores preferences, profile names, instance settings, world saves, screenshots, skins, friend identifiers, downloaded files and logs under %USERPROFILE%\.riven or the relevant game directory. It reads CPU, GPU and memory information locally to adjust game settings. It runs a local interface on 127.0.0.1.
+The launcher stores preferences, profile names, instance settings, world saves, screenshots, skins, friend identifiers, downloaded files and logs under %USERPROFILE%\.corbel-tauri or the relevant game directory. It reads CPU, GPU and memory information locally to adjust game settings. It runs a local interface on 127.0.0.1.
 
 The local presence file (presence.json) records an installation ID, username, account type, launcher version, operating system, game status and timestamps even when remote reporting is off. This supports the local administrator view.
 
@@ -32,6 +32,6 @@ Each contacted service can receive your IP address, request time, client informa
 
 ## Retention and removal
 
-Local records can persist after uninstallation. Close the launcher, back up any worlds you want to keep, then remove the relevant files or the entire .riven folder to erase local launcher data. Removing the folder can permanently delete worlds. Disabling sharing does not erase previous remote records. Contact the configured server operator or relevant provider to request deletion.
+Local records can persist after uninstallation. Close the launcher, back up any worlds you want to keep, then remove the relevant files or the entire .corbel-tauri folder to erase local launcher data. Removing the folder can permanently delete worlds. Disabling sharing does not erase previous remote records. Contact the configured server operator or relevant provider to request deletion.
 
 For privacy questions, contact the maintainer via [the project](https://github.com/rivendeniz/Corbel-Launcher/issues). Issues are public. Do not post names, credentials, unredacted logs or private configuration files.

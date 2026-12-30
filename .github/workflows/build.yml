@@ -1,6 +1,6 @@
 name: build
 on:
-  push: { branches: [main], tags: ['v*'] }
+  push: { branches: [main, tauri-3.0.0], tags: ['v*'] }
   workflow_dispatch:
 env:
   MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
@@ -70,18 +70,23 @@ jobs:
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
-            if (-not $v) { $v = '2.8.6' }
+            if (-not $v) { $v = '3.0.0' }
           }
           $assemblyVersion = "$v.0"
           dotnet publish app/Corbel.csproj -c Release -r win-x64 --self-contained true -p:Version=$v "-p:AssemblyVersion=$assemblyVersion" "-p:FileVersion=$assemblyVersion" -o build/win
-      - run: Copy-Item build/core/Release/*.dll build/win/
+      - name: Build Tauri host
+        run: |
+          cargo build --manifest-path src-tauri/Cargo.toml --release --locked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item src-tauri/target/release/corbel-desktop.exe "build/win/Corbel Launcher.exe"
+          Copy-Item build/core/Release/*.dll build/win/
       - name: Code signing (Corbel Launcher.exe)
         env:
           CERT_PFX_B64: ${{ secrets.CERT_PFX_B64 }}
           CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
         shell: pwsh
         run: |
-          ./tools/sign-windows.ps1 -Files @("build/win/Corbel Launcher.exe", "build/win/Corbel Launcher.dll", "build/win/riven_core.dll")
+          ./tools/sign-windows.ps1 -Files @("build/win/Corbel Launcher.exe", "build/win/Corbel.Service.exe", "build/win/Corbel.Service.dll", "build/win/riven_core.dll")
       - name: Inno Setup
         run: |
           choco install innosetup -y
@@ -89,7 +94,7 @@ jobs:
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
-            if (-not $v) { $v = '2.8.6' }
+            if (-not $v) { $v = '3.0.0' }
           }
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=$v packaging/installer.iss
       - name: Code signing (Setup.exe)
@@ -109,7 +114,7 @@ jobs:
         run: |
           $files = @(Get-ChildItem build/installer/*.exe)
           if ($files.Count -ne 1) { throw "Expected one installer" }
-          foreach ($file in @($files[0].FullName, "build/win/Corbel Launcher.exe", "build/win/Corbel Launcher.dll", "build/win/riven_core.dll")) {
+          foreach ($file in @($files[0].FullName, "build/win/Corbel Launcher.exe", "build/win/Corbel.Service.exe", "build/win/Corbel.Service.dll", "build/win/riven_core.dll")) {
             $info = (Get-Item -LiteralPath $file).VersionInfo
             $expected = ([xml](Get-Content -Raw app/Corbel.csproj)).Project.PropertyGroup.Version
             if ($info.ProductName.Trim() -ne "Corbel Launcher" -or $info.ProductVersion.Trim() -ne $expected) {
@@ -143,7 +148,8 @@ jobs:
 
             Corbel Launcher manages Minecraft installations, mods and profiles on Windows x64. Download the Setup.exe asset below. Back up your worlds before upgrading.
 
-            **2.8.6 ile gelen değişiklikler**
+            **3.0.0 Tauri**
+            - Tauri masaüstü penceresi, ayrı profil ve mevcut .NET oyun servisi.
             - Yönetici paneli açıkken kullanıcı durumları 15 saniyede, GitHub indirme sayıları 5 dakikada bir yenilenir.
             - Son kontrol saati gösterilir. Yenileme sırasında arama ve filtreler korunur.
             - Uzak durum paylaşımı varsayılan olarak açıktır. Özel sunucu yoksa hesap ve oyun durumu Corbel Firebase’e şifrelenerek gönderilir. Kurulumda veya Ayarlar > Görünüm ve dil bölümünde kapatabilirsiniz.

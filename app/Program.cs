@@ -1,57 +1,10 @@
-// Corbel (C# ana uygulama): yerel HTTP sunucu (web arayuzu + API) + Photino penceresi.
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using Photino.NET;
+
 
 namespace Riven;
-
-/// <summary>Çerçevesiz pencerenin köşelerini yuvarlar: Windows 11'de DWM, Windows 10'da pencere bölgesi (region).</summary>
-static class WinRound
-{
-    [System.Runtime.InteropServices.DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int v, int size);
-    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int SetWindowRgn(IntPtr h, IntPtr rgn, bool redraw);
-    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
-    [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern IntPtr CreateRoundRectRgn(int l, int t, int r, int b, int w, int h);
-    public static void Apply(PhotinoWindow w)
-    {
-        if (!OperatingSystem.IsWindows() || w == null) return;
-        try
-        {
-            var h = w.WindowHandle; if (h == IntPtr.Zero) return;
-            bool max = w.Maximized;
-            if (Environment.OSVersion.Version.Build >= 22000) { int pref = max ? 1 : 2; DwmSetWindowAttribute(h, 33, ref pref, 4); return; }   // DWMWA_WINDOW_CORNER_PREFERENCE
-            if (max) { SetWindowRgn(h, IntPtr.Zero, true); return; }
-            var s = w.Size; double k = Math.Max(96u, GetDpiForWindow(h)) / 96.0; int d = (int)(24 * k);
-            SetWindowRgn(h, CreateRoundRectRgn(0, 0, s.Width + 1, s.Height + 1, d, d), true);
-        }
-        catch { }
-    }
-}
-
-static class WinIcon
-{
-    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern IntPtr LoadImage(IntPtr inst, string name, uint type, int cx, int cy, uint flags);
-    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
-    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
-    // Görev çubuğu / Alt+Tab simgesi: çerçevesiz pencerede Photino'nun simgesi bazen uygulanmıyor, bu yüzden WM_SETICON ile açıkça verilir.
-    public static void Apply(PhotinoWindow w)
-    {
-        if (!OperatingSystem.IsWindows() || w == null) return;
-        try
-        {
-            var h = w.WindowHandle; if (h == IntPtr.Zero) return;
-            var f = Path.Combine(App.Base, "riven.ico"); if (!File.Exists(f)) return;
-            const uint IMAGE_ICON = 1, LR_LOADFROMFILE = 0x10;
-            var big = LoadImage(IntPtr.Zero, f, IMAGE_ICON, GetSystemMetrics(11), GetSystemMetrics(12), LR_LOADFROMFILE);   // SM_CXICON / SM_CYICON
-            var small = LoadImage(IntPtr.Zero, f, IMAGE_ICON, GetSystemMetrics(49), GetSystemMetrics(50), LR_LOADFROMFILE); // SM_CXSMICON / SM_CYSMICON
-            if (big != IntPtr.Zero) { SendMessage(h, 0x80, (IntPtr)1, big); }   // WM_SETICON, ICON_BIG
-            if (small != IntPtr.Zero) { SendMessage(h, 0x80, IntPtr.Zero, small); } // ICON_SMALL
-        }
-        catch { }
-    }
-}
 
 public static class Program
 {
@@ -60,20 +13,22 @@ public static class Program
     const string ID = "([a-f0-9]{10})";
     static void R(string method, string pattern, Handler fn) => Routes.Add((method, new Regex("^" + pattern + "$"), fn));
     static string Q(Dictionary<string, string> q, string k, string d = "") => q.TryGetValue(k, out var v) ? v : d;
-    static PhotinoWindow Win;
-    static volatile bool closeForUpdate;
-    internal static void CloseForUpdate()
-    {
-        closeForUpdate = true;
-        Win?.Close();
-    }
+    internal static void CloseForUpdate() => Desktop.Send("close");
     static readonly (string, string, string)[] Presets = { ("turkuaz", "Turkuaz", "#22d3ee"), ("zumrut", "Zümrüt", "#22c55e"), ("okyanus", "Okyanus", "#38bdf8"), ("ametist", "Ametist", "#a855f7"), ("gul", "Gül", "#fb7185"), ("kehribar", "Kehribar", "#f59e0b"), ("kizil", "Kızıl", "#ef4444") };
 
     [STAThread]
     public static void Main(string[] args)
     {
+        if (!args.Contains("--tauri-service") || !Console.IsInputRedirected || !Console.IsOutputRedirected) return;
+        Console.OutputEncoding = new UTF8Encoding(false);
         Directory.CreateDirectory(App.InstancesDir);
         App.Cfg = App.ReadJson(App.ConfigFile, new JsonObject()) as JsonObject ?? new JsonObject();
+        if (App.Sandbox)
+        {
+            App.Cfg["telemetry_enabled"] = false;
+            App.Cfg["auto_update"] = false;
+            App.Cfg["discord"] = new JsonObject { ["enabled"] = false };
+        }
         bool migrated = OperatingSystem.IsWindows() && AdminSecrets.Migrate(App.Cfg);
         var privacyReset = Path.Combine(App.Home, "disable-sharing.flag");
         if (File.Exists(privacyReset))
@@ -95,44 +50,20 @@ public static class Program
             File.Delete(disableUpdates);
         }
         Define();
-        var listener = StartServer(); var url = $"http://127.0.0.1:{App.Port}/";
+        var listener = StartServer();
         using var bgCts = new CancellationTokenSource();
         Task.Run(() => { try { Instances_TagAll(); } catch (Exception e) { App.Log("Başlangıçta Corbel Tag eşitlenemedi: " + e.Message); } });
         Task.Run(async () => { await Task.Delay(6000, bgCts.Token); try { Crash.ScanOnStartup(); } catch (Exception e) { App.Log("Çökme taraması başarısız: " + e.Message); } }, bgCts.Token);
         if (!Native.CoreReady) App.Log("Yerel çekirdek (riven_core) bulunamadı; dahili C# çekirdeği kullanılıyor, tüm özellikler çalışır.");
         Task.Run(Auth.AutoLogin); Discord.Start(); Presence.Start(bgCts.Token); Updater.Start(bgCts.Token);
-        try
-        {
-            var win = new PhotinoWindow();
-            // Ekrana göre boyut: ne tam ekran ne de küçücük (çalışma alanının ~%78'i, 1180x740 ile 1600x960 arası)
-            int w = 1480, h = 900;
-            try
-            {
-                var wa = win.MainMonitor.WorkArea;
-                w = (int)Math.Min(Math.Clamp(wa.Width * 0.94, 1400, 1920), wa.Width * 0.98);
-                h = (int)Math.Min(Math.Clamp(wa.Height * 0.94, 840, 1120), wa.Height * 0.98);
-            }
-            catch { }
-            Win = win;
-            win.SetTitle(App.Name).SetChromeless(true).SetResizable(true).SetMinSize(1000, 660).SetSize(w, h).Center()
-               .RegisterWindowCreatedHandler((o, e) => { WinRound.Apply(win); WinIcon.Apply(win); }).RegisterSizeChangedHandler((o, sz) => WinRound.Apply(win))
-               .SetIconFile(OperatingSystem.IsWindows() ? Path.Combine(App.Base, "riven.ico") : Path.Combine(App.WebDir, "favicon-512.png"))
-               .Load(url).WaitForClose();
-        }
-        catch (Exception e) { App.Log("Pencere açılamadı, tarayıcı kullanılıyor: " + e.Message); BrowserFallback(url); while (!closeForUpdate && (DateTime.UtcNow - App.Ping).TotalSeconds < 120 && App.Bye == null) Thread.Sleep(1000); }
+        // The private pipe closes when the Tauri host exits, even on a crash.
+        Desktop.Run(App.Port);
         Presence.SetOffline();
         bgCts.Cancel();
         listener.Close();
         Updater.OnExit();
     }
     static void Instances_TagAll() { foreach (var i in App.LoadInstances().OfType<JsonObject>()) try { Instances.InstallTagJar(i); } catch (Exception e) { App.Log($"Corbel Tag atlandı ({i["name"]}): {e.Message}"); } }
-    static void BrowserFallback(string url)
-    {
-        foreach (var n in new[] { "microsoft-edge", "google-chrome", "chromium", "chromium-browser", "msedge", "chrome" })
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(n, $"--app={url} --window-size=1240,800 --user-data-dir=\"{Path.Combine(App.Home, "browser")}\" --no-first-run") { UseShellExecute = true }); return; } catch { }
-        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
-    }
-
     static HttpListener StartServer()
     {
         for (int tries = 0; ; tries++)
@@ -245,28 +176,11 @@ public static class Program
         R("GET", "/state", (m, q, b) => State(q));
         R("POST", "/bye", (m, q, b) => { App.Bye = DateTime.UtcNow; Presence.SetOffline(); return Ok(); });
         // Çerçevesiz pencere kontrolleri (küçült / büyüt / kapat / taşı / boyutlandır)
-        R("GET", "/win/info", (m, q, b) => new JsonObject { ["native"] = Win != null, ["os"] = OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "mac" : "linux" });
-        R("POST", "/win/minimize", (m, q, b) => { try { Win?.SetMinimized(true); } catch { } return Ok(); });
-        R("POST", "/win/maximize", (m, q, b) => { try { if (Win != null) { Win.SetMaximized(!Win.Maximized); Task.Run(async () => { await Task.Delay(200); WinRound.Apply(Win); }); } } catch { } return Ok(); });
-        R("POST", "/win/close", (m, q, b) => { try { Win?.Close(); } catch { } return Ok(); });
-        R("GET", "/win/bounds", (m, q, b) =>
-        {
-            try { if (Win != null) return new JsonObject { ["x"] = Win.Location.X, ["y"] = Win.Location.Y, ["w"] = Win.Size.Width, ["h"] = Win.Size.Height, ["max"] = Win.Maximized }; } catch { }
-            return new JsonObject { ["x"] = 0, ["y"] = 0, ["w"] = 0, ["h"] = 0, ["max"] = false };
-        });
-        R("POST", "/win/bounds", (m, q, b) =>
-        {
-            try
-            {
-                if (Win == null || Win.Maximized) return Ok();
-                int x = (int?)b["x"] ?? Win.Location.X, y = (int?)b["y"] ?? Win.Location.Y, w = (int?)b["w"] ?? Win.Size.Width, h = (int?)b["h"] ?? Win.Size.Height;
-                w = Math.Max(w, 1000); h = Math.Max(h, 660);
-                if (w != Win.Size.Width || h != Win.Size.Height) Win.SetSize(w, h);
-                Win.SetLocation(new System.Drawing.Point(x, y)); WinRound.Apply(Win);
-            }
-            catch { }
-            return Ok();
-        });
+        R("GET", "/win/info", (m, q, b) => new JsonObject { ["native"] = true, ["os"] = "windows" });
+        foreach (var command in new[] { "minimize", "maximize", "close", "drag" })
+            R("POST", "/win/" + command, (m, q, b) => { Desktop.Send(command); return Ok(); });
+        R("GET", "/win/bounds", (m, q, b) => Desktop.Bounds());
+        R("POST", "/win/bounds", (m, q, b) => { Desktop.Send("set_bounds", b); return Ok(); });
         R("GET", "/versions", (m, q, b) =>
         {
             List<string> v = new(); try { v = Mc.ReleaseVersions().Where(App.PlainRelease).ToList(); } catch (Exception e) { App.Log("Sürüm listesi alınamadı: " + e.Message); }

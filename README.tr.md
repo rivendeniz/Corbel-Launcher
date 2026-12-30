@@ -1,4 +1,6 @@
-# Corbel Launcher (C# + C++)
+# Corbel Launcher 3.0.0 · Tauri önizlemesi
+
+Bu dal Windows için ayrı bir geliştirme sürümüdür. Kurulum, kısayollar ve `%USERPROFILE%\.corbel-tauri` profili 2.x sürümünden ayrıdır. Mevcut hesaplar ve instance’lar otomatik taşınmaz. Normal çalıştırmada Minecraft kütüphane önbelleği ortaktır. İndirme bağlantıları kararlı 2.x sürümüne gider.
 
 [English](README.md) · [Windows için indir](https://github.com/rivendeniz/Corbel-Launcher/releases/latest) · [Code signing policy](CODE_SIGNING_POLICY.md) · [Gizlilik politikası](PRIVACY.md)
 
@@ -12,15 +14,16 @@ Python sürümünün birebir yeniden yazımı. **Web arayüzü (web/) değişmed
 
 | Katman | Dil | İçerik |
 |---|---|---|
-| `app/` | C# (.NET 8) | HTTP sunucu + rotalar, pencere (Photino: WebView2 / WebKitGTK), Minecraft kurulum/başlatma, Microsoft girişi, Modrinth/CurseForge, skin, Discord RPC, FPS Boost, güncelleme |
+| `src-tauri/` | Rust, Tauri 2 | WebView2 penceresi, pencere denetimleri, servis başlatma ve kapatma |
+| `app/` | C# (.NET 8) | HTTP sunucu + rotalar, Minecraft kurulum/başlatma, Microsoft girişi, Modrinth/CurseForge, skin, Discord RPC, FPS Boost, güncelleme |
 | `core/` | C++17 | SHA-1, çevrimdışı UUID (MD5), PNG çözme/yazma + skin 64x32→64x64 + slim algılama, oyun sürecini başlatma/öldürme (satır satır log), dizin boyutu (P/Invoke ile çağrılır) |
 
 Masaüstü sürümü yalnızca **Windows (Setup.exe)** içindir.
 
 ## Derleme
-Gerekenler: .NET 8 SDK, CMake, C++17 derleyici, zlib.
-- Windows: `.github/workflows/build.yml` (vcpkg zlib + Inno Setup) ya da elle: `cmake -S core -B build/core` → `dotnet publish app -r win-x64 --self-contained` → `packaging/installer.iss`
-- GitHub'a `v2.8.6` etiketi gönderilince Windows kurulum paketi üretilir ve release'e eklenir.
+Windows x64 için Rust MSVC, WebView2, .NET 8 SDK, CMake, C++17, zlib ve Inno Setup 6 gerekir. [Derleme komutları](README.md) hem Tauri penceresini hem de oyun servisini derler.
+
+`Corbel Launcher.exe` dosyasını servis ve web dosyalarıyla aynı klasörde tutun. Yazılabilir bir klasörde `--sandbox` ile başlatmak ayrı test profili ve Minecraft önbelleği kullanır. Test başlangıcında uzak paylaşım, Discord ve güncellemeler kapatılır.
 
 ## Güncel Durum ve Bilinen Eksikler
 - Güncel proje sürümü `app/Corbel.csproj` içinde **2.8.6** (`CHANGELOG.md` `2.8.6`'a kadar günceldir).
@@ -36,4 +39,4 @@ Gerekenler: .NET 8 SDK, CMake, C++17 derleyici, zlib.
 
 GitHub, CurseForge ve telemetri anahtarları ilk açılışta Windows DPAPI ile geçerli kullanıcı hesabına bağlanır. Eski ayar yedeklerinde açık anahtarlar kalabilir. Böyle bir yedek paylaşıldıysa ilgili anahtarları yenileyin.
 
-GitHub Actions, `CERT_PFX_B64` ve `CERT_PASSWORD` depo sırları yapılandırıldığında uygulamayı, iki DLL dosyasını ve kurulum paketini imzalar. İmza, zaman damgası veya sertifika doğrulaması başarısız olursa işlem durur. İki değer de yoksa sürüm imzasız olarak belirtilir. SHA-256 dosya bütünlüğünü kontrol eder, yayıncı kimliğini doğrulamaz.
+GitHub Actions, `CERT_PFX_B64` ve `CERT_PASSWORD` depo sırları yapılandırıldığında uygulamayı, servisi, iki DLL dosyasını ve kurulum paketini imzalar. İmza, zaman damgası veya sertifika doğrulaması başarısız olursa işlem durur. İki değer de yoksa sürüm imzasız olarak belirtilir. SHA-256 dosya bütünlüğünü kontrol eder, yayıncı kimliğini doğrulamaz.

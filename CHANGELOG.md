@@ -1,5 +1,9 @@
 # Corbel Launcher (eski adı Riven Launcher)
 
+## 3.0.0 · Tauri geliştirme dalı
+- Pencereyi Tauri 2 yönetir. Mevcut web arayüzü, .NET oyun servisi ve C++ çekirdeği kullanılır.
+- Ayrı kurulum kimliği, kısayol ve profil ile 2.x sürümü korunur.
+
 ## 2.8.6
 - Yönetici paneli açıkken kullanıcı durumları 15 saniyede, GitHub indirme sayıları 5 dakikada bir yenilenir.
 - Son kontrol saati gösterilir. Yenileme sırasında arama ve filtreler korunur.

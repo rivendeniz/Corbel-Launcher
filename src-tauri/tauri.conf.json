@@ -1,0 +1,8 @@
+{
+  "productName": "Corbel Launcher",
+  "version": "3.0.0",
+  "identifier": "com.corbel.launcher.tauri",
+  "build": { "frontendDist": "assets" },
+  "app": { "windows": [] },
+  "bundle": { "active": false, "icon": ["../riven.ico"] }
+}

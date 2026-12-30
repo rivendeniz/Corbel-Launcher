@@ -10,7 +10,7 @@
     radial-gradient(70% 60% at 50% 42%, rgba(var(--glow),.16), transparent 70%),
     linear-gradient(180deg, #0a1230 0%, #060a1e 55%, #03050f 100%);
   transition: opacity .5s ease, transform .6s cubic-bezier(.2,.7,.2,1);
-  -webkit-app-region: drag; app-region: drag; user-select: none; cursor: default; }
+  user-select: none; cursor: default; }
 .wl.out { opacity: 0; transform: scale(1.035); pointer-events: none; }
 .wl-bg { position: absolute; inset: 0; pointer-events: none; }
 /* aurora: yumuşak degrade şeritler (blur filtresi yok), sadece kayarlar */

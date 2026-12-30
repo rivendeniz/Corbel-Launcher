@@ -22,6 +22,11 @@ showLogin = function () {
   const root = h('div', { id: 'welcome', class: 'wl' + (needName ? ' need' : '') }, bg, center);
   document.body.classList.add('splash');
   document.body.append(root);
+  // A CSS drag region over an animated WebView2 surface stalls native input.
+  root.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('button,input,a')) return;
+    if (needName) api('/win/drag', { method: 'POST' }).catch(() => {});
+  });
 
   let closed = false;
   const close = () => {
