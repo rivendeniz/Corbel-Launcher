@@ -1,5 +1,10 @@
 # Corbel Launcher (eski adı Riven Launcher)
 
+## 2.9.0
+- Yönetici paneli uzak durum gönderimindeki hataları gösterir. Başarılı gönderimden sonra uyarı kalkar.
+- Çıkışta, devam eden gönderim tamamlandıktan sonra çevrimdışı durumu bildirilir.
+- Durum gönderimi artık Microsoft oturumunu yenilemez.
+
 ## 2.8.6
 - Yönetici paneli açıkken kullanıcı durumları 15 saniyede, GitHub indirme sayıları 5 dakikada bir yenilenir.
 - Son kontrol saati gösterilir. Yenileme sırasında arama ve filtreler korunur.
