@@ -3,7 +3,6 @@
   let adminToken = '';
   let filterMode = 'all';
   let searchQuery = '';
-  let lastDash = null;
   let verClicks = 0;
   let verTimer = null;
 
@@ -216,7 +215,7 @@
     );
   }
 
-  async function page(forceGh = false) {
+  async function page() {
     if (!adminToken) {
       const inp = h('input', { class: 'input', type: 'password', placeholder: 'Yönetici PIN / Şifre' });
       const unlock = async () => {
@@ -238,33 +237,74 @@
       );
     }
 
-    const data = await adminApi('/admin/dashboard?github=0');
-    lastDash = data;
+    let data = await adminApi('/admin/dashboard?github=0');
     const s = data.summary || {};
     const repo = data.config?.stats_repo || 'rivendeniz/Corbel-Launcher';
+    const stamp = h('span', { class: 'muted', style: 'font-size:12px' });
+    let loading = false, githubLoading = false;
     const count = h('span', { class: 'val' }, '…');
     const detail = h('span', { class: 'sub' }, repo);
     const releases = h('div', {}, 'GitHub verileri yükleniyor…');
-    adminApi('/admin/github' + (forceGh ? '?force=1' : ''))
-      .catch(error => ({ ok: false, repo, error: error.message }))
-      .then(gh => {
+    async function refreshGithub(force = false) {
+      if (githubLoading) return;
+      githubLoading = true;
+      try {
+        const gh = await adminApi('/admin/github' + (force ? '?force=1' : ''));
         count.textContent = gh.ok ? gh.total_downloads.toLocaleString('tr-TR') : '—';
         detail.textContent = gh.ok ? (gh.latest_tag || repo) : 'Veri alınamadı';
         releases.replaceChildren(renderGithub(gh));
-      });
-    const users = data.users || [];
+      } catch (error) {
+        detail.textContent = 'Güncellenemedi';
+        if (!adminToken && root.isConnected) route();
+      } finally { githubLoading = false; }
+    }
 
-    const msPct = s.total_users ? Math.round((s.microsoft_users / s.total_users) * 100) : 0;
-    const crPct = s.total_users ? (100 - msPct) : 0;
+    function paint() {
+      const summary = data.summary || {};
+      const ms = summary.total_users ? Math.round(100 * summary.microsoft_users / summary.total_users) : 0;
+      const values = [
+        ['online', summary.online_users, `Toplam ${summary.total_users || 0} kayıtlı`],
+        ['offline', summary.offline_users, 'Son 90 sn pasif'],
+        ['ms', summary.microsoft_users, `%${ms} oran`],
+        ['cracked', summary.cracked_users, `%${summary.total_users ? 100 - ms : 0} oran`]
+      ];
+      for (const [key, value, caption] of values) {
+        const card = root.querySelector('.admin-kpi.' + key);
+        card.querySelector('.val').textContent = value || 0;
+        card.querySelector('.sub').textContent = caption;
+      }
+      const notice = root.querySelector('.presence-notice');
+      notice.textContent = presenceNotice(summary, data.config || {});
+      notice.style.display = notice.textContent ? '' : 'none';
+      const box = root.querySelector('#admin-users-box');
+      const left = box.firstElementChild?.scrollLeft || 0;
+      box.replaceChildren(renderUsers(data.users || []));
+      box.firstElementChild.scrollLeft = left;
+      stamp.textContent = 'Son kontrol ' + new Date().toLocaleTimeString('tr-TR');
+    }
 
-    return h('div', { class: 'admin-wrap' },
+    async function refreshUsers() {
+      if (loading) return;
+      loading = true;
+      try {
+        data = await adminApi('/admin/dashboard?github=0');
+        if (root.isConnected) paint();
+      } catch (error) {
+        if (!root.isConnected) return;
+        if (!adminToken) route();
+        else stamp.textContent = 'Güncellenemedi · tekrar denenecek';
+      } finally { loading = false; }
+    }
+
+    const root = h('div', { class: 'admin-wrap' },
       h('div', { class: 'admin-head' },
         h('div', { class: 'admin-head-title' },
           h('h2', {}, 'Yönetici Paneli'),
           h('span', { class: 'admin-badge' }, `v${s.launcher_version || '2.8.5'} · Oto-Güncelleme ${s.auto_update_enabled ? 'Aktif' : 'Kapalı'}`)
         ),
         h('div', { class: 'admin-actions' },
-          h('button', { class: 'btn', onclick: async () => { toast('Yenileniyor…'); const v = $('#view'); v.replaceChildren(await page(true)); } }, 'Yenile'),
+          stamp,
+          h('button', { class: 'btn', onclick: () => { refreshUsers(); refreshGithub(true); } }, 'Yenile'),
           h('button', { class: 'btn', onclick: () => openSettingsModal(data.config || {}) }, 'Ayarlar'),
           h('button', { class: 'btn', onclick: async () => { await adminApi('/admin/logout', { method: 'POST' }); adminToken = ''; location.hash = '#/home'; toast('Admin oturumu kilitlendi'); } }, 'Kilitle')
         )
@@ -274,31 +314,14 @@
         ? h('div', { class: 'notice' }, 'Güvenlik: Varsayılan yönetici şifresi aktif. "Ayarlar" bölümünden kendi şifreni belirlemen önerilir.')
         : null,
 
-      s.source === 'local'
-        ? h('div', { class: 'notice' }, presenceNotice(s, data.config || {}))
-        : null,
-
+      h('div', { class: 'notice presence-notice' }),
       h('div', { class: 'admin-kpis' },
-        h('div', { class: 'admin-kpi online' },
-          h('span', { class: 'lbl' }, 'Aktif (Online)'),
-          h('span', { class: 'val' }, String(s.online_users || 0)),
-          h('span', { class: 'sub' }, `Toplam ${s.total_users || 0} kayıtlı`)
-        ),
-        h('div', { class: 'admin-kpi offline' },
-          h('span', { class: 'lbl' }, 'Çevrimdışı (Offline)'),
-          h('span', { class: 'val' }, String(s.offline_users || 0)),
-          h('span', { class: 'sub' }, 'Son 90 sn pasif')
-        ),
-        h('div', { class: 'admin-kpi ms' },
-          h('span', { class: 'lbl' }, 'Microsoft Hesap'),
-          h('span', { class: 'val' }, String(s.microsoft_users || 0)),
-          h('span', { class: 'sub' }, `%${msPct} oran`)
-        ),
-        h('div', { class: 'admin-kpi cracked' },
-          h('span', { class: 'lbl' }, 'Crackli Hesap'),
-          h('span', { class: 'val' }, String(s.cracked_users || 0)),
-          h('span', { class: 'sub' }, `%${crPct} oran`)
-        ),
+        [['online', 'Aktif (Online)'], ['offline', 'Çevrimdışı (Offline)'],
+         ['ms', 'Microsoft Hesap'], ['cracked', 'Crackli Hesap']].map(([key, label]) =>
+          h('div', { class: 'admin-kpi ' + key },
+            h('span', { class: 'lbl' }, label),
+            h('span', { class: 'val' }),
+            h('span', { class: 'sub' }))),
         h('div', { class: 'admin-kpi gh' },
           h('span', { class: 'lbl' }, 'GitHub İndirme'),
           count, detail
@@ -318,18 +341,22 @@
                 ['cracked', 'Crackli']
               ].map(([id, label]) => h('button', {
                 class: 'admin-pill' + (filterMode === id ? ' active' : ''),
-                onclick: () => { filterMode = id; route(); }
+                onclick: e => {
+                  filterMode = id;
+                  root.querySelectorAll('.admin-pill').forEach(btn => btn.classList.toggle('active', btn === e.currentTarget));
+                  root.querySelector('#admin-users-box').replaceChildren(renderUsers(data.users || []));
+                }
               }, label))
             ),
             h('input', {
               class: 'input admin-search',
               placeholder: 'Kullanıcı ara…',
               value: searchQuery,
-              oninput: (e) => { searchQuery = e.target.value; const wrap = document.getElementById('admin-users-box'); if (wrap && lastDash) wrap.replaceChildren(renderUsers(lastDash.users || [])); }
+              oninput: (e) => { searchQuery = e.target.value; const wrap = document.getElementById('admin-users-box'); if (wrap) wrap.replaceChildren(renderUsers(data.users || [])); }
             })
           )
         ),
-        h('div', { id: 'admin-users-box' }, renderUsers(users))
+        h('div', { id: 'admin-users-box' })
       ),
 
       h('section', { class: 'admin-card' },
@@ -340,6 +367,18 @@
         releases
       )
     );
+    paint();
+    refreshGithub();
+    let nextGithub = Date.now() + 300000;
+    const timer = setInterval(() => {
+      if (!root.isConnected || !adminToken) { clearInterval(timer); return; }
+      refreshUsers();
+      if (Date.now() >= nextGithub) {
+        nextGithub = Date.now() + 300000;
+        refreshGithub();
+      }
+    }, 15000);
+    return root;
   }
 
   // Gizli kısayollar: Ctrl+Shift+A veya sürüm etiketine 5x tıklama
