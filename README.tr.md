@@ -2,7 +2,7 @@
 
 [English](README.md) · [Windows için indir](https://github.com/rivendeniz/Corbel-Launcher/releases/latest) · [Code signing policy](CODE_SIGNING_POLICY.md) · [Gizlilik politikası](PRIVACY.md)
 
-2.8.3 imzasızdır. Ayarlar > Görünüm ve dil > Otomatik güncelleme bölümünden güncellemeleri kapatabilirsiniz. Denetim ve indirme varsayılan olarak açıktır. GitHub üç dakikada bir denetlenir. Oyun kapalıyken güncelleme sessizce kurulur ve launcher yeniden açılır. İmzasız paketlerde resmi GitHub sürümüne ve SHA-256 özetine güvenilir. Discord etkinliği varsayılan olarak kapalıdır. Uzak durum paylaşımı varsayılan olarak açıktır. Özel sunucu yoksa Corbel Firebase kullanılır. Ayarlar > Görünüm ve dil > Uzak durum paylaşımı bölümünden kapatabilirsiniz. Paylaşımı kapatırsanız bu tercih korunur. Kurulum sırasında önceki paylaşım izinlerini de kapatabilirsiniz.
+2.8.4 imzasızdır. Ayarlar > Görünüm ve dil > Otomatik güncelleme bölümünden güncellemeleri kapatabilirsiniz. Denetim ve indirme varsayılan olarak açıktır. GitHub üç dakikada bir denetlenir. Oyun kapalıyken güncelleme sessizce kurulur ve launcher yeniden açılır. İmzasız paketlerde resmi GitHub sürümüne ve SHA-256 özetine güvenilir. Discord etkinliği varsayılan olarak kapalıdır. Uzak durum paylaşımı varsayılan olarak açıktır. Özel sunucu yoksa Corbel Firebase kullanılır. Ayarlar > Görünüm ve dil > Uzak durum paylaşımı bölümünden kapatabilirsiniz. Paylaşımı kapatırsanız bu tercih korunur. Kurulum sırasında önceki paylaşım izinlerini de kapatabilirsiniz.
 
 Corbel Launcher 2.8.1 ve sonraki sürümlerde aksi belirtilmedikçe [GNU GPL sürüm 3](LICENSE) (GPL-3.0-only) geçerlidir. 2.8.0 sürümünün [MIT bildirimi](LICENSE-MIT.txt) korunmuştur. CorbelTag modları MIT lisanslıdır. Üçüncü taraf bileşenlerin kendi lisansları geçerlidir.
 
@@ -20,10 +20,10 @@ Masaüstü sürümü yalnızca **Windows (Setup.exe)** içindir.
 ## Derleme
 Gerekenler: .NET 8 SDK, CMake, C++17 derleyici, zlib.
 - Windows: `.github/workflows/build.yml` (vcpkg zlib + Inno Setup) ya da elle: `cmake -S core -B build/core` → `dotnet publish app -r win-x64 --self-contained` → `packaging/installer.iss`
-- GitHub'a `v2.8.3` etiketi gönderilince Windows kurulum paketi üretilir ve release'e eklenir.
+- GitHub'a `v2.8.4` etiketi gönderilince Windows kurulum paketi üretilir ve release'e eklenir.
 
 ## Güncel Durum ve Bilinen Eksikler
-- Güncel proje sürümü `app/Corbel.csproj` içinde **2.8.3** (`CHANGELOG.md` `2.8.3`'a kadar günceldir).
+- Güncel proje sürümü `app/Corbel.csproj` içinde **2.8.4** (`CHANGELOG.md` `2.8.4`'a kadar günceldir).
 - Her instance başlatıldığında donanım (CPU/GPU/RAM) otomatik algılanır ve en yüksek FPS için RAM, G1GC Java bayrakları ve `options.txt` ayarları uygulanır (Windows'ta PowerShell süreci başlatmadan doğrudan Kayıt Defteri üzerinden okunur).
 - İlk açılışta bilgisayarın sistem dili kontrol edilir: Türkçe sistemlerde `tr` (ve oyunda `tr_tr`), diğer dillerde `en` (ve oyunda `en_us`) otomatik seçilir.
 - `mods/` içinde `corbeltag-1.21.x.jar`, `corbeltag-26.jar`, `corbeltag-26.2.jar` ve `corbeltag-26.3.jar` hazırdır; `26.4+` henüz desteklenmiyor.

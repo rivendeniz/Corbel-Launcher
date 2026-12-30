@@ -1,5 +1,10 @@
 # Corbel Launcher (eski adı Riven Launcher)
 
+## 2.8.4
+- Yönetici paneli hesapları GitHub yanıtından bağımsız yükler. İndirme toplamına tüm sürümler dahildir.
+- Uzak durum paylaşımı varsayılan olarak açıktır. Özel adres yoksa kayıtlar Corbel Firebase’e şifrelenerek gönderilir. Kurulumda veya ayarlarda kapatılabilir.
+- Otomatik güncelleme açıkken kurulu Windows sürümü her 3 dakikada bir GitHub’ı denetler. Oyun kapalıyken güncellemeyi sessizce kurar ve launcher’ı yeniden açar. İmzasız sürümlerde resmi GitHub deposuna güvenilir.
+
 ## 2.8.3
 - Yönetici paneli, kayıtlı sunucu adresi varken paylaşım kapalıysa adresi yeniden istemek yerine hangi ayarın kapalı olduğunu gösterir.
 - Eksik adres, geçersiz HTTPS adresi, erişim reddi, bulunamayan sunucu yolu ve bağlantı hataları için ayrı açıklamalar eklendi.
