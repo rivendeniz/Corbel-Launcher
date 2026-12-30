@@ -10,8 +10,8 @@
   function presenceNotice(summary, cfg = {}) {
     if (summary.source !== 'local') return '';
     const url = (cfg.telemetry_url || '').trim();
-    if (!url) return 'Yalnızca yerel kayıtlar gösteriliyor. Uzak bağlantı için Ayarlar bölümünde HTTPS adresi girip paylaşımı açabilirsin.';
-    if (!cfg.telemetry_enabled) return 'Sunucu adresi kayıtlı. Bu cihazda paylaşım kapalı olduğu için yalnızca yerel kayıtlar gösteriliyor. Ayarlar → Uzak durum paylaşımı seçeneğini açıp kaydet.';
+    if (!url) return 'Yalnızca yerel kayıtlar gösteriliyor. Uzak bağlantı için Ayarlar bölümünde paylaşım seçiliyken HTTPS adresini kaydettiğinde bağlantı otomatik başlar.';
+    if (!(cfg.sharing_requested ?? cfg.telemetry_enabled)) return 'Sunucu adresi kayıtlı. Bu cihazda paylaşım kapalı olduğu için yalnızca yerel kayıtlar gösteriliyor. Ayarlar → Uzak durum paylaşımı seçeneğini açıp kaydet.';
     if (!/^https:\/\//i.test(url)) return 'Sunucu adresi geçersiz. Ayarlar bölümünde HTTPS adresini kontrol et.';
     const error = summary.remote_error || '';
     if (/\b(401|403)\b/.test(error)) return 'Sunucu okuma izni vermedi. API anahtarını ve erişim izinlerini kontrol et. Yalnızca yerel kayıtlar gösteriliyor.';
@@ -86,7 +86,7 @@
     const repoInp = h('input', { class: 'input', value: cfg.stats_repo || '', placeholder: 'ornek/Corbel-Launcher' });
     const ghTokInp = h('input', { class: 'input', type: 'password', placeholder: cfg.has_github_token ? 'Kayıtlı (değiştirmek için yaz)' : 'Opsiyonel GitHub PAT' });
     const share = h("input", { type: "checkbox" });
-    share.checked = cfg.telemetry_enabled === true;
+    share.checked = cfg.sharing_requested ?? cfg.telemetry_enabled ?? true;
     const telUrlInp = h('input', { class: 'input', value: cfg.telemetry_url || '', placeholder: 'https://...supabase.co/rest/v1/corbel_presence' });
     const telKeyInp = h('input', { class: 'input', type: 'password', placeholder: cfg.has_telemetry_key ? 'Kayıtlı (değiştirmek için yaz)' : 'Supabase / Firebase / API Key' });
 
@@ -98,7 +98,7 @@
     openModal('Admin Paneli Ayarları', h('div', { class: 'form-col' },
       h('label', { class: 'lbl' }, 'GitHub İstatistik Reposu (owner/repo)', repoInp),
       h('label', { class: 'lbl' }, 'GitHub Token (opsiyonel, rate-limit için)', ghTokInp),
-      h('label', { class: 'lbl' }, share, ' Uzak durum paylaşımı · Kullanıcı adımı, istemci kimliğimi, hesap türümü, işletim sistemimi, sürümümü ve oyun durumumu aşağıdaki sunucuyla paylaş'),
+      h('label', { class: 'lbl' }, share, ' Uzak durum paylaşımı · HTTPS adresi kaydedildiğinde otomatik başlat. Kullanıcı adımı, istemci kimliğimi, hesap türümü, işletim sistemimi, sürümümü ve oyun durumumu aşağıdaki sunucuyla paylaş'),
       h('label', { class: 'lbl' }, 'Uzak Telemetry URL (Supabase / Firebase / REST)', telUrlInp),
       h('label', { class: 'lbl' }, 'Telemetry API Key', telKeyInp),
       h('details', {},

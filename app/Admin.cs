@@ -8,7 +8,9 @@ namespace Riven;
 
 public static class Presence
 {
-    public static bool Enabled => App.Cfg["telemetry_enabled"] is JsonValue v && v.TryGetValue<bool>(out var enabled) && enabled;
+    public static bool SharingRequested => !App.Cfg.ContainsKey("telemetry_enabled")
+        || (App.Cfg["telemetry_enabled"] is JsonValue v && v.TryGetValue<bool>(out var enabled) && enabled);
+    public static bool Enabled => SharingRequested && ValidEndpoint(App.CfgStr("telemetry_url").Trim());
     public static bool ValidEndpoint(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri)
         && uri.Scheme == Uri.UriSchemeHttps && !string.IsNullOrEmpty(uri.Host) && uri.UserInfo.Length == 0;
     static (string url, string key) Endpoint()
@@ -412,6 +414,7 @@ public static class Admin
             ["has_github_token"] = !string.IsNullOrEmpty(ghTok),
             ["telemetry_url"] = App.CfgStr("telemetry_url"),
             ["telemetry_enabled"] = Presence.Enabled,
+            ["sharing_requested"] = Presence.SharingRequested,
             ["has_telemetry_key"] = !string.IsNullOrEmpty(telKey),
             ["is_default_pin"] = string.IsNullOrEmpty(App.CfgStr("admin_pin_hash"))
         };
@@ -425,8 +428,8 @@ public static class Admin
             if (b["telemetry_url"] != null || b["telemetry_enabled"] != null)
             {
                 var target = ((string)b["telemetry_url"] ?? App.CfgStr("telemetry_url")).Trim();
-                bool enabled = (bool?)b["telemetry_enabled"] ?? false;
-                if (enabled && !Presence.ValidEndpoint(target)) throw new ApiError("Geçerli bir HTTPS adresi girin.");
+                bool enabled = (bool?)b["telemetry_enabled"] ?? Presence.SharingRequested;
+                if (enabled && target.Length > 0 && !Presence.ValidEndpoint(target)) throw new ApiError("Geçerli bir HTTPS adresi girin.");
                 if (target != App.CfgStr("telemetry_url").Trim()) AdminSecrets.Set(next, "telemetry_key", "");
                 next["telemetry_enabled"] = enabled;
             }
