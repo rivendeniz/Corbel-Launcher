@@ -1,6 +1,8 @@
 name: build
 on:
-  push: { branches: [main, tauri-3.0.0], tags: ['v*'] }
+  push:
+    branches: [tauri-3.0.0]
+    tags: ['tauri-v*']
   workflow_dispatch:
 env:
   MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
@@ -66,7 +68,7 @@ jobs:
       - name: Publish Windows launcher
         shell: pwsh
         run: |
-          $v = $env:GITHUB_REF_NAME.TrimStart('v')
+          $v = $env:GITHUB_REF_NAME -replace '^tauri-v', ''
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
@@ -90,7 +92,7 @@ jobs:
       - name: Inno Setup
         run: |
           choco install innosetup -y
-          $v = $env:GITHUB_REF_NAME.TrimStart('v')
+          $v = $env:GITHUB_REF_NAME -replace '^tauri-v', ''
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
@@ -135,34 +137,49 @@ jobs:
         with: { name: windows, path: build/installer/* }
   release:
     needs: [windows]
-    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') && needs.windows.result == 'success' }}
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/tauri-v') && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify Tauri branch and version
+        id: version
+        run: |
+          git merge-base --is-ancestor HEAD origin/tauri-3.0.0
+          version=$(python3 -c 'import json; print(json.load(open("src-tauri/tauri.conf.json"))["version"])')
+          test "$GITHUB_REF_NAME" = "tauri-v$version"
+          echo "number=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: release
+      - name: Verify installer and label Tauri download
+        working-directory: release
+        run: |
+          sed -i 's/\r$//' SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          version="${GITHUB_REF_NAME#tauri-v}"
+          mv "Corbel-Launcher-$version-Setup.exe" "Corbel-Launcher-Tauri-$version-Setup.exe"
+          sha256sum "Corbel-Launcher-Tauri-$version-Setup.exe" > SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
-          files: "**/*"
+          name: Corbel Launcher ${{ steps.version.outputs.number }} Tauri (Ön sürüm)
+          prerelease: true
+          make_latest: 'false'
+          fail_on_unmatched_files: true
+          files: |
+            release/Corbel-Launcher-Tauri-*-Setup.exe
+            release/SHA256SUMS.txt
           body: |
-            **${{ needs.windows.outputs.signature }}**
+            **Yalnızca Tauri denemek isteyen Windows x64 kullanıcıları için.** Kararlı 2.x güncelleme kanalına dağıtılmaz.
 
-            Corbel Launcher manages Minecraft installations, mods and profiles on Windows x64. Download the Setup.exe asset below. Back up your worlds before upgrading.
+            Tauri 2 ve WebView2 penceresi mevcut .NET oyun servisini ve C++ çekirdeğini kullanır. Kurulum klasörü, kısayol ve `%USERPROFILE%\.corbel-tauri` profili ayrıdır. 2.x hesapları ve instance’ları otomatik taşınmaz. Minecraft kütüphane önbelleği ortaktır.
 
-            **3.0.0 Tauri**
-            - Tauri masaüstü penceresi, ayrı profil ve mevcut .NET oyun servisi.
-            - Yönetici paneli açıkken kullanıcı durumları 15 saniyede, GitHub indirme sayıları 5 dakikada bir yenilenir.
-            - Son kontrol saati gösterilir. Yenileme sırasında arama ve filtreler korunur.
-            - Uzak durum paylaşımı varsayılan olarak açıktır. Özel sunucu yoksa hesap ve oyun durumu Corbel Firebase’e şifrelenerek gönderilir. Kurulumda veya Ayarlar > Görünüm ve dil bölümünde kapatabilirsiniz.
-            - Kurulu Windows sürümü GitHub’ı 3 dakikada bir kontrol eder. Oyun kapalıyken yeni sürümü sessizce kurar ve launcher’ı yeniden açar. Önceki sürümden geçişte kurulum onayı gerekebilir.
+            Uzak durum paylaşımı varsayılan olarak açıktır. Kurulumda veya Ayarlar bölümünde kapatabilirsiniz. Otomatik güncelleme ayarını da kurulumda değiştirebilirsiniz.
 
-            While the admin dashboard is open, user status refreshes every 15 seconds and GitHub downloads every five minutes. The dashboard shows the last check time and preserves search and filters.
+            **${{ needs.windows.outputs.signature }}** · Kurucunun SHA-256 değerini SHA256SUMS.txt ile karşılaştırın.
 
-            Remote presence is on by default. Account and activity details are encrypted for the administrator on the default Corbel Firebase server. You can disable sharing in Setup or Settings.
-
-            Automatic update checks and downloads are enabled by default. Windows installations check every three minutes and install silently when the game is closed. Unsigned builds rely on GitHub release integrity. You can turn updates off in Settings.
-
-            [Code signing policy](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CODE_SIGNING_POLICY.md) · [Privacy policy](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/PRIVACY.md)
-
-            SignPath Foundation has not signed this release. Check the installer against SHA256SUMS.txt before running it.
-
-            [Source and build files](https://github.com/${{ github.repository }}/archive/refs/tags/${{ github.ref_name }}.zip)
+            [Tauri dalı](https://github.com/${{ github.repository }}/tree/tauri-3.0.0) · [Gizlilik](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/PRIVACY.md) · [Kararlı sürüm](https://github.com/${{ github.repository }}/releases/latest)
