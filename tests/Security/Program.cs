@@ -60,4 +60,6 @@ Reject(() => UpdatePackage.Select(release, "2.8.2"), "missing digest rejected");
 asset["digest"] = digest;
 asset["browser_download_url"] = "https://example.org/" + installer;
 Reject(() => UpdatePackage.Select(release, "2.8.2"), "different origin rejected");
-Check(!PublisherTrust.SamePublisher(Environment.ProcessPath), "unsigned app cannot auto-install");
+Check(!PublisherTrust.SamePublisher(Environment.ProcessPath), "unsigned app has no trusted publisher");
+Check(PublisherTrust.AllowsVerifiedRelease(Environment.ProcessPath), "unsigned launcher accepts an unsigned candidate after package verification");
+Check(!PublisherTrust.AllowsVerifiedRelease(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".exe")), "missing candidate rejected");

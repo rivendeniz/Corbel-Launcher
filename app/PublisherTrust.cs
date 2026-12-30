@@ -29,7 +29,7 @@ internal static class PublisherTrust
     [DllImport("wintrust.dll", ExactSpelling = true)]
     static extern int WinVerifyTrust(IntPtr window, ref Guid action, ref TrustData data);
 
-    static bool Valid(string path)
+    static int SignatureStatus(string path)
     {
         var policy = new Guid("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
         var file = new FileData { Size = (uint)Marshal.SizeOf<FileData>(), Path = path };
@@ -39,7 +39,7 @@ internal static class PublisherTrust
             Flags = 0x80, File = Marshal.AllocHGlobal((int)file.Size)
         };
         Marshal.StructureToPtr(file, data.File, false);
-        try { return WinVerifyTrust(new IntPtr(-1), ref policy, ref data) == 0; }
+        try { return WinVerifyTrust(new IntPtr(-1), ref policy, ref data); }
         finally
         {
             Marshal.DestroyStructure<FileData>(data.File);
@@ -47,12 +47,23 @@ internal static class PublisherTrust
         }
     }
 
+    // Only unsigned installations can use the GitHub digest as their trust source.
+    // Never treat a broken signature or a certificate change as an unsigned file.
+    public static bool AllowsVerifiedRelease(string installer)
+    {
+        if (!OperatingSystem.IsWindows() || Environment.ProcessPath == null) return false;
+        const int noSignature = unchecked((int)0x800B0100);
+        return SignatureStatus(Environment.ProcessPath) == noSignature
+            ? SignatureStatus(installer) == noSignature
+            : SamePublisher(installer);
+    }
+
     public static bool SamePublisher(string installer)
     {
         if (!OperatingSystem.IsWindows() || Environment.ProcessPath == null) return false;
         try
         {
-            if (!Valid(Environment.ProcessPath) || !Valid(installer)) return false;
+            if (SignatureStatus(Environment.ProcessPath) != 0 || SignatureStatus(installer) != 0) return false;
             using var current = X509Certificate.CreateFromSignedFile(Environment.ProcessPath);
             using var next = X509Certificate.CreateFromSignedFile(installer);
             return current.GetRawCertData().SequenceEqual(next.GetRawCertData());

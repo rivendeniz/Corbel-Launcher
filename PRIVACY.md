@@ -3,9 +3,9 @@
 Applies to the Windows launcher starting with version 2.8.1.
 Project maintainer: rivendeniz, https://github.com/rivendeniz/Corbel-Launcher
 
-## Automatic updates in 2.8.2
+## Automatic updates
 
-Windows installations contact GitHub at startup and hourly by default. Requests include the launcher version and network address. New stable installers are downloaded to .riven/updates. Select "Disable automatic update checks and downloads" in Setup or turn off Automatic updates in Settings to stop checks and pending installations. Unsigned builds require approval to open Setup. Cached installers may remain until deleted.
+Windows installations contact GitHub at startup and every three minutes by default. Requests include the launcher version and network address. New stable installers are downloaded to .riven/updates. Select "Disable automatic update checks, downloads and silent installation" in Setup or turn off Automatic updates in Settings to stop checks and pending installations. Updates install silently when no game is running or preparing. The launcher restarts automatically. Unsigned installations rely on the official GitHub release and its SHA-256 digest. Cached installers may remain until deleted.
 
 ## Before installation
 

@@ -11,7 +11,7 @@ internal static class Updater
     static CancellationTokenSource active;
     static UpdatePackage ready;
     static string path, state = "idle";
-    static bool installed, approved, stopping;
+    static bool installed, restarting, stopping;
     public static bool Enabled => (bool?)App.Cfg["auto_update"] ?? true;
 
     public static JsonObject Snapshot()
@@ -31,7 +31,7 @@ internal static class Updater
                 while (!shutdown.IsCancellationRequested)
                 {
                     lock (Gate) Check();
-                    await Task.Delay(TimeSpan.FromHours(1), shutdown);
+                    await Task.Delay(TimeSpan.FromMinutes(3), shutdown);
                 }
             }
             catch (OperationCanceledException) { }
@@ -54,7 +54,7 @@ internal static class Updater
                 active?.Cancel();
                 active = null;
                 ready = null;
-                approved = false;
+                restarting = false;
                 state = "off";
                 if (path != null) Remove(path);
             }
@@ -63,15 +63,25 @@ internal static class Updater
         }
     }
 
-    public static JsonObject Approve()
+    static async Task RestartWhenIdle()
     {
-        lock (Gate)
+        while (true)
         {
-            if (!Enabled || state != "confirm" || ready == null) throw new ApiError("Hazır güncelleme yok.");
-            approved = true;
-            state = "approved";
-            return Snapshot();
+            lock (Gate)
+            {
+                if (stopping || !Enabled || ready == null) return;
+                lock (Instances.LaunchLock)
+                {
+                    if (App.Running.Count == 0 && App.Preparing == null)
+                    {
+                        restarting = true;
+                        break;
+                    }
+                }
+            }
+            await Task.Delay(3000);
         }
+        Program.CloseForUpdate();
     }
 
     static void Check()
@@ -143,15 +153,16 @@ internal static class Updater
                     File.Move(part, target, true);
                 }
             }
-            bool trusted = PublisherTrust.SamePublisher(target);
+            if (!PublisherTrust.AllowsVerifiedRelease(target)) throw new InvalidDataException("Yayıncı doğrulaması başarısız.");
             lock (Gate)
             {
                 if (active != job || !Enabled) return;
                 path = target;
                 ready = package;
-                state = trusted ? "ready" : "confirm";
+                state = "ready";
                 App.Log($"Corbel {package.Version} hazır.");
             }
+            await RestartWhenIdle();
         }
         catch (Exception e)
         {
@@ -172,18 +183,19 @@ internal static class Updater
             stopping = true;
             active?.Cancel();
             active = null;
-            if (!Enabled || !installed || ready == null || (state != "ready" && !approved)) return;
+            if (!Enabled || !installed || ready == null || state != "ready") return;
             lock (Instances.LaunchLock) if (App.Running.Count != 0 || App.Preparing != null) return;
             try
             {
                 using var file = File.OpenRead(path);
                 Verify(ready, path, file);
-                var setup = new ProcessStartInfo(path) { UseShellExecute = true };
-                if (!approved)
-                {
-                    if (!PublisherTrust.SamePublisher(path)) return;
-                    setup.Arguments = "/SILENT /NORESTART /NOCLOSEAPPLICATIONS /MERGETASKS=\"!resetsharingpreferences,!disableupdates\"";
-                }
+                if (!PublisherTrust.AllowsVerifiedRelease(path)) return;
+                var setup = new ProcessStartInfo(path) { UseShellExecute = false };
+                foreach (var arg in new[] { "/SP-", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART",
+                    "/NOCLOSEAPPLICATIONS", "/MERGETASKS=!resetsharingpreferences,!disableupdates",
+                    "/DIR=" + Path.TrimEndingDirectorySeparator(App.Base) })
+                    setup.ArgumentList.Add(arg);
+                if (restarting) setup.ArgumentList.Add("/CORBELRESTART=1");
                 Process.Start(setup);
             }
             catch (Exception e) { App.Log("Güncelleme kurulamadı: " + e.Message); }

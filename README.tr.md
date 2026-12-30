@@ -2,7 +2,7 @@
 
 [English](README.md) · [Windows için indir](https://github.com/rivendeniz/Corbel-Launcher/releases/latest) · [Code signing policy](CODE_SIGNING_POLICY.md) · [Gizlilik politikası](PRIVACY.md)
 
-2.8.3 imzasızdır. Ayarlar > Görünüm ve dil > Otomatik güncelleme bölümünden güncellemeleri kapatabilirsiniz. Denetim ve indirme varsayılan olarak açıktır. İmzasız sürümler için çıkışta kurulum onayı gerekir. Discord etkinliği varsayılan olarak kapalıdır. Uzak durum paylaşımı varsayılan olarak açıktır. Özel sunucu yoksa Corbel Firebase kullanılır. Ayarlar > Görünüm ve dil > Uzak durum paylaşımı bölümünden kapatabilirsiniz. Paylaşımı kapatırsanız bu tercih korunur. Kurulum sırasında önceki paylaşım izinlerini de kapatabilirsiniz.
+2.8.3 imzasızdır. Ayarlar > Görünüm ve dil > Otomatik güncelleme bölümünden güncellemeleri kapatabilirsiniz. Denetim ve indirme varsayılan olarak açıktır. GitHub üç dakikada bir denetlenir. Oyun kapalıyken güncelleme sessizce kurulur ve launcher yeniden açılır. İmzasız paketlerde resmi GitHub sürümüne ve SHA-256 özetine güvenilir. Discord etkinliği varsayılan olarak kapalıdır. Uzak durum paylaşımı varsayılan olarak açıktır. Özel sunucu yoksa Corbel Firebase kullanılır. Ayarlar > Görünüm ve dil > Uzak durum paylaşımı bölümünden kapatabilirsiniz. Paylaşımı kapatırsanız bu tercih korunur. Kurulum sırasında önceki paylaşım izinlerini de kapatabilirsiniz.
 
 Corbel Launcher 2.8.1 ve sonraki sürümlerde aksi belirtilmedikçe [GNU GPL sürüm 3](LICENSE) (GPL-3.0-only) geçerlidir. 2.8.0 sürümünün [MIT bildirimi](LICENSE-MIT.txt) korunmuştur. CorbelTag modları MIT lisanslıdır. Üçüncü taraf bileşenlerin kendi lisansları geçerlidir.
 

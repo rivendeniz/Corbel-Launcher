@@ -17,9 +17,9 @@ To uninstall, open Windows Settings > Apps > Installed apps and remove Corbel La
 
 ## Automatic updates
 
-Install 2.8.3 manually once if you are on 2.8.1 or earlier. Windows installations check GitHub at startup and hourly by default. Under Settings > Appearance and language, turn off Automatic updates to stop checks, downloads and pending installations. The GitHub link remains available.
+Install 2.8.3 manually once if you are on 2.8.1 or earlier. Windows installations check GitHub at startup and every three minutes by default. Under Settings > Appearance and language, turn off Automatic updates to stop checks, downloads and pending installations. The GitHub link remains available.
 
-The launcher checks the release URL, size, SHA-256 digest and product metadata. On exit with the game closed, unattended installation requires valid Windows signatures from the same certificate on the launcher and installer. Unsigned builds, including 2.8.3, need your approval to open Setup. A certificate change also requires approval.
+The launcher checks the release URL, size, SHA-256 digest and product metadata. The launcher waits for game preparation and gameplay to finish, then silently installs the update and restarts. Signed installations require the same trusted signing certificate. Unsigned installations accept unsigned packages from the official release. This relies on the security of the GitHub repository. The digest alone cannot authenticate a publisher.
 
 ## Code signing policy
 

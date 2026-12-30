@@ -61,6 +61,12 @@ public static class Program
     static void R(string method, string pattern, Handler fn) => Routes.Add((method, new Regex("^" + pattern + "$"), fn));
     static string Q(Dictionary<string, string> q, string k, string d = "") => q.TryGetValue(k, out var v) ? v : d;
     static PhotinoWindow Win;
+    static volatile bool closeForUpdate;
+    internal static void CloseForUpdate()
+    {
+        closeForUpdate = true;
+        Win?.Close();
+    }
     static readonly (string, string, string)[] Presets = { ("turkuaz", "Turkuaz", "#22d3ee"), ("zumrut", "Zümrüt", "#22c55e"), ("okyanus", "Okyanus", "#38bdf8"), ("ametist", "Ametist", "#a855f7"), ("gul", "Gül", "#fb7185"), ("kehribar", "Kehribar", "#f59e0b"), ("kizil", "Kızıl", "#ef4444") };
 
     [STAThread]
@@ -113,7 +119,7 @@ public static class Program
                .SetIconFile(OperatingSystem.IsWindows() ? Path.Combine(App.Base, "riven.ico") : Path.Combine(App.WebDir, "favicon-512.png"))
                .Load(url).WaitForClose();
         }
-        catch (Exception e) { App.Log("Pencere açılamadı, tarayıcı kullanılıyor: " + e.Message); BrowserFallback(url); while ((DateTime.UtcNow - App.Ping).TotalSeconds < 120 && App.Bye == null) Thread.Sleep(1000); }
+        catch (Exception e) { App.Log("Pencere açılamadı, tarayıcı kullanılıyor: " + e.Message); BrowserFallback(url); while (!closeForUpdate && (DateTime.UtcNow - App.Ping).TotalSeconds < 120 && App.Bye == null) Thread.Sleep(1000); }
         Presence.SetOffline();
         bgCts.Cancel();
         listener.Close();
@@ -409,7 +415,6 @@ public static class Program
             }
         });
         R("POST", "/update/settings", (m, q, b) => Updater.Set((bool?)b["enabled"] ?? throw new ApiError("Missing enabled")));
-        R("POST", "/update/approve", (m, q, b) => Updater.Approve());
         R("POST", "/lang", (m, q, b) => { var l = (string)b["lang"]; if (l is not ("tr" or "en")) throw new ApiError("Geçersiz dil."); App.Cfg["lang"] = l; App.SaveCfg(); return new JsonObject { ["lang"] = l }; });
         R("GET", "/discord", (m, q, b) => Discord.Status());
         R("POST", "/discord", (m, q, b) => Discord.Set(b));

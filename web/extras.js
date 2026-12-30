@@ -70,7 +70,7 @@ function autoUpdateRow() {
   };
   return h('div', { class: 'lang-row' }, h('div', {},
     h('div', { class: 'row-title' }, english ? 'Automatic updates' : 'Otomatik güncelleme'),
-    h('div', { class: 'row-sub' }, english ? 'Verified publisher updates install on exit. Others need approval.' : 'Aynı yayıncı imzası doğrulanırsa çıkışta kurulur. Diğer sürümler onay ister.'),
+    h('div', { class: 'row-sub' }, english ? 'Checks GitHub every 3 minutes. Installs silently and restarts the launcher when no game is running.' : 'GitHub 3 dakikada bir kontrol edilir. Oyun kapalıyken güncelleme sessizce kurulur ve launcher yeniden açılır.'),
     status), button);
 }
 

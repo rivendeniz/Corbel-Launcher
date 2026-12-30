@@ -45,13 +45,19 @@ Source: "..\build\win\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Name: "{group}\Corbel Launcher"; Filename: "{app}\Corbel Launcher.exe"; IconFilename: "{app}\riven.ico"
 Name: "{autodesktop}\Corbel Launcher"; Filename: "{app}\Corbel Launcher.exe"; IconFilename: "{app}\riven.ico"; Tasks: desktopicon
 [Tasks]
-Name: "disableupdates"; Description: "Disable automatic update checks and downloads"; Flags: unchecked
+Name: "disableupdates"; Description: "Disable automatic update checks, downloads and silent installation"; Flags: unchecked
 Name: "resetsharingpreferences"; Description: "Disable remote presence (on by default, sends account and activity details to Corbel Firebase unless customized) and Discord activity"; Flags: unchecked
 Name: "desktopicon"; Description: "Masaüstü kısayolu"; Flags: unchecked
 [Run]
+Filename: "{app}\Corbel Launcher.exe"; Flags: nowait skipifnotsilent; Check: RestartAfterUpdate
 Filename: "{app}\Corbel Launcher.exe"; Description: "Corbel Launcher'ı başlat"; Flags: nowait postinstall skipifsilent unchecked
 
 [Code]
+function RestartAfterUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:CORBELRESTART|0}') = '1';
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   DataDir: String;

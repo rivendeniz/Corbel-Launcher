@@ -149,7 +149,7 @@ jobs:
 
             2.8.1 ve öncesi için Setup.exe dosyasını bir kez çalıştırın. Ayarlar > Görünüm ve dil > Otomatik güncelleme seçeneği varsayılan olarak açıktır. İmzasız sürümlerde kurulum onay ister.
 
-            Automatic update checks and downloads are enabled by default. Only matching trusted signatures allow unattended installation on exit. You can turn updates off in Settings.
+            Automatic update checks and downloads are enabled by default. Windows installations check every three minutes and install silently when the game is closed. Unsigned builds rely on GitHub release integrity. You can turn updates off in Settings.
 
             [Code signing policy](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CODE_SIGNING_POLICY.md) · [Privacy policy](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/PRIVACY.md)
 
