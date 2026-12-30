@@ -57,9 +57,10 @@ public static class Presence
 
     public static JsonObject CurrentSnapshot(string status = "online")
     {
-        var info = Auth.Info();
-        var (user, _, _) = Auth.Current();
-        var mode = (string)info["mode"] == "microsoft" ? "microsoft" : "cracked";
+        // Presence only needs the display name. Never refresh credentials on a heartbeat.
+        var account = Auth.Data;
+        var user = (string)account?["name"] ?? App.CfgStr("offline_name", "Player");
+        var mode = account != null ? "microsoft" : "cracked";
         bool mcRunning;
         lock (Instances.LaunchLock) mcRunning = App.Running.Count > 0;
         return new JsonObject
@@ -108,15 +109,29 @@ public static class Presence
         catch { }
     }
 
+    static volatile string sendError = "";
+    public static string SendError => sendError;
+
+    static void SendUpdate(HttpRequestMessage request)
+    {
+        using var response = RemoteHttp.Send(request);
+        response.EnsureSuccessStatusCode();
+        sendError = "";
+    }
+
     public static void PingRemote(string status = "online")
     {
-        var (url, key) = Endpoint();
-        if (url.Length == 0) return;
-        var snap = CurrentSnapshot(status);
-        var cid = (string)snap["client_id"];
-        if (!IsSafeClientId(cid)) return;
         try
         {
+            var (url, key) = Endpoint();
+            if (url.Length == 0)
+            {
+                sendError = Enabled ? "Sunucu ayarları okunamadı" : "";
+                return;
+            }
+            var snap = CurrentSnapshot(status);
+            var cid = (string)snap["client_id"];
+            if (!IsSafeClientId(cid)) throw new InvalidDataException();
             if (url.Contains("firebaseio.com", StringComparison.OrdinalIgnoreCase) || url.Contains("firebasedatabase.app", StringComparison.OrdinalIgnoreCase) || url.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
             {
                 if (url == DefaultServer)
@@ -131,7 +146,7 @@ public static class Presence
                 {
                     Content = new StringContent(snap.ToJsonString(), Encoding.UTF8, "application/json")
                 };
-                RemoteHttp.Send(req).Dispose();
+                SendUpdate(req);
                 return;
             }
 
@@ -153,25 +168,34 @@ public static class Presence
                     post.Headers.TryAddWithoutValidation("Authorization", "Bearer " + key);
                 }
             }
-            RemoteHttp.Send(post).Dispose();
+            SendUpdate(post);
         }
-        catch { }
+        catch (Exception e)
+        {
+            // Never log request URLs, credentials or response bodies.
+            var reason = e switch
+            {
+                HttpRequestException { StatusCode: { } code } => $"HTTP {(int)code}",
+                OperationCanceledException => "Zaman aşımı",
+                HttpRequestException => "Bağlantı hatası",
+                CryptographicException => "Şifreleme hatası",
+                _ => "Durum hazırlanamadı"
+            };
+            if (sendError != reason) App.Log("Uzak durum gönderilemedi: " + reason);
+            sendError = reason;
+        }
     }
 
-    public static void Start(CancellationToken ct)
+    public static Task Start(CancellationToken ct) => Task.Run(async () =>
     {
-        Task.Run(async () =>
+        while (!ct.IsCancellationRequested)
         {
             RecordLocal("online");
             PingRemote("online");
-            while (!ct.IsCancellationRequested)
-            {
-                try { await Task.Delay(TimeSpan.FromSeconds(30), ct); } catch { break; }
-                RecordLocal("online");
-                PingRemote("online");
-            }
-        }, ct);
-    }
+            try { await Task.Delay(TimeSpan.FromSeconds(30), ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
+        }
+    });
 
     public static void SetOffline()
     {
@@ -581,6 +605,7 @@ public static class Admin
                 ["cracked_users"] = cracked,
                 ["source"] = source,
                 ["remote_error"] = remoteError,
+                ["send_error"] = Presence.Enabled ? Presence.SendError : "",
                 ["launcher_version"] = App.Version,
                 ["auto_update_enabled"] = Updater.Enabled
             },

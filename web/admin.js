@@ -274,7 +274,10 @@
         card.querySelector('.sub').textContent = caption;
       }
       const notice = root.querySelector('.presence-notice');
-      notice.textContent = presenceNotice(summary, data.config || {});
+      const sendWarning = summary.send_error
+        ? "Bu cihazın durumu gönderilemedi (" + summary.send_error + "). Sunucu yazma izinlerini ve bağlantıyı kontrol et. Gönderim tekrar denenecek."
+        : "";
+      notice.textContent = [presenceNotice(summary, data.config || {}), sendWarning].filter(Boolean).join(' ');
       notice.style.display = notice.textContent ? '' : 'none';
       const box = root.querySelector('#admin-users-box');
       const left = box.firstElementChild?.scrollLeft || 0;

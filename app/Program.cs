@@ -100,7 +100,7 @@ public static class Program
         Task.Run(() => { try { Instances_TagAll(); } catch (Exception e) { App.Log("Başlangıçta Corbel Tag eşitlenemedi: " + e.Message); } });
         Task.Run(async () => { await Task.Delay(6000, bgCts.Token); try { Crash.ScanOnStartup(); } catch (Exception e) { App.Log("Çökme taraması başarısız: " + e.Message); } }, bgCts.Token);
         if (!Native.CoreReady) App.Log("Yerel çekirdek (riven_core) bulunamadı; dahili C# çekirdeği kullanılıyor, tüm özellikler çalışır.");
-        Task.Run(Auth.AutoLogin); Discord.Start(); Presence.Start(bgCts.Token); Updater.Start(bgCts.Token);
+        Task.Run(Auth.AutoLogin); Discord.Start(); var presenceTask = Presence.Start(bgCts.Token); Updater.Start(bgCts.Token);
         try
         {
             var win = new PhotinoWindow();
@@ -120,9 +120,11 @@ public static class Program
                .Load(url).WaitForClose();
         }
         catch (Exception e) { App.Log("Pencere açılamadı, tarayıcı kullanılıyor: " + e.Message); BrowserFallback(url); while (!closeForUpdate && (DateTime.UtcNow - App.Ping).TotalSeconds < 120 && App.Bye == null) Thread.Sleep(1000); }
-        Presence.SetOffline();
         bgCts.Cancel();
         listener.Close();
+        // Finish the last in-flight write before sending the final offline status.
+        presenceTask.GetAwaiter().GetResult();
+        Presence.SetOffline();
         Updater.OnExit();
     }
     static void Instances_TagAll() { foreach (var i in App.LoadInstances().OfType<JsonObject>()) try { Instances.InstallTagJar(i); } catch (Exception e) { App.Log($"Corbel Tag atlandı ({i["name"]}): {e.Message}"); } }
@@ -243,7 +245,7 @@ public static class Program
     static void Define()
     {
         R("GET", "/state", (m, q, b) => State(q));
-        R("POST", "/bye", (m, q, b) => { App.Bye = DateTime.UtcNow; Presence.SetOffline(); return Ok(); });
+        R("POST", "/bye", (m, q, b) => { App.Bye = DateTime.UtcNow; return Ok(); });
         // Çerçevesiz pencere kontrolleri (küçült / büyüt / kapat / taşı / boyutlandır)
         R("GET", "/win/info", (m, q, b) => new JsonObject { ["native"] = Win != null, ["os"] = OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "mac" : "linux" });
         R("POST", "/win/minimize", (m, q, b) => { try { Win?.SetMinimized(true); } catch { } return Ok(); });
