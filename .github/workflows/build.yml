@@ -70,7 +70,7 @@ jobs:
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
-            if (-not $v) { $v = '2.8.4' }
+            if (-not $v) { $v = '2.8.5' }
           }
           $assemblyVersion = "$v.0"
           dotnet publish app/Corbel.csproj -c Release -r win-x64 --self-contained true -p:Version=$v "-p:AssemblyVersion=$assemblyVersion" "-p:FileVersion=$assemblyVersion" -o build/win
@@ -89,7 +89,7 @@ jobs:
           if ($v -notmatch '^\d+(\.\d+)+$') {
             [xml]$proj = Get-Content app/Corbel.csproj
             $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
-            if (-not $v) { $v = '2.8.4' }
+            if (-not $v) { $v = '2.8.5' }
           }
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=$v packaging/installer.iss
       - name: Code signing (Setup.exe)
@@ -143,10 +143,12 @@ jobs:
 
             Corbel Launcher manages Minecraft installations, mods and profiles on Windows x64. Download the Setup.exe asset below. Back up your worlds before upgrading.
 
-            **2.8.4 ile gelen değişiklikler**
-            - Yönetici paneli, hesapları GitHub yanıtını beklemeden gösterir ve tüm sürümlerin indirmelerini toplar.
+            **2.8.5 ile gelen değişiklikler**
+            - Yönetici paneli eski Firebase kayıtlarını ve 2.8.4 ile gelen şifreli kayıtları birlikte gösterir. Aynı cihaz ve kullanıcı için en güncel kayıt kullanılır.
             - Uzak durum paylaşımı varsayılan olarak açıktır. Özel sunucu yoksa hesap ve oyun durumu Corbel Firebase’e şifrelenerek gönderilir. Kurulumda veya Ayarlar > Görünüm ve dil bölümünde kapatabilirsiniz.
             - Kurulu Windows sürümü GitHub’ı 3 dakikada bir kontrol eder. Oyun kapalıyken yeni sürümü sessizce kurar ve launcher’ı yeniden açar. Önceki sürümden geçişte kurulum onayı gerekebilir.
+
+            The admin dashboard now merges legacy and encrypted Firebase records, keeping the latest snapshot per device and username.
 
             Remote presence is on by default. Account and activity details are encrypted for the administrator on the default Corbel Firebase server. You can disable sharing in Setup or Settings.
 

@@ -63,3 +63,18 @@ Reject(() => UpdatePackage.Select(release, "2.8.2"), "different origin rejected"
 Check(!PublisherTrust.SamePublisher(Environment.ProcessPath), "unsigned app has no trusted publisher");
 Check(PublisherTrust.AllowsVerifiedRelease(Environment.ProcessPath), "unsigned launcher accepts an unsigned candidate after package verification");
 Check(!PublisherTrust.AllowsVerifiedRelease(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".exe")), "missing candidate rejected");
+
+using var reader = System.Security.Cryptography.RSA.Create(2048);
+var users = new Dictionary<string, JsonObject>(StringComparer.OrdinalIgnoreCase);
+var legacy = new JsonObject { ["client_id"] = "old", ["username"] = "Player", ["account_type"] = "cracked", ["last_seen"] = "2026-12-01T12:00:00Z" };
+var broken = (JsonObject)legacy.DeepClone();
+broken["cipher"] = "invalid";
+PresenceEnvelope.Merge(users, new[] { broken }, reader);
+Check(users.Count == 0, "damaged envelope cannot fall back to plaintext");
+PresenceEnvelope.Merge(users, new[] { legacy }, reader);
+Check(users.Count == 1, "legacy Firebase snapshot accepted");
+var newer = (JsonObject)legacy.DeepClone();
+newer["last_seen"] = "2026-12-02T12:00:00Z";
+newer["account_type"] = "microsoft";
+PresenceEnvelope.Merge(users, new[] { newer, legacy }, reader);
+Check(users.Count == 1 && (string)users["old|Player"]["account_type"] == "microsoft", "newest snapshot wins across sources");

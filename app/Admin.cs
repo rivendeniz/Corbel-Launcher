@@ -238,20 +238,7 @@ public static class Presence
                     if (obj["users"] is JsonArray ua) remoteList = ua.OfType<JsonObject>();
                     else remoteList = obj.Select(kv => kv.Value).OfType<JsonObject>();
                 }
-                foreach (var row in remoteList)
-                {
-                    var r = reader != null ? PresenceEnvelope.Read(reader, row) : row;
-                    if (r?["client_id"] is not JsonValue id || !id.TryGetValue<string>(out _)
-                        || r["username"] is not JsonValue name || !name.TryGetValue<string>(out _)
-                        || r["last_seen"] is not JsonValue seen || !seen.TryGetValue<string>(out _)
-                        || r["account_type"] is not JsonValue account || !account.TryGetValue<string>(out _)) continue;
-                    var k = $"{(string)r["client_id"]}|{(string)r["username"]}";
-                    if (byKey.TryGetValue(k, out var localUser)
-                        && DateTimeOffset.TryParse(localUser["last_seen"]?.ToString(), out var localTime)
-                        && (!DateTimeOffset.TryParse(r["last_seen"]?.ToString(), out var remoteTime) || remoteTime <= localTime))
-                        continue;
-                    byKey[k] = (JsonObject)r.DeepClone();
-                }
+                PresenceEnvelope.Merge(byKey, remoteList, reader);
                 source = "remote+local";
             }
             catch (Exception e)

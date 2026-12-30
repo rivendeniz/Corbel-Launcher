@@ -1,5 +1,9 @@
 # Corbel Launcher (eski adı Riven Launcher)
 
+## 2.8.5
+- Yönetici paneli eski Firebase kayıtlarını ve 2.8.4 ile gelen şifreli kayıtları birlikte gösterir. Aynı cihaz ve kullanıcı adı için en güncel kayıt kullanılır.
+- Bozuk şifreli kayıtlar atlanır. Yeni kayıtlar şifreli gönderilmeye devam eder.
+
 ## 2.8.4
 - Yönetici paneli hesapları GitHub yanıtından bağımsız yükler. İndirme toplamına tüm sürümler dahildir.
 - Uzak durum paylaşımı varsayılan olarak açıktır. Özel adres yoksa kayıtlar Corbel Firebase’e şifrelenerek gönderilir. Kurulumda veya ayarlarda kapatılabilir.

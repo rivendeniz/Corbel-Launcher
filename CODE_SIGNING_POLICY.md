@@ -2,7 +2,7 @@
 
 ## Current status
 
-Corbel Launcher 2.8.1, 2.8.2, 2.8.3 and 2.8.4 are unsigned. No approval or signature from the Foundation is claimed. A checksum cannot authenticate the publisher.
+Corbel Launcher 2.8.1, 2.8.2, 2.8.3, 2.8.4 and 2.8.5 are unsigned. No approval or signature from the Foundation is claimed. A checksum cannot authenticate the publisher.
 
 If the project is accepted, releases signed through the program will carry this attribution:
 

@@ -11,7 +11,7 @@ internal static class PresenceEnvelope
     {
         var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "CorbelLauncher", "presence-admin.key");
-        if (!OperatingSystem.IsWindows() || !File.Exists(path)) throw new ApiError("presence-admin.key gerekli");
+        if (!OperatingSystem.IsWindows() || !File.Exists(path)) throw new InvalidOperationException("presence-admin.key gerekli");
         var bytes = ProtectedData.Unprotect(File.ReadAllBytes(path), null, DataProtectionScope.CurrentUser);
         var rsa = RSA.Create();
         try
@@ -45,7 +45,39 @@ internal static class PresenceEnvelope
         finally { CryptographicOperations.ZeroMemory(key); }
     }
 
-    public static JsonObject Read(RSA reader, JsonObject row)
+    // Firebase contains both pre-2.8.4 snapshots and encrypted envelopes.
+    // Never fall back to plaintext fields on a damaged envelope.
+    public static void Merge(Dictionary<string, JsonObject> users, IEnumerable<JsonObject> rows, RSA reader)
+    {
+        foreach (var row in rows)
+        {
+            bool encrypted = row.ContainsKey("wrapped") || row.ContainsKey("nonce")
+                || row.ContainsKey("tag") || row.ContainsKey("cipher");
+            var snapshot = encrypted && reader != null ? Read(reader, row) : row;
+            if (snapshot == null) continue;
+            string Text(string field) => snapshot[field] is JsonValue v && v.TryGetValue<string>(out var value)
+                ? value.Trim() : "";
+            var id = Text("client_id");
+            var name = Text("username");
+            var type = Text("account_type").ToLowerInvariant();
+            if (id.Length is 0 or > 64 || name.Length is 0 or > 128 || id.Contains('|')
+                || type is not ("microsoft" or "cracked" or "offline")
+                || !DateTimeOffset.TryParse(Text("last_seen"), out var seen)) continue;
+            var key = $"{id}|{name}";
+            if (users.TryGetValue(key, out var previous)
+                && DateTimeOffset.TryParse(previous["last_seen"]?.ToString(), out var last)
+                && seen <= last) continue;
+            users[key] = new JsonObject
+            {
+                ["client_id"] = id, ["username"] = name, ["account_type"] = type,
+                ["last_seen"] = seen.UtcDateTime.ToString("o"), ["status"] = Text("status"),
+                ["version"] = Text("version"), ["os"] = Text("os"),
+                ["mc_running"] = snapshot["mc_running"] is JsonValue flag && flag.TryGetValue<bool>(out var running) && running
+            };
+        }
+    }
+
+    static JsonObject Read(RSA reader, JsonObject row)
     {
         byte[] Field(string name) => Convert.FromBase64String((string)row[name] ?? "");
         try
