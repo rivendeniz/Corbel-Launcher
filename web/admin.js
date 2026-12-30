@@ -65,8 +65,8 @@
         adminToken = res.admin_token || '';
         if (close) close();
         toast('Yönetici paneli açıldı');
-        location.hash = '#/admin';
-        if (typeof route === 'function') route();
+        if (location.hash === '#/admin') route();
+        else location.hash = '#/admin';
       } catch (e) {
         toast(e.message, 'error');
       }
@@ -237,10 +237,20 @@
       );
     }
 
-    const data = await adminApi('/admin/dashboard' + (forceGh ? '?force=1' : ''));
+    const data = await adminApi('/admin/dashboard?github=0');
     lastDash = data;
     const s = data.summary || {};
-    const gh = data.github || {};
+    const repo = data.config?.stats_repo || 'rivendeniz/Corbel-Launcher';
+    const count = h('span', { class: 'val' }, '…');
+    const detail = h('span', { class: 'sub' }, repo);
+    const releases = h('div', {}, 'GitHub verileri yükleniyor…');
+    adminApi('/admin/github' + (forceGh ? '?force=1' : ''))
+      .catch(error => ({ ok: false, repo, error: error.message }))
+      .then(gh => {
+        count.textContent = gh.ok ? gh.total_downloads.toLocaleString('tr-TR') : '—';
+        detail.textContent = gh.ok ? (gh.latest_tag || repo) : 'Veri alınamadı';
+        releases.replaceChildren(renderGithub(gh));
+      });
     const users = data.users || [];
 
     const msPct = s.total_users ? Math.round((s.microsoft_users / s.total_users) * 100) : 0;
@@ -290,8 +300,7 @@
         ),
         h('div', { class: 'admin-kpi gh' },
           h('span', { class: 'lbl' }, 'GitHub İndirme'),
-          h('span', { class: 'val' }, (gh.total_downloads || 0).toLocaleString('tr-TR')),
-          h('span', { class: 'sub' }, gh.latest_tag ? `Son: ${gh.latest_tag}` : (gh.repo || ''))
+          count, detail
         )
       ),
 
@@ -325,9 +334,9 @@
       h('section', { class: 'admin-card' },
         h('div', { class: 'admin-card-head' },
           h('h3', {}, 'GitHub İndirme & Sürüm İstatistikleri'),
-          h('span', { class: 'muted', style: 'font-size:12px' }, `Repo: ${gh.repo || 'rivendeniz/Corbel-Launcher'}`)
+          h('span', { class: 'muted', style: 'font-size:12px' }, `Repo: ${repo}`)
         ),
-        renderGithub(gh)
+        releases
       )
     );
   }

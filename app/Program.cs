@@ -437,7 +437,8 @@ public static class Program
         R("POST", "/admin/login", (m, q, b) => Admin.Login((string)b["pin"] ?? ""));
         R("POST", "/admin/logout", (m, q, b) => Admin.Logout());
         R("POST", "/admin/pin", (m, q, b) => Admin.ChangePin((string)b["old_pin"] ?? "", (string)b["new_pin"] ?? ""));
-        R("GET", "/admin/dashboard", (m, q, b) => Admin.Dashboard(Q(q, "force") == "1"));
+        R("GET", "/admin/dashboard", (m, q, b) => Admin.Dashboard(Q(q, "force") == "1", Q(q, "github") != "0"));
+        R("GET", "/admin/github", (m, q, b) => Admin.GitHubStats(Q(q, "force") == "1"));
         R("GET", "/admin/config", (m, q, b) => Admin.GetConfig());
         R("POST", "/admin/config", (m, q, b) => Admin.SaveConfig(b));
     }

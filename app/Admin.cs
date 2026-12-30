@@ -186,8 +186,12 @@ public static class Presence
                 string fetchUrl = url;
                 if (url.Contains("supabase.co", StringComparison.OrdinalIgnoreCase) && !url.Contains("select=", StringComparison.OrdinalIgnoreCase))
                     fetchUrl += (url.Contains('?') ? "&" : "?") + "select=*&order=last_seen.desc&limit=500";
-                else if ((url.Contains("firebaseio.com", StringComparison.OrdinalIgnoreCase) || url.Contains("firebasedatabase.app", StringComparison.OrdinalIgnoreCase)) && !url.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
-                    fetchUrl = url.TrimEnd('/') + ".json" + (string.IsNullOrEmpty(key) ? "" : $"?auth={Uri.EscapeDataString(key)}");
+                else if (url.Contains("firebaseio.com", StringComparison.OrdinalIgnoreCase) || url.Contains("firebasedatabase.app", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!url.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                        fetchUrl = url.TrimEnd('/') + ".json";
+                    if (!string.IsNullOrEmpty(key)) fetchUrl += $"?auth={Uri.EscapeDataString(key)}";
+                }
 
                 using var req = new HttpRequestMessage(HttpMethod.Get, fetchUrl);
                 if (!string.IsNullOrEmpty(key))
@@ -218,6 +222,10 @@ public static class Presence
                 foreach (var r in remoteList)
                 {
                     var k = $"{(string)r["client_id"]}|{(string)r["username"]}";
+                    if (byKey.TryGetValue(k, out var localUser)
+                        && DateTimeOffset.TryParse(localUser["last_seen"]?.ToString(), out var localTime)
+                        && (!DateTimeOffset.TryParse(r["last_seen"]?.ToString(), out var remoteTime) || remoteTime <= localTime))
+                        continue;
                     byKey[k] = (JsonObject)r.DeepClone();
                 }
                 source = "remote+local";
@@ -460,11 +468,20 @@ public static class Admin
         try
         {
             var repoInfo = Net.Json($"https://api.github.com/repos/{repo}", hdrs.ToArray());
-            var releasesNode = Net.Json($"https://api.github.com/repos/{repo}/releases?per_page=30", hdrs.ToArray()) as JsonArray ?? new JsonArray();
+            IEnumerable<JsonObject> Releases()
+            {
+                for (int page = 1; ; page++)
+                {
+                    var batch = Net.Json($"https://api.github.com/repos/{repo}/releases?per_page=100&page={page}", hdrs.ToArray())
+                        as JsonArray ?? throw new ApiError("GitHub sürüm listesi okunamadı.");
+                    foreach (var release in batch.OfType<JsonObject>()) yield return release;
+                    if (batch.Count < 100) yield break;
+                }
+            }
 
             long totalDownloads = 0;
             var releasesOut = new JsonArray();
-            foreach (var rel in releasesNode.OfType<JsonObject>())
+            foreach (var rel in Releases())
             {
                 long relDownloads = 0;
                 var assetsOut = new JsonArray();
@@ -531,7 +548,7 @@ public static class Admin
         }
     }
 
-    public static JsonObject Dashboard(bool forceGithub = false)
+    public static JsonObject Dashboard(bool forceGithub = false, bool includeGithub = true)
     {
         var (users, source, remoteError) = Presence.FetchAllUsers();
         int total = users.Count;
@@ -555,7 +572,7 @@ public static class Admin
                 ["auto_update_enabled"] = Updater.Enabled
             },
             ["users"] = users,
-            ["github"] = GitHubStats(forceGithub),
+            ["github"] = includeGithub ? GitHubStats(forceGithub) : null,
             ["config"] = GetConfig()
         };
     }
