@@ -815,7 +815,7 @@ function showLogin() {
     } catch (_) { /* yoksay */ }
     resolveWin();
 
-    // Üst çubuktan sürükleme (WebView2 -webkit-app-region'ı zaten işler; işlemeyen ortamlarda bu yedek çalışır)
+    // Tauri pencere konumunu fiziksel piksel olarak alır.
     const bar = document.getElementById('topbar');
     if (bar) {
       bar.addEventListener('dblclick', (e) => { if (!e.target.closest('button,a,input,select,textarea,.who')) call('maximize', {}); });

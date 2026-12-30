@@ -986,7 +986,6 @@ h2::after { background: linear-gradient(90deg, rgba(var(--glow), .5), transparen
 .native .app { grid-template-rows: 96px 1fr 46px; }
 .native .topbar { padding: 40px 26px 0; align-items: center; height: 96px; box-sizing: border-box; }
 .pywebview-drag-region { -webkit-user-select: none; user-select: none; }
-.native .topbar { -webkit-app-region: drag; app-region: drag; }
 .native .topbar button, .native .topbar a, .native .topbar input, .native .topbar select, .native .topbar .who, .native .topbar [onclick] { -webkit-app-region: no-drag; app-region: no-drag; }
 .winctl, .winctl .wc, .rz { -webkit-app-region: no-drag; app-region: no-drag; }
 .native::after { content: ""; position: fixed; inset: 0; border: 1px solid rgba(255,255,255,.14); pointer-events: none; z-index: 10001; }

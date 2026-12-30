@@ -266,14 +266,15 @@ static class Png
 public static class App
 {
     public const string Name = "Corbel Launcher", DefaultVersion = "1.21.11";
-    public static readonly string Version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "2.8.6";
+    public static readonly string Version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "3.0.0";
     public static readonly string Ua = $"Corbel/{Version} (kisisel kullanim)";
     public const string UpdateRepo = UpdatePackage.Repo;
     public const string DefaultStatsRepo = "rivendeniz/Corbel-Launcher";
-    public static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".riven");
+    public static readonly bool Sandbox = Environment.GetCommandLineArgs().Contains("--sandbox");
+    public static readonly string Home = Sandbox ? Path.Combine(AppContext.BaseDirectory, "sandbox") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".corbel-tauri");
     public static readonly string InstancesDir = Path.Combine(Home, "instances"), ConfigFile = Path.Combine(Home, "config.json"), InstancesFile = Path.Combine(Home, "instances.json");
     public static readonly string Base = AppContext.BaseDirectory, WebDir = Path.Combine(Base, "web");
-    public static readonly string Shared = OperatingSystem.IsWindows()
+    public static readonly string Shared = Sandbox ? Path.Combine(Home, "minecraft") : OperatingSystem.IsWindows()
         ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft")
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".minecraft");
     public static readonly string[] IconKeys = { "diamond", "star", "heart", "sword", "shield", "skull", "potion", "chest", "bolt", "compass", "pickaxe", "anvil" };
