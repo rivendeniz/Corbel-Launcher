@@ -9,7 +9,7 @@ Windows installations contact GitHub at startup and hourly by default. Requests 
 
 ## Before installation
 
-Discord activity is off by default. New profiles have no presence server. Saving an HTTPS server in administrator settings starts remote sharing automatically unless you uncheck the sharing option. Existing server addresses without a saved preference also enable sharing. An explicit off preference persists across restarts. On an upgrade, select "Disable Discord activity and remote presence sharing" in Setup to turn both off at the next launch. Leaving that option clear keeps existing preferences. Uncheck the launch option to review your configuration before starting. Older releases, including 2.8.0, may send presence data automatically.
+Discord activity is off by default. Remote presence starts automatically on new and upgraded profiles unless previously disabled. Without a custom server, the launcher uses Corbel Firebase. Turn sharing off in Settings → Appearance and language → Remote presence or select the disable option in Setup before first launch. Clearing the custom address restores the default. An explicit off preference persists across restarts. On an upgrade, select "Disable Discord activity and remote presence sharing" in Setup to turn both off at the next launch. Leaving that option clear keeps existing preferences. Uncheck the launch option to review your configuration before starting. Older releases, including 2.8.0, may send presence data automatically.
 
 ## Data on your computer
 
@@ -28,7 +28,7 @@ Each contacted service can receive your IP address, request time, client informa
 - Release pages and administrator statistics use [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Statistics requests can include a configured GitHub token.
 - When normal DNS resolution fails, the launcher may send the requested hostname to [Cloudflare](https://www.cloudflare.com/privacypolicy/) over HTTPS.
 - If enabled in Discord settings, Rich Presence sends activity to the local [Discord client](https://discord.com/privacy). This can display game version, start time and optionally the instance name. Disable the integration to stop sharing.
-- When sharing is active, the configured HTTPS server receives presence updates at startup, about every 30 seconds and on exit when possible. Updates include the installation ID, username, account type, launcher version, operating system, game status and time. Administrators can also retrieve presence records. Review the server operator's privacy practices before enabling this option. Disable remote sharing to stop future updates.
+- When sharing is active, the configured HTTPS server receives presence updates at startup, about every 30 seconds and on exit when possible. Updates include the installation ID, username, account type, launcher version, operating system, game status and time. The default destination is corbel-launcher-default-rtdb.europe-west1.firebasedatabase.app/corbel_presence. New default records are encrypted for the administrator before upload. A stable hash of the installation ID, record size and update activity remain visible. Older plaintext records are not migrated. The database currently allows unauthenticated reads and writes, so records are not proof of identity and can be forged or erased. Custom servers receive unencrypted JSON over HTTPS. Disable remote sharing to stop future updates.
 
 ## Retention and removal
 

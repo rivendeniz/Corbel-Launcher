@@ -8,7 +8,7 @@ Corbel Launcher is an open-source Minecraft launcher for Windows. Keep different
 
 1. Open [Releases](https://github.com/rivendeniz/Corbel-Launcher/releases) and download the Windows Setup.exe and SHA256SUMS.txt for the same version. The JAR files are companion mods.
 2. In PowerShell, open the download folder and run `Get-FileHash .\Corbel-Launcher-2.8.3-Setup.exe -Algorithm SHA256`. Compare the result with the entry in SHA256SUMS.txt. Stop if it differs. A matching hash checks file integrity. It cannot establish publisher identity.
-3. Run Setup, read the privacy notice and review the sharing options. **Version 2.8.3 is unsigned.** If Windows or your antivirus blocks a file, keep protection enabled and report the detection name, version and file hash.
+3. Run Setup and review the sharing options. Remote presence uses Corbel Firebase by default. To opt out before launch, select the option to disable sharing in Setup. **Version 2.8.3 is unsigned.** If Windows or your antivirus blocks a file, keep protection enabled and report the detection name, version and file hash.
 4. Open Corbel Launcher, sign in with Microsoft or select an offline profile, then create an instance. Select a Minecraft version and optional mod loader before playing. Online features may require a licensed account.
 
 The launcher adjusts memory, Java options and game settings based on hardware. Back up worlds and customized settings before upgrading. Modrinth and CurseForge content is available for supported versions. Some CurseForge files require a manual download. Review third-party mods before installing them.

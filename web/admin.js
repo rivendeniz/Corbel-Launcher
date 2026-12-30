@@ -14,6 +14,7 @@
     if (!(cfg.sharing_requested ?? cfg.telemetry_enabled)) return 'Sunucu adresi kayıtlı. Bu cihazda paylaşım kapalı olduğu için yalnızca yerel kayıtlar gösteriliyor. Ayarlar → Uzak durum paylaşımı seçeneğini açıp kaydet.';
     if (!/^https:\/\//i.test(url)) return 'Sunucu adresi geçersiz. Ayarlar bölümünde HTTPS adresini kontrol et.';
     const error = summary.remote_error || '';
+    if (error.includes('presence-admin.key')) return 'Firebase kayıtlarını okumak için bu Windows hesabında yönetici anahtarı gerekiyor. Yalnızca yerel kayıtlar gösteriliyor.';
     if (/\b(401|403)\b/.test(error)) return 'Sunucu okuma izni vermedi. API anahtarını ve erişim izinlerini kontrol et. Yalnızca yerel kayıtlar gösteriliyor.';
     if (/\b404\b/.test(error)) return 'Sunucu yolu bulunamadı. Kayıtlı adresi kontrol et. Yalnızca yerel kayıtlar gösteriliyor.';
     if (!error) return 'Paylaşım açık ancak bağlantı başlatılamadı. Kayıtlı adresi ve gerekiyorsa API anahtarını kontrol et.';
@@ -98,7 +99,7 @@
     openModal('Admin Paneli Ayarları', h('div', { class: 'form-col' },
       h('label', { class: 'lbl' }, 'GitHub İstatistik Reposu (owner/repo)', repoInp),
       h('label', { class: 'lbl' }, 'GitHub Token (opsiyonel, rate-limit için)', ghTokInp),
-      h('label', { class: 'lbl' }, share, ' Uzak durum paylaşımı · HTTPS adresi kaydedildiğinde otomatik başlat. Kullanıcı adımı, istemci kimliğimi, hesap türümü, işletim sistemimi, sürümümü ve oyun durumumu aşağıdaki sunucuyla paylaş'),
+      h('label', { class: 'lbl' }, share, ' Uzak durum paylaşımı · Adres boşsa Corbel Firebase kullanılır. Kullanıcı adımı, istemci kimliğimi, hesap türümü, işletim sistemimi, sürümümü ve oyun durumumu aşağıdaki sunucuyla paylaş'),
       h('label', { class: 'lbl' }, 'Uzak Telemetry URL (Supabase / Firebase / REST)', telUrlInp),
       h('label', { class: 'lbl' }, 'Telemetry API Key', telKeyInp),
       h('details', {},

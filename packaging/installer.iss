@@ -46,7 +46,7 @@ Name: "{group}\Corbel Launcher"; Filename: "{app}\Corbel Launcher.exe"; IconFile
 Name: "{autodesktop}\Corbel Launcher"; Filename: "{app}\Corbel Launcher.exe"; IconFilename: "{app}\riven.ico"; Tasks: desktopicon
 [Tasks]
 Name: "disableupdates"; Description: "Disable automatic update checks and downloads"; Flags: unchecked
-Name: "resetsharingpreferences"; Description: "Disable Discord activity and remote presence sharing, including saved preferences"; Flags: unchecked
+Name: "resetsharingpreferences"; Description: "Disable remote presence (on by default, sends account and activity details to Corbel Firebase unless customized) and Discord activity"; Flags: unchecked
 Name: "desktopicon"; Description: "Masaüstü kısayolu"; Flags: unchecked
 [Run]
 Filename: "{app}\Corbel Launcher.exe"; Description: "Corbel Launcher'ı başlat"; Flags: nowait postinstall skipifsilent unchecked

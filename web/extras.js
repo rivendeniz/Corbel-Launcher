@@ -24,6 +24,28 @@ function applyAccent(hex) {
   currentAccent = hex;
 }
 
+function presenceRow() {
+  const en = LANG === 'en';
+  const title = en ? 'Remote presence' : 'Uzak durum paylaşımı';
+  const button = h('button', { class: 'btn small', role: 'switch', 'aria-label': title }, '…');
+  async function refresh(options) {
+    button.disabled = true;
+    try {
+      const { enabled } = await api('/presence/settings', options);
+      button.setAttribute('aria-checked', String(enabled));
+      button.textContent = enabled ? (en ? 'On' : 'Açık') : (en ? 'Off' : 'Kapalı');
+    } catch (e) { toast(e.message, 'error'); }
+    finally { button.disabled = false; }
+  }
+  button.onclick = () => refresh({ method: 'POST', body: { enabled: button.getAttribute('aria-checked') !== 'true' } });
+  refresh();
+  return h('div', { class: 'lang-row' }, h('div', {},
+    h('div', { class: 'row-title' }, title),
+    h('div', { class: 'row-sub', style: 'white-space:normal' }, en
+      ? 'Shares username, installation ID, account type, OS, version, game status and time with the admin server (Corbel Firebase by default).'
+      : 'Kullanıcı adı, kurulum kimliği, hesap türü, işletim sistemi, sürüm, oyun durumu ve zamanı yönetici sunucusuna gönderir. Varsayılan sunucu Corbel Firebase.')), button);
+}
+
 function autoUpdateRow() {
   const english = LANG === 'en';
   const button = h('button', { class: 'btn small', role: 'switch',
@@ -95,6 +117,7 @@ function themePanel() {
     h('div', { class: 'lang-row' }, h('div', {}, h('div', { class: 'row-title' }, 'Dil'),
       h('div', { class: 'row-sub' }, 'Arayüz dilini seç')), langSeg),
     autoUpdateRow(),
+    presenceRow(),
     h('div', { class: 'lang-row' }, h('div', {}, h('div', { class: 'row-title' }, 'Güncellemeler'),
       h('div', { class: 'row-sub' }, tr('Sürüm') + ' ' + ((typeof S !== 'undefined' && S && S.app_version) || ''))),
       h('button', { class: 'btn small', onclick: async () => {

@@ -8,17 +8,28 @@ namespace Riven;
 
 public static class Presence
 {
+    public const string DefaultServer = "https://corbel-launcher-default-rtdb.europe-west1.firebasedatabase.app/corbel_presence";
+    public static string Server
+    {
+        get
+        {
+            var url = App.CfgStr("telemetry_url").Trim().TrimEnd('/');
+            return url == "" || url == DefaultServer + ".json" || url == new Uri(DefaultServer).GetLeftPart(UriPartial.Authority)
+                ? DefaultServer : url;
+        }
+    }
     public static bool SharingRequested => !App.Cfg.ContainsKey("telemetry_enabled")
         || (App.Cfg["telemetry_enabled"] is JsonValue v && v.TryGetValue<bool>(out var enabled) && enabled);
-    public static bool Enabled => SharingRequested && ValidEndpoint(App.CfgStr("telemetry_url").Trim());
+    public static bool Enabled => SharingRequested && ValidEndpoint(Server);
     public static bool ValidEndpoint(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri)
         && uri.Scheme == Uri.UriSchemeHttps && !string.IsNullOrEmpty(uri.Host) && uri.UserInfo.Length == 0;
     static (string url, string key) Endpoint()
     {
         lock (App.DataLock)
         {
-            var url = App.CfgStr("telemetry_url").Trim();
+            var url = Server;
             if (!Enabled || !ValidEndpoint(url)) return ("", "");
+            if (url == DefaultServer) return (url, "");
             var key = AdminSecrets.Read(App.Cfg, "telemetry_key");
             if (key.Length == 0 && App.Cfg.ContainsKey("dpapi_v1_telemetry_key")) return ("", "");
             return (url, key);
@@ -108,6 +119,11 @@ public static class Presence
         {
             if (url.Contains("firebaseio.com", StringComparison.OrdinalIgnoreCase) || url.Contains("firebasedatabase.app", StringComparison.OrdinalIgnoreCase) || url.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
             {
+                if (url == DefaultServer)
+                {
+                    snap = PresenceEnvelope.Seal(snap);
+                    cid = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(cid)));
+                }
                 var baseUrl = url.TrimEnd('/');
                 if (baseUrl.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) baseUrl = baseUrl[..^5];
                 var target = $"{baseUrl}/{Uri.EscapeDataString(cid)}.json" + (string.IsNullOrEmpty(key) ? "" : $"?auth={Uri.EscapeDataString(key)}");
@@ -185,6 +201,7 @@ public static class Presence
         {
             try
             {
+                using var reader = url == DefaultServer ? PresenceEnvelope.OpenReader() : null;
                 string fetchUrl = url;
                 if (url.Contains("supabase.co", StringComparison.OrdinalIgnoreCase) && !url.Contains("select=", StringComparison.OrdinalIgnoreCase))
                     fetchUrl += (url.Contains('?') ? "&" : "?") + "select=*&order=last_seen.desc&limit=500";
@@ -221,8 +238,13 @@ public static class Presence
                     if (obj["users"] is JsonArray ua) remoteList = ua.OfType<JsonObject>();
                     else remoteList = obj.Select(kv => kv.Value).OfType<JsonObject>();
                 }
-                foreach (var r in remoteList)
+                foreach (var row in remoteList)
                 {
+                    var r = reader != null ? PresenceEnvelope.Read(reader, row) : row;
+                    if (r?["client_id"] is not JsonValue id || !id.TryGetValue<string>(out _)
+                        || r["username"] is not JsonValue name || !name.TryGetValue<string>(out _)
+                        || r["last_seen"] is not JsonValue seen || !seen.TryGetValue<string>(out _)
+                        || r["account_type"] is not JsonValue account || !account.TryGetValue<string>(out _)) continue;
                     var k = $"{(string)r["client_id"]}|{(string)r["username"]}";
                     if (byKey.TryGetValue(k, out var localUser)
                         && DateTimeOffset.TryParse(localUser["last_seen"]?.ToString(), out var localTime)
@@ -412,7 +434,7 @@ public static class Admin
             ["update_repo"] = App.UpdateRepo,
             ["auto_update_enabled"] = Updater.Enabled,
             ["has_github_token"] = !string.IsNullOrEmpty(ghTok),
-            ["telemetry_url"] = App.CfgStr("telemetry_url"),
+            ["telemetry_url"] = Presence.Server,
             ["telemetry_enabled"] = Presence.Enabled,
             ["sharing_requested"] = Presence.SharingRequested,
             ["has_telemetry_key"] = !string.IsNullOrEmpty(telKey),
@@ -427,10 +449,11 @@ public static class Admin
             var next = (JsonObject)App.Cfg.DeepClone();
             if (b["telemetry_url"] != null || b["telemetry_enabled"] != null)
             {
-                var target = ((string)b["telemetry_url"] ?? App.CfgStr("telemetry_url")).Trim();
+                var target = ((string)b["telemetry_url"] ?? Presence.Server).Trim();
                 bool enabled = (bool?)b["telemetry_enabled"] ?? Presence.SharingRequested;
+                if (target.Length == 0) target = Presence.DefaultServer;
                 if (enabled && target.Length > 0 && !Presence.ValidEndpoint(target)) throw new ApiError("Geçerli bir HTTPS adresi girin.");
-                if (target != App.CfgStr("telemetry_url").Trim()) AdminSecrets.Set(next, "telemetry_key", "");
+                if (target != Presence.Server) AdminSecrets.Set(next, "telemetry_key", "");
                 next["telemetry_enabled"] = enabled;
             }
             if (b["stats_repo"] != null)

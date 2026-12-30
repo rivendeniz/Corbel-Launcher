@@ -399,6 +399,15 @@ public static class Program
             if (b["glass"] != null) App.Cfg["ui_glass"] = Math.Clamp((int)b["glass"], 0, 100); if (b["hud"] != null) App.Cfg["ui_hud"] = (bool)b["hud"]; App.SaveCfg();
             return new JsonObject { ["ui_accent"] = App.CfgStr("ui_accent", "#22d3ee"), ["ui_glass"] = (int?)App.Cfg["ui_glass"] ?? 62, ["ui_hud"] = (bool?)App.Cfg["ui_hud"] ?? true };
         });
+        R("GET", "/presence/settings", (m, q, b) => new JsonObject { ["enabled"] = Presence.Enabled });
+        R("POST", "/presence/settings", (m, q, b) => {
+            lock (App.DataLock)
+            {
+                App.Cfg["telemetry_enabled"] = (bool?)b["enabled"] ?? throw new ApiError("Missing enabled");
+                App.SaveCfg();
+                return new JsonObject { ["enabled"] = Presence.Enabled };
+            }
+        });
         R("POST", "/update/settings", (m, q, b) => Updater.Set((bool?)b["enabled"] ?? throw new ApiError("Missing enabled")));
         R("POST", "/update/approve", (m, q, b) => Updater.Approve());
         R("POST", "/lang", (m, q, b) => { var l = (string)b["lang"]; if (l is not ("tr" or "en")) throw new ApiError("Geçersiz dil."); App.Cfg["lang"] = l; App.SaveCfg(); return new JsonObject { ["lang"] = l }; });
