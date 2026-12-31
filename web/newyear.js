@@ -303,32 +303,53 @@
   chip.innerHTML = STAR + '<span></span>';
   const chipTxt = chip.querySelector('span');
   const p2 = (n) => String(n).padStart(2, '0');
-  let lastShowYear = 0, lastHtml = '';
-  function tick() {
-    const now = new Date(), m = now.getMonth(), d = now.getDate(), y = now.getFullYear();
-    const en = typeof LANG !== 'undefined' && LANG === 'en';
-    const tt = (s) => (typeof tr === 'function' ? tr(s) : s);
-    let html;
-    if (m === 0 && d <= 7) {
-      html = `<b>${y}</b> · ${tt('Mutlu yıllar!')}`;
-      if (d === 1 && now.getHours() === 0 && now.getMinutes() === 0 && now.getSeconds() < 30 && lastShowYear !== y) { lastShowYear = y; window.nyFireworks(14); }
-    } else {
-      const target = new Date(y + 1, 0, 1), ms = Math.max(0, target - now), sec = Math.floor(ms / 1000);
-      const days = Math.floor(sec / 86400), hh = Math.floor(sec % 86400 / 3600), mm = Math.floor(sec % 3600 / 60), ss = sec % 60;
-      const clock = `${p2(hh)}:${p2(mm)}:${p2(ss)}`;
-      if (m === 11 && d === 31 && sec <= 10 && sec > 0) html = `<b>${sec}</b>`;
-      else if (days === 0) html = en ? `<b>${clock}</b> to ${y + 1}` : `Yeni yıla <b>${clock}</b>`;
-      else html = en ? `<b>${days}</b> day${days > 1 ? 's' : ''} <b>${clock}</b> to ${y + 1}` : `Yeni yıla <b>${days}</b> gün <b>${clock}</b>`;
-      if (m === 11 && d === 31 && sec <= 0 && lastShowYear !== y + 1) { lastShowYear = y + 1; window.nyFireworks(14); }
-    }
-    if (html !== lastHtml) { lastHtml = html; chipTxt.innerHTML = html; }
-  }
 
-  /* ------------------------------------------------ aç / kapat */
-  const sync = () => { if (on()) { tick(); loop(); } };
+  // Europe/Istanbul at the 2027 boundary. Use an absolute instant in every locale.
+  const midnight = Date.parse('2027-01-01T00:00:00+03:00');
+  let timer;
+  const greeting = document.createElement('span');
+  greeting.className = 'corbel-2027';
+  greeting.setAttribute('role', 'status');
+  const bar = document.getElementById('topbar');
+  function mountGreeting() {
+    if (bar && greeting.parentNode !== bar) bar.prepend(greeting);
+  }
+  function tick() {
+    clearTimeout(timer);
+    const remaining = midnight - Date.now();
+    const en = typeof LANG !== 'undefined' && LANG === 'en';
+    if (remaining <= 0) {
+      const label = en ? 'Happy New Year' : 'Mutlu Yıllar';
+      if (!root.hasAttribute('data-celebrate-2027')) {
+        root.setAttribute('data-celebrate-2027', '');
+        mountGreeting();
+        if (bar) new MutationObserver(mountGreeting).observe(bar, { childList: true });
+      }
+      if (greeting.textContent !== label + ' 2027') {
+        greeting.textContent = label + ' 2027';
+        chipTxt.textContent = greeting.textContent;
+      }
+      return;
+    }
+    if (document.hidden) return;
+    if (!on()) {
+      timer = setTimeout(tick, Math.min(remaining, 60000));
+      return;
+    }
+    const sec = Math.ceil(remaining / 1000);
+    const days = Math.floor(sec / 86400);
+    const clock = [Math.floor(sec / 3600) % 24, Math.floor(sec / 60) % 60, sec % 60].map(p2).join(':');
+    const prefix = days ? days + (en ? (days === 1 ? ' day ' : ' days ') : ' gün ') : '';
+    chipTxt.textContent = sec <= 10 ? String(sec) : (en ? prefix + clock + ' to 2027' : 'Yeni yıla ' + prefix + clock);
+    timer = setTimeout(tick, remaining % 1000 || 1000);
+  }
+  document.addEventListener('visibilitychange', tick);
+  addEventListener('pageshow', tick);
+  addEventListener('focus', tick);
+
+  const sync = () => { tick(); if (on()) loop(); };
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   addEventListener('resize', () => { clearTimeout(resize.t); resize.t = setTimeout(resize, 150); });
-  setInterval(() => { if (on() && !document.hidden) tick(); }, 1000);
   window.nyRebuild = resize;   // ayar değişince kar/orman/ışık yeniden kurulur
   resize(); sync();
 })();

@@ -88,3 +88,28 @@ html[data-theme="newyear"] #login-root .lg-go { background: linear-gradient(135d
 
 /* ---- karşılama (wl) ekranı: üst ışık zinciri splash'in de üstünde ---- */
 html[data-theme="newyear"] body:has(.wl) #ny-lights { z-index: 5001; }
+
+/* Keep the fireworks control in winter mode and use the header in other themes. */
+.corbel-2027, html[data-celebrate-2027] #ny-chip > span {
+  display:inline-flex; align-items:center; gap:7px; white-space:nowrap;
+  color:#fff3cf; font:700 14px/1.4 "Segoe UI",sans-serif;
+  text-shadow:0 1px 4px #201335;
+}
+.corbel-2027 {
+  order:-1; margin-right:auto; min-width:0; overflow:hidden; pointer-events:none;
+  padding:6px 13px; border-radius:20px; border:1px solid #ffdb9159;
+  background:linear-gradient(115deg,#272343,#593261 64%,#704040);
+}
+.corbel-2027::before { content:"✦"; color:#ffcf71; font-size:18px }
+html[data-celebrate-2027] body .app #topbar.topbar:has(.corbel-2027)::before { display:none }
+html[data-theme=newyear]:not([data-ny-chip=off]) .corbel-2027 { display:none }
+@media (prefers-reduced-motion:no-preference) {
+  .corbel-2027, html[data-celebrate-2027] #ny-chip > span { animation:corbel-arrive .65s ease-out }
+  .corbel-2027::before, html[data-celebrate-2027] #ny-chip svg {
+    animation:corbel-spark 1.6s ease-in-out 3; transform-origin:center;
+  }
+}
+@keyframes corbel-arrive { from { opacity:0; transform:translateY(-5px) } }
+@keyframes corbel-spark {
+  50% { transform:rotate(36deg) scale(1.14); filter:drop-shadow(0 0 5px #ffbf57) }
+}
