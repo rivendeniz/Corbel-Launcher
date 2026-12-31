@@ -1,5 +1,8 @@
 # Corbel Launcher (eski adı Riven Launcher)
 
+## 2.9.1
+- Yönetici panelinde çevrimdışı veya 90 saniyedir güncellenmeyen kayıtlarda Minecraft Açık etiketi kaldırıldı.
+
 ## 2.9.0
 - Yönetici paneli uzak durum gönderimindeki hataları gösterir. Başarılı gönderimden sonra uyarı kalkar.
 - Çıkışta, devam eden gönderim tamamlandıktan sonra çevrimdışı durumu bildirilir.
