@@ -137,7 +137,7 @@ jobs:
         with: { name: windows, path: build/installer/* }
   release:
     needs: [windows]
-    if: ${{ always() && startsWith(github.ref, 'refs/tags/tauri-v') && needs.windows.result == 'success' }}
+    if: ${{ always() && !cancelled() && needs.windows.result == 'success' && (startsWith(github.ref, 'refs/tags/tauri-v') || (github.event_name == 'push' && github.ref == 'refs/heads/tauri-3.0.0')) }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
@@ -150,7 +150,14 @@ jobs:
         run: |
           git merge-base --is-ancestor HEAD origin/tauri-3.0.0
           version=$(python3 -c 'import json; print(json.load(open("src-tauri/tauri.conf.json"))["version"])')
-          test "$GITHUB_REF_NAME" = "tauri-v$version"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "tauri-v$version"
+            tag="$GITHUB_REF_NAME"
+          else
+            test "$GITHUB_REF_NAME" = "tauri-3.0.0"
+            tag="tauri-preview-$version-${GITHUB_SHA:0:12}"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "number=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
@@ -161,12 +168,14 @@ jobs:
         run: |
           sed -i 's/\r$//' SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          version="${GITHUB_REF_NAME#tauri-v}"
+          version="${{ steps.version.outputs.number }}"
           mv "Corbel-Launcher-$version-Setup.exe" "Corbel-Launcher-Tauri-$version-Setup.exe"
           sha256sum "Corbel-Launcher-Tauri-$version-Setup.exe" > SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
-          name: Corbel Launcher ${{ steps.version.outputs.number }} Tauri (Ön sürüm)
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Corbel Launcher ${{ steps.version.outputs.number }} Tauri · ${{ steps.version.outputs.tag }}
           prerelease: true
           make_latest: 'false'
           fail_on_unmatched_files: true
@@ -182,4 +191,4 @@ jobs:
 
             **${{ needs.windows.outputs.signature }}** · Kurucunun SHA-256 değerini SHA256SUMS.txt ile karşılaştırın.
 
-            [Tauri dalı](https://github.com/${{ github.repository }}/tree/tauri-3.0.0) · [Gizlilik](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/PRIVACY.md) · [Kararlı sürüm](https://github.com/${{ github.repository }}/releases/latest)
+            [Tauri dalı](https://github.com/${{ github.repository }}/tree/tauri-3.0.0) · [Gizlilik](https://github.com/${{ github.repository }}/blob/${{ github.sha }}/PRIVACY.md) · [Kararlı sürüm](https://github.com/${{ github.repository }}/releases/latest)
