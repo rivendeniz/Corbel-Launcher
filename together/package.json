@@ -1,0 +1,1 @@
+{"name":"corbel-together","private":true,"type":"module","scripts":{"build":"esbuild panel.js --bundle --global-name=CorbelSocial --minify --legal-comments=inline --outfile=../web/together.js","test":"node --test test.mjs"},"dependencies":{"esbuild":"0.28.2","firebase":"13.5.1"}}

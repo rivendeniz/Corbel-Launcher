@@ -10,9 +10,12 @@ showLogin = function () {
   const T = (s) => (typeof tr === 'function' ? tr(s) : s);
   const a = S.account || {};
   const needName = !a.name_set;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SHOW_MS = still ? 500 : 1700;
-
+  // Returning players already have a profile. Don't delay routing for the intro.
+  if (!needName) {
+    document.body.classList.remove('splash');
+    done();
+    return;
+  }
   const word = [...'CORBEL'].map((c, i) => h('span', { style: `--i:${i}` }, c));
   const logo = h('div', { class: 'wl-logo' }, h('i', { class: 'wl-halo' }), h('i', { class: 'wl-ring' }), h('i', { class: 'wl-ring r2' }),
     h('img', { src: '/favicon-512.png', alt: 'Corbel Launcher', decoding: 'async' }));
@@ -39,12 +42,6 @@ showLogin = function () {
 
   const start = () => {
     root.classList.add('go');
-    if (!needName) {
-      center.append(h('div', { class: 'wl-bar' }, h('i', { style: `animation-duration:${SHOW_MS}ms` })));
-      root.addEventListener('click', close);
-      setTimeout(close, SHOW_MS);
-      return;
-    }
     const name = h('input', { class: 'wl-input', maxlength: 16, placeholder: T('Oyuncu adın'), spellcheck: 'false', autocomplete: 'off' });
     const btn = h('button', { class: 'wl-go', type: 'button' }, T('Başla'));
     const ms = h('button', { class: 'wl-link', type: 'button', onclick: () => { close(); location.hash = '#/account'; } }, T('Microsoft hesabıyla giriş yap'));

@@ -13,9 +13,9 @@ Corbel Launcher is an open-source Minecraft launcher for Windows. Keep different
 | Windows | Rust/Tauri desktop shell. Build from source below. Check the release number before installing. |
 | New Year | At midnight on 1 January 2027 in Istanbul, the countdown becomes a persistent greeting. Other themes show it in the header. Motion follows the system preference. Check with `node tests/newyear.cjs`. |
 | Linux | No verified package. Windows process and WebView integration still need porting. |
-| Corbel Together | This branch does not ship the separate Rust co-op implementation. Friend invitations, messaging, voice and remote world sharing are unavailable here. |
+| Corbel Together | Verified email accounts, private requests and friend management. [Firebase Spark setup (TR)](together/README.tr.md). Game invites, chat and voice are separate work. |
 
-Firebase presence does not establish a Minecraft identity. No social backend setup is required for this preview. Future remote sessions need authenticated invitations and encrypted connections. Some networks require an authorized relay. Keep game and audio traffic out of the database.
+Together uses a separate Firebase project. Its social identity does not establish a Minecraft license. Keep game and voice traffic out of Firestore.
 
 ### Contributing
 

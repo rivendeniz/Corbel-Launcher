@@ -1,0 +1,368 @@
+--- a/src-tauri/src/main.rs
++++ b/src-tauri/src/main.rs
+@@ -10,4 +10,5 @@
+ mod library;
+ mod market;
++mod updates;
+ 
+ use anyhow::{bail, ensure, Context, Result};
+@@ -82,4 +83,5 @@
+     coop: Mutex<coop::CoopRuntime>,
+     disk: Mutex<()>,
++    updates: Mutex<Value>,
+     fps: Mutex<Value>,
+     sandbox: bool,
+@@ -111,4 +113,5 @@
+             admin: Mutex::default(),
+             coop: Mutex::default(),
++            updates: Mutex::default(),
+             fps: Mutex::default(),
+             disk: Mutex::new(()),
+@@ -279,4 +282,5 @@
+     });
+     win.show()?;
++    updates::start(state);
+     Ok(())
+ }
+--- a/src-tauri/src/admin.rs
++++ b/src-tauri/src/admin.rs
+@@ -118,10 +118,10 @@
+     json!({"telemetry_enabled":enabled(s),"sharing_requested":enabled(s),"telemetry_url":URL,"stats_repo":c["stats_repo"].as_str().unwrap_or(REPO),"is_default_pin":c["admin_pin_hash"].is_null(),"has_github_token":s.home.join("github.bin").exists()})
+ }
+-fn github(s: &State) -> Result<Value> {
++fn github(s: &State, force: bool) -> Result<Value> {
+     let cfg = config(s);
+     let repo = text(&cfg["stats_repo"]);
+     let cache = s.home.join("release-cache.json");
+     if let Ok(v) = read_json(&cache) {
+-        if v["repo"] == repo && v["until"].as_i64().unwrap_or_default() > now() {
++        if !force && v["repo"] == repo && v["until"].as_i64().unwrap_or_default() > now() {
+             return Ok(v);
+         }
+@@ -184,5 +184,6 @@
+     let remote = (|| -> Result<()> {
+         let key = reader()?;
+-        let data = s.get(&format!("{URL}.json"))?;
++        let data: Value = s.client.get(format!("{URL}.json"))
++            .timeout(Duration::from_secs(8)).send()?.error_for_status()?.json()?;
+         if let Some(rows) = data.as_object() {
+             for r in rows.values() {
+@@ -198,4 +199,7 @@
+         Ok(())
+     })();
++    if account::info(s)["name_set"] == true {
++        merge(snapshot(s, true))
++    }
+     if let Ok(local) = read_json(&s.home.join("presence.json")) {
+         for v in game::array(&local) {
+@@ -216,5 +220,5 @@
+         .count();
+     Ok(
+-        json!({"config":config(s),"users":list,"summary":{"source":if remote.is_ok(){"remote+local"}else{"local"},"remote_error":remote.err().map(|e|e.to_string()),"total_users":n,"online_users":on,"offline_users":n-on,"microsoft_users":ms,"cracked_users":n-ms}}),
++        json!({"config":config(s),"users":list,"summary":{"launcher_version":env!("CARGO_PKG_VERSION"),"auto_update_enabled":s.cfg()["rust_update_checks"]==true,"source":if remote.is_ok(){"remote+local"}else{"local"},"remote_error":remote.err().map(|e|e.to_string()),"total_users":n,"online_users":on,"offline_users":n-on,"microsoft_users":ms,"cracked_users":n-ms}}),
+     )
+ }
+@@ -255,5 +259,5 @@
+     match (post, p) {
+         (false, "admin/dashboard") => return dashboard(s),
+-        (false, "admin/github") => return github(s),
++        (false, "admin/github") => return github(s, b["force"] == true),
+         (false, "admin/config") => return Ok(config(s)),
+         (true, "admin/config") => {
+@@ -314,5 +318,5 @@
+         "{} records, {} downloads",
+         d["summary"]["total_users"],
+-        github(&s)?["total_downloads"]
++        github(&s, false)?["total_downloads"]
+     );
+     Ok(())
+--- a/src-tauri/src/api.rs
++++ b/src-tauri/src/api.rs
+@@ -53,4 +53,5 @@
+             };
+             let mime = match file.extension().and_then(|x| x.to_str()).unwrap_or("") {
++                "json" if route == "/together.local.json" => "application/json",
+                 "css" => "text/css",
+                 "js" => "application/javascript",
+@@ -94,5 +95,9 @@
+         ensure!(b.is_object(), "JSON");
+         if path.starts_with("admin/") || path == "presence/settings" {
+-            return admin::route(s, path, post, &b, header(&r, "X-Admin-Token"));
++            let mut params = b;
++            if path == "admin/github" && !post {
++                params["force"] = json!(query.get("force").is_some_and(|v| v == "1"));
++            }
++            return admin::route(s, path, post, &params, header(&r, "X-Admin-Token"));
+         }
+         if path.starts_with("coop/") {
+@@ -125,5 +130,5 @@
+  "layout":c["layout"],"has_photo":s.home.join("wallpaper.jpg").is_file(),"landscape":c["tauri_landscape"].as_str().unwrap_or("dusk"),"theme":c["theme"].as_str().unwrap_or("aqua"),"accent":c["accent"],"lang":c["lang"].as_str().unwrap_or("tr"),"ny_cfg":c["ny_cfg"].as_str().unwrap_or(""),"game_theme":c["riven_theme"].as_str().unwrap_or("auto"),
+  "ui_accent":c["ui_accent"].as_str().unwrap_or("#22d3ee"),"ui_glass":c["ui_glass"].as_u64().unwrap_or(62),"ui_hud":c["ui_hud"]!=false,"ui_presets":[["turkuaz","Turkuaz","#22d3ee"],["okyanus","Okyanus","#38bdf8"],["gul","Gül","#fb7185"]],
+- "app_version":"3.0.0","update":{"enabled":false,"state":"portable"},"crash":null})
++ "app_version":"3.0.0","update":updates::status(s,&c),"crash":null})
+ }
+ fn route_api(
+@@ -247,5 +252,12 @@
+         (true, "open-link" | "open-external") => account::open(text(&b["url"]))?,
+ 
+-        (false, "update/settings") => return Ok(json!({"enabled":false})),
++        (_, "update/settings") => {
++            if post {
++                let enabled = b["enabled"].as_bool().context("Güncelleme ayarı")?;
++                s.config(|cfg| cfg["rust_update_checks"] = json!(enabled))?;
++                *s.updates.lock().unwrap() = Value::Null;
++            }
++            return Ok(updates::status(s,&s.cfg()));
++        }
+         (true, p) if p.starts_with("skins/") => return extras::skin(s, p, b),
+         (true, "friends" | "friends/remove") => return extras::friends(s, path, b),
+--- /dev/null
++++ b/src-tauri/src/updates.rs
+@@ -0,0 +1,119 @@
++use super::*;
++
++const RELEASES: &str = "https://api.github.com/repos/rivendeniz/Corbel-Launcher/releases";
++
++fn version(tag: &str) -> Option<[u32; 3]> {
++    let mut parts = tag.strip_prefix('v').unwrap_or(tag).split('.');
++    let mut v = [0; 3];
++    for part in &mut v {
++        let s = parts.next()?;
++        *part = s.parse().ok()?;
++        if s != part.to_string() {
++            return None;
++        }
++    }
++    parts.next().is_none().then_some(v)
++}
++
++fn select(rows: &Value) -> Result<Value> {
++    let current = version(env!("CARGO_PKG_VERSION")).context("Sürüm")?;
++    let best = rows
++        .as_array()
++        .context("GitHub")?
++        .iter()
++        .filter_map(|r| {
++            if r["draft"] != false || r["prerelease"] != false {
++                return None;
++            }
++            let tag = r["tag_name"].as_str()?;
++            let v = version(tag)?;
++            if v[0] != current[0] || v <= current {
++                return None;
++            }
++            let file = format!(
++                "Corbel-Launcher-{}-Rust-Portable.zip",
++                tag.trim_start_matches('v')
++            );
++            let url = format!(
++                "https://github.com/rivendeniz/Corbel-Launcher/releases/download/{tag}/{file}"
++            );
++            let asset = r["assets"]
++                .as_array()?
++                .iter()
++                .find(|a| a["name"] == file && a["browser_download_url"] == url)?;
++            let hash = asset["digest"].as_str()?.strip_prefix("sha256:")?;
++            if hash.len() != 64 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
++                return None;
++            }
++            Some((
++                v,
++                json!({"enabled":true,"state":"available","version":tag,"digest":hash,
++            "page":format!("https://github.com/rivendeniz/Corbel-Launcher/releases/tag/{tag}")}),
++            ))
++        })
++        .max_by_key(|x| x.0);
++    Ok(best
++        .map(|x| x.1)
++        .unwrap_or_else(|| json!({"enabled":true,"state":"current"})))
++}
++
++pub fn status(s: &State, c: &Value) -> Value {
++    if c["rust_update_checks"] != true {
++        return json!({"enabled":false,"state":"off"});
++    }
++    let last = s.updates.lock().unwrap();
++    if last.is_null() {
++        json!({"enabled":true,"state":"idle"})
++    } else {
++        last.clone()
++    }
++}
++
++pub fn start(s: Shared) {
++    if s.sandbox {
++        return;
++    }
++    thread::spawn(move || {
++        let mut next = 0;
++        loop {
++            thread::sleep(Duration::from_secs(5));
++            if s.cfg()["rust_update_checks"] != true {
++                next = 0;
++                continue;
++            }
++            if now() < next && !s.updates.lock().unwrap().is_null() {
++                continue;
++            }
++            *s.updates.lock().unwrap() = json!({"enabled":true,"state":"checking"});
++            let check = || -> Result<Value> {
++                let res = s
++                    .client
++                    .get(RELEASES)
++                    .timeout(Duration::from_secs(12))
++                    .send()?
++                    .error_for_status()?;
++                let data: Value = serde_json::from_reader(res.take(4_000_000))?;
++                select(&data)
++            };
++            let result = check().unwrap_or_else(|_| json!({"enabled":true,"state":"error"}));
++            next = now() + 180;
++            *s.updates.lock().unwrap() = result;
++        }
++    });
++}
++
++#[test]
++fn stable_rust_packages_only() {
++    let mut row = json!({"draft":false,"prerelease":false,"tag_name":"v3.1.0","assets":[{
++        "name":"Corbel-Launcher-3.1.0-Rust-Portable.zip","digest":format!("sha256:{}", "a".repeat(64)),
++        "browser_download_url":"https://github.com/rivendeniz/Corbel-Launcher/releases/download/v3.1.0/Corbel-Launcher-3.1.0-Rust-Portable.zip"
++    }]});
++    assert_eq!(select(&json!([row])).unwrap()["state"], "available");
++    row["prerelease"] = json!(true);
++    assert_eq!(select(&json!([row])).unwrap()["state"], "current");
++    row["prerelease"] = json!(false);
++    row["assets"][0]["digest"] = Value::Null;
++    assert_eq!(select(&json!([row])).unwrap()["state"], "current");
++    assert!(version("v3.1.0-beta").is_none());
++    assert!(version("v3.1.0/other").is_none());
++}
+--- a/web/app.js
++++ b/web/app.js
+@@ -204,5 +204,6 @@
+     off: ['Denetim ve indirme kapalı.', 'Checks and downloads off.'],
+     idle: ['3 dakikada bir denetlenir.', 'Checks every 3 minutes.'],
+-    current: ['Son sürümü kullanıyorsun.', 'Up to date.'],
++    current: ['Daha yeni uyumlu Rust paketi bulunamadı.', 'No newer compatible Rust package found.'],
++    available: ['Yeni Rust sürümü: ' + u.version, 'New Rust release: ' + u.version],
+     checking: ['Sürüm denetleniyor…', 'Checking for updates…'],
+     downloading: ['Güncelleme indiriliyor…', 'Downloading update…'],
+@@ -218,4 +219,13 @@
+   const status = document.getElementById('auto-update-status');
+   if (status) status.textContent = updateLabel(u);
++  const release = document.getElementById('rust-release');
++  if (release) {
++    release.hidden = u.state !== 'available';
++    release.title = u.digest ? 'SHA-256: ' + u.digest : '';
++  }
++  if (u.state === 'available' && showLauncherUpdate.seen !== u.version) {
++    showLauncherUpdate.seen = u.version;
++    toast(updateLabel(u) + (LANG === 'en' ? ' · See Settings' : ' · Ayarlara bak'));
++  }
+ }
+ 
+--- a/web/extras.js
++++ b/web/extras.js
+@@ -50,5 +50,5 @@
+   const english = LANG === 'en';
+   const button = h('button', { class: 'btn small', role: 'switch',
+-    'aria-label': english ? 'Automatic updates' : 'Otomatik güncelleme' });
++    'aria-label': english ? 'Automatic update checks' : 'Otomatik güncelleme denetimi' });
+   const status = h('div', { class: 'row-sub', id: 'auto-update-status' });
+   function paint(u) {
+@@ -58,5 +58,13 @@
+     status.textContent = updateLabel(u);
+   }
+-  paint(S.update || { enabled: true, state: "idle" });
++  const release = h('button', { id: 'rust-release', class: 'btn small', onclick: async () => {
++    const page = S.update?.page;
++    if (!page || S.update.state !== 'available') return;
++    try { await api('/open-link', {method:'POST',body:{url:page}}); }
++    catch(e) { toast(e.message,'error'); }
++  }}, english ? 'View release' : 'Yayını aç');
++  release.hidden = S.update?.state !== 'available';
++  release.title = S.update?.digest ? 'SHA-256: ' + S.update.digest : '';
++  paint(S.update || { enabled: false, state: "idle" });
+   button.onclick = async () => {
+     button.disabled = true;
+@@ -70,7 +78,7 @@
+   };
+   return h('div', { class: 'lang-row' }, h('div', {},
+-    h('div', { class: 'row-title' }, english ? 'Automatic updates' : 'Otomatik güncelleme'),
+-    h('div', { class: 'row-sub' }, english ? 'Checks GitHub every 3 minutes. Installs silently and restarts the launcher when no game is running.' : 'GitHub 3 dakikada bir kontrol edilir. Oyun kapalıyken güncelleme sessizce kurulur ve launcher yeniden açılır.'),
+-    status), button);
++    h('div', { class: 'row-title' }, english ? 'Automatic update checks' : 'Otomatik güncelleme denetimi'),
++    h('div', { class: 'row-sub' }, english ? 'Checks GitHub for Rust portable packages every 3 minutes. Install manually.' : 'Rust portable paketleri 3 dakikada bir denetlenir. Kurulumu kendin başlatırsın.'),
++    status, release), button);
+ }
+ 
+--- a/web/coop.js
++++ b/web/coop.js
+@@ -37,5 +37,5 @@
+ 
+   const fabDot = el('span', { class: 'corbel-coop-dot' });
+-  const fab = el('button', { class: 'corbel-coop-fab', type: 'button' }, fabDot, 'Arkadaşlar & Co-op');
++  const fab = el('button', { class: 'corbel-coop-fab', type: 'button' }, fabDot, 'Dünya paylaşımı');
+   const overlay = el('div', { class: 'corbel-coop-overlay', hidden: true });
+   const bodyEl = el('div', { class: 'corbel-coop-body' });
+@@ -43,5 +43,5 @@
+   const modal = el('div', { class: 'corbel-coop-modal' },
+     el('div', { class: 'corbel-coop-head' },
+-      el('h2', {}, 'Arkadaşlar & Güvenli Dünya Paylaşımı (MVP)'),
++      el('h2', {}, 'Dünya paylaşımı · Deneysel'),
+       el('div', { class: 'corbel-coop-row' },
+         el('button', { class: 'corbel-coop-btn', type: 'button', onclick: refresh }, 'Yenile'),
+@@ -84,4 +84,7 @@
+     }
+ 
++    const legacy = el('details', {class:'corbel-coop-card'},
++      el('summary', {}, 'Eski yerel liste ve davetler'),
++      el('p', {}, 'Bu kayıtlar yalnızca bu cihazda tutulur. Together arkadaşlarıyla eşitlenmez.'));
+     // 1. Privacy & Firebase status strip
+     const presenceChk = el('input', { type: 'checkbox' });
+@@ -93,5 +96,5 @@
+       } catch (e) { setMsg(e.message, true); }
+     });
+-    bodyEl.appendChild(el('div', { class: 'corbel-coop-card' },
++    legacy.appendChild(el('div', { class: 'corbel-coop-card' },
+       el('div', { class: 'corbel-coop-row', style: 'justify-content:space-between' },
+         el('div', { class: 'corbel-coop-row' },
+@@ -102,5 +105,5 @@
+           presenceChk, 'Çevrimiçi durumumu paylaş (isteğe bağlı)'))));
+ 
+-    const grid = el('div', { class: 'corbel-coop-grid' });
++
+ 
+     // 2. Friends & Requests card
+@@ -191,4 +194,6 @@
+     }
+ 
++    legacy.appendChild(friendsCard);
++    bodyEl.appendChild(legacy);
+     // 3. Share World (Host) Card
+     const shareCard = el('div', { class: 'corbel-coop-card' }, el('h3', {}, 'DÜNYAYI PAYLAŞ (P2P HOST)'));
+@@ -275,7 +280,5 @@
+     }
+ 
+-    grid.appendChild(friendsCard);
+-    grid.appendChild(shareCard);
+-    bodyEl.appendChild(grid);
++    bodyEl.appendChild(shareCard);
+ 
+     // 4. Join World (Guest) Card
+@@ -351,5 +354,4 @@
+     document.body.appendChild(fab);
+     document.body.appendChild(overlay);
+-    refresh();
+   });
+ })();
+--- a/web/admin.js
++++ b/web/admin.js
+@@ -310,5 +310,5 @@
+         h('div', { class: 'admin-head-title' },
+           h('h2', {}, 'Yönetici Paneli'),
+-          h('span', { class: 'admin-badge' }, `v${s.launcher_version || '3.0.0'} · Oto-Güncelleme ${s.auto_update_enabled ? 'Aktif' : 'Kapalı'}`)
++          h('span', { class: 'admin-badge' }, `v${s.launcher_version || '3.0.0'} · Sürüm denetimi ${s.auto_update_enabled ? 'Aktif' : 'Kapalı'}`)
+         ),
+         h('div', { class: 'admin-actions' },

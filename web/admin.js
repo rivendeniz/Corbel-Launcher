@@ -10,6 +10,7 @@
     if (summary.source !== 'local') return '';
     const url = (cfg.telemetry_url || '').trim();
     if (!url) return 'Yalnızca yerel kayıtlar gösteriliyor. Uzak bağlantı için Ayarlar bölümünde paylaşım seçiliyken HTTPS adresini kaydettiğinde bağlantı otomatik başlar.';
+    if (summary.remote_error?.includes('presence-admin.key')) return 'Uzak kayıtlar için bu Windows hesabının yönetici anahtarı gerekiyor. Yerel kayıtlar gösteriliyor.';
     if (!(cfg.sharing_requested ?? cfg.telemetry_enabled)) return 'Sunucu adresi kayıtlı. Bu cihazda paylaşım kapalı olduğu için yalnızca yerel kayıtlar gösteriliyor. Ayarlar → Uzak durum paylaşımı seçeneğini açıp kaydet.';
     if (!/^https:\/\//i.test(url)) return 'Sunucu adresi geçersiz. Ayarlar bölümünde HTTPS adresini kontrol et.';
     const error = summary.remote_error || '';
@@ -57,7 +58,7 @@
   }
 
   function openLoginModal() {
-    if (adminToken) { location.hash = '#/admin'; return; }
+    if (adminToken) { if (location.hash === '#/admin') route(); else location.hash = '#/admin'; return; }
     const inp = h('input', { class: 'input', type: 'password', placeholder: 'Yönetici PIN / Şifre', autofocus: true });
     const doLogin = async (close) => {
       try {
@@ -237,7 +238,14 @@
       );
     }
 
-    let data = await adminApi('/admin/dashboard?github=0');
+    let data;
+    try {
+      data = await adminApi('/admin/dashboard?github=0');
+    } catch (error) {
+      if (!adminToken) return page();
+      return h('div', { class: 'card' }, h('p', {}, error.message),
+        h('button', { class: 'btn', onclick: () => route() }, 'Tekrar dene'));
+    }
     const s = data.summary || {};
     const repo = data.config?.stats_repo || 'rivendeniz/Corbel-Launcher';
     const stamp = h('span', { class: 'muted', style: 'font-size:12px' });
@@ -254,7 +262,8 @@
         detail.textContent = gh.ok ? (gh.latest_tag || repo) : 'Veri alınamadı';
         releases.replaceChildren(renderGithub(gh));
       } catch (error) {
-        detail.textContent = 'Güncellenemedi';
+        detail.textContent = 'GitHub verisi alınamadı';
+        releases.replaceChildren(h('p', { class: 'muted' }, 'Bağlantıyı, GitHub erişim sınırını ve depo ayarını kontrol et.'));
         if (!adminToken && root.isConnected) route();
       } finally { githubLoading = false; }
     }

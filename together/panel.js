@@ -1,0 +1,127 @@
+import {initializeApp} from 'firebase/app';
+import {initializeAuth,inMemoryPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,
+  sendEmailVerification,sendPasswordResetEmail,signOut,reload} from 'firebase/auth';
+import {getFirestore,getDocFromServer,terminate} from 'firebase/firestore';
+import {profile,register,send,change,watch} from './friends.js';
+
+export function start(config,body,panel) {
+  const app=initializeApp(config,'together');
+  const auth=initializeAuth(app,{persistence:inMemoryPersistence});
+  auth.languageCode='tr';
+  let db=getFirestore(app),stop,epoch=0,busy=false;
+  const node=(tag,...items)=>{const n=document.createElement(tag); n.append(...items); return n};
+  const row=(...items)=>node('div',...items);
+  const field=(label,type='text')=>{
+    const n=node('input'); n.type=type; n.placeholder=label; n.setAttribute('aria-label',label);return n;
+  };
+  const msg=node('output');
+  msg.setAttribute('role','status');
+  const errors={
+    name:'Takma ad 3–20 harf, rakam veya alt çizgi içermeli (A-Z).',
+    code:'Kendi kodun dışında geçerli bir arkadaş kodu gir.',
+    changed:'İstek değişti. Listeyi kontrol et.',
+    'auth/too-many-requests':'Çok fazla deneme yapıldı. Daha sonra tekrar dene.',
+    'auth/weak-password':'Daha güçlü bir parola seç.',
+    'auth/invalid-credential':'E-posta veya parola hatalı.',
+    'auth/invalid-email':'Geçerli bir e-posta gir.',
+    'auth/email-already-in-use':'Kayıt tamamlanamadı. Giriş yapmayı veya parola sıfırlamayı dene.',
+    'permission-denied':'İşlem reddedildi. Bekleyen istekleri kontrol et ve 30 saniye bekle.'
+  };
+  function fail(e) {msg.textContent=errors[e.code || e.message] || 'İşlem tamamlanamadı. Bağlantıyı ve Firebase ayarlarını kontrol et.'}
+  async function run(fn) {
+    if(busy)return;
+    busy=true;
+    msg.textContent='İşleniyor…';
+    try {await fn(); if(msg.textContent==='İşleniyor…')msg.textContent='';}
+    catch(e){fail(e)}
+    finally {busy=false}
+  }
+  const button=(label,fn)=>{
+    const n=node('button',label);
+    n.type='button';
+    n.onclick=()=>run(fn);
+    return n;
+  };
+  function clear() {epoch++;stop?.();stop=null;body.replaceChildren();msg.textContent=''}
+  panel.addEventListener('close',clear);
+  async function show() {
+    clear();
+    if(!panel.open)return;
+    const version=epoch;
+    const user=auth.currentUser;
+    const exit=button('Çıkış yap',async()=>{
+      await signOut(auth);
+      await show();
+    });
+    if(!user) {
+      const email=field('E-posta','email'),pass=field('Together parolası','password');
+      pass.autocomplete='current-password';
+      const login=async create=>{
+        const password=pass.value;
+        pass.value='';
+        if(create && password.length<10) throw {code:'auth/weak-password'};
+        await (create?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,email.value.trim(),password);
+        await show();
+        if(create)await verify();
+      };
+      pass.onkeydown=e=>{if(e.key==='Enter')run(()=>login(false))};
+      body.append(node('small','Ayrı sosyal hesap • Minecraft parolanı kullanma. Yeni parola en az 10 karakter olmalı. Oturum launcher kapanınca biter.'),
+        email,pass,row(button('Giriş yap',()=>login(false)),button('Kayıt ol',()=>login(true))),
+        button('Parolamı unuttum',async()=>{
+          await sendPasswordResetEmail(auth,email.value.trim());
+          msg.textContent='Kayıtlı adres için sıfırlama bağlantısını kontrol et.';
+        }),msg);
+      return;
+    }
+    body.append(row(node('small',user.email),exit),msg);
+    if(!user.emailVerified) {
+      body.append(node('small','E-posta adresini doğruladıktan sonra buraya dön.'),
+        row(button('Doğruladım',async()=>{
+          await reload(user);await user.getIdToken(true);await show();
+        }),button('Tekrar gönder',verify)));
+      return;
+    }
+    const self=await getDocFromServer(profile(db,user.uid));
+    if(version!==epoch)return;
+    if(!self.exists()) {
+      const name=field('Kalıcı takma ad');
+      body.append(node('small','Kodunu bilenler takma adını görebilir. Bu ad Minecraft kimliği değildir.'),
+        row(name,button('Profili oluştur',async()=>{await register(db,user.uid,name.value.trim());await show()})));
+      return;
+    }
+    const code=field('Arkadaş kodun');code.value=user.uid;code.readOnly=true;
+    const target=field('Arkadaşının kodu'),filter=field('İsim veya kodla filtrele','search');
+    const list=node('section'),status=node('small','Liste yükleniyor…');
+    body.append(node('strong',self.data().name+' · Arkadaş kodun'),
+      row(code,button('Kopyala',async()=>{code.select();await navigator.clipboard.writeText(user.uid);msg.textContent='Kod kopyalandı.'})),
+      row(target,button('İstek gönder',async()=>{await send(db,self,target.value.trim());target.value='';msg.textContent='İstek gönderildi.'})),
+      filter,status,list);
+    let items=[];
+    function draw() {
+      list.replaceChildren();
+      for(const item of items) {
+        const d=item.data(),incoming=d.receiver===user.uid,friend=d.state==='friends';
+        const label=incoming?d.fromName:d.toName;
+        const uid=incoming?d.sender:d.receiver;
+        if(!(label+' '+uid).toLowerCase().includes(filter.value.trim().toLowerCase()))continue;
+        const actions=row();
+        if(incoming&&!friend)actions.append(button('Kabul et',()=>change(db,item,true)));
+        actions.append(button(friend?'Arkadaşlıktan çıkar':incoming?'Reddet':'Geri çek',async()=>{
+          if(!friend || confirm(label+' arkadaşlıktan çıkarılsın mı?'))await change(db,item,false);
+        }));
+        list.append(node('article',node('strong',label+' · '+(friend?'Arkadaş':incoming?'Gelen istek':'Gönderildi')),node('small',uid),actions));
+      }
+      if(!list.childElementCount)list.append(node('small',filter.value?'Eşleşme yok.':'Henüz arkadaş veya istek yok.'));
+    }
+    filter.oninput=draw;
+    stop=watch(db,user.uid,(docs,cached)=>{
+      if(epoch!==version)return;
+      items=docs;status.textContent=cached?'Bağlantı bekleniyor…':'Güncel · '+docs.length+' kayıt';draw();
+    },e=>{if(epoch===version){status.textContent='Liste alınamadı';fail(e)}});
+  }
+  async function verify(){
+    await sendEmailVerification(auth.currentUser);
+    msg.textContent='Doğrulama e-postası gönderildi.';
+  }
+  return ()=>{if(!busy)run(show);else body.append(msg)};
+}
