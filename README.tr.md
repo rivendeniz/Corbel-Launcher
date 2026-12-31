@@ -27,7 +27,7 @@ Masaüstü sürümü yalnızca **Windows (Setup.exe)** içindir.
 | Windows | Rust/Tauri masaüstü arayüzü. Kaynaktan derleme adımları aşağıda. Kurmadan önce sürüm numarasını kontrol edin. |
 | Yılbaşı | 1 Ocak 2027 İstanbul saatiyle gece yarısında sayaç kalıcı kutlamaya dönüşür. Diğer temalarda kutlama üst çubukta görünür. Sistem hareket tercihi dikkate alınır. Test için `node tests/newyear.cjs` çalıştırın. |
 | Linux | Doğrulanmış paket yok. Windows süreç ve WebView entegrasyonu taşınmalı. |
-| Corbel Together | Doğrulanmış e-posta, özel istekler ve arkadaş yönetimi. [Firebase Spark kurulumu](together/README.tr.md). Oyun davetleri, sohbet ve ses dahil değildir. |
+| Corbel Together | Doğrulanmış e-posta, özel istekler ve arkadaş yönetimi. [Firebase Spark kurulumu](together/README.tr.md). Özel sohbet ve birebir WebRTC sesli arama. Deneysel Fabric 26.1.2 dünya paylaşımı ayrı Windows Rust portable derlemesini gerektirir. Bu önizlemenin servisinde Rust tüneli yoktur. |
 
 Together ayrı bir Firebase projesi kullanır. Sosyal hesap Minecraft lisansını doğrulamaz. Oyun ve ses trafiğini Firestore üzerinden aktarmayın.
 

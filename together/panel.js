@@ -1,14 +1,15 @@
+import {social} from './social.js';
 import {initializeApp} from 'firebase/app';
 import {initializeAuth,inMemoryPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,
   sendEmailVerification,sendPasswordResetEmail,signOut,reload} from 'firebase/auth';
-import {getFirestore,getDocFromServer,terminate} from 'firebase/firestore';
+import {getFirestore,getDocFromServer} from 'firebase/firestore';
 import {profile,register,send,change,watch} from './friends.js';
 
-export function start(config,body,panel) {
+export function start(config,body,panel,iceServers) {
   const app=initializeApp(config,'together');
   const auth=initializeAuth(app,{persistence:inMemoryPersistence});
   auth.languageCode='tr';
-  let db=getFirestore(app),stop,epoch=0,busy=false;
+  let db=getFirestore(app),stop,session,epoch=0,busy=false;
   const node=(tag,...items)=>{const n=document.createElement(tag); n.append(...items); return n};
   const row=(...items)=>node('div',...items);
   const field=(label,type='text')=>{
@@ -17,6 +18,8 @@ export function start(config,body,panel) {
   const msg=node('output');
   msg.setAttribute('role','status');
   const errors={
+    busy:'Önce etkin oturumu sonlandır.',
+    length:'Mesaj 1–1500 karakter olmalı.',
     name:'Takma ad 3–20 harf, rakam veya alt çizgi içermeli (A-Z).',
     code:'Kendi kodun dışında geçerli bir arkadaş kodu gir.',
     changed:'İstek değişti. Listeyi kontrol et.',
@@ -43,13 +46,14 @@ export function start(config,body,panel) {
     return n;
   };
   function clear() {epoch++;stop?.();stop=null;body.replaceChildren();msg.textContent=''}
-  panel.addEventListener('close',clear);
+  panel.addEventListener('close',()=>{if(!session)clear()});
   async function show() {
     clear();
     if(!panel.open)return;
     const version=epoch;
     const user=auth.currentUser;
     const exit=button('Çıkış yap',async()=>{
+      session?.dispose();session=null;
       await signOut(auth);
       await show();
     });
@@ -96,6 +100,8 @@ export function start(config,body,panel) {
       row(code,button('Kopyala',async()=>{code.select();await navigator.clipboard.writeText(user.uid);msg.textContent='Kod kopyalandı.'})),
       row(target,button('İstek gönder',async()=>{await send(db,self,target.value.trim());target.value='';msg.textContent='İstek gönderildi.'})),
       filter,status,list);
+    session=social({db,user,body,panel,node,row,button,field,fail,iceServers});
+    body.append(filter,status,list);
     let items=[];
     function draw() {
       list.replaceChildren();
@@ -109,19 +115,23 @@ export function start(config,body,panel) {
         actions.append(button(friend?'Arkadaşlıktan çıkar':incoming?'Reddet':'Geri çek',async()=>{
           if(!friend || confirm(label+' arkadaşlıktan çıkarılsın mı?'))await change(db,item,false);
         }));
-        list.append(node('article',node('strong',label+' · '+(friend?'Arkadaş':incoming?'Gelen istek':'Gönderildi')),node('small',uid),actions));
+        list.append(node('article',node('strong',label+' · '+(friend?'Arkadaş':incoming?'Gelen istek':'Gönderildi')),node('small',uid),...(friend?[session.actions(uid)]:[]),actions));
       }
       if(!list.childElementCount)list.append(node('small',filter.value?'Eşleşme yok.':'Henüz arkadaş veya istek yok.'));
     }
     filter.oninput=draw;
     stop=watch(db,user.uid,(docs,cached)=>{
       if(epoch!==version)return;
-      items=docs;status.textContent=cached?'Bağlantı bekleniyor…':'Güncel · '+docs.length+' kayıt';draw();
+      session.update(docs);items=docs;status.textContent=cached?'Bağlantı bekleniyor…':'Güncel · '+docs.length+' kayıt';draw();
     },e=>{if(epoch===version){status.textContent='Liste alınamadı';fail(e)}});
   }
   async function verify(){
     await sendEmailVerification(auth.currentUser);
     msg.textContent='Doğrulama e-postası gönderildi.';
   }
-  return ()=>{if(!busy)run(show);else body.append(msg)};
+  return ()=>{
+    if(session)panel.dispatchEvent(new Event('corbel-open'));
+    else if(!busy)run(show);
+    else body.append(msg);
+  };
 }

@@ -15,3 +15,8 @@
 #together article {border-top:1px solid #ffffff25;padding:13px 0}
 #together output {color:#ffda9f}
 body:has(#together-open) .corbel-coop-fab {bottom:96px}
+#together .corbel-feed {display:block;max-height:200px;overflow-y:auto;background:#0a1528;border-radius:10px;padding:0 10px;user-select:text;overflow-wrap:anywhere;white-space:pre-wrap}
+#together .corbel-feed strong {color:#95ebff}
+#together select {max-width:240px;color:#f3f7ff;background:#27324b;border:1px solid #ffffff36;padding:8px;border-radius:9px}
+#together section:empty,#together div:empty,#together output:empty {display:none}
+#together code {user-select:text;color:#a0ffd9}

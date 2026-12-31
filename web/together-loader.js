@@ -23,7 +23,7 @@
         body.textContent = 'Bağlanıyor…';
         const res = await fetch('/together.local.json',{cache:'no-store'});
         if (!res.ok) throw Error();
-        const {apiKey,projectId,appId} = await res.json();
+        const {apiKey,projectId,appId,iceServers=[{urls:'stun:stun.l.google.com:19302'}]} = await res.json();
         if (![apiKey,projectId,appId].every(x => typeof x === 'string' && x.trim())) throw Error();
         await new Promise((resolve,reject)=>{
           const script = document.createElement('script');
@@ -32,7 +32,7 @@
           script.onerror = reject;
           document.head.append(script);
         });
-        ready = window.CorbelSocial.start({apiKey,projectId,appId},body,panel);
+        ready = window.CorbelSocial.start({apiKey,projectId,appId},body,panel,iceServers);
       }
       if (panel.open) ready();
     } catch {

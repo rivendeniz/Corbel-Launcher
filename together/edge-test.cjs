@@ -1,0 +1,132 @@
+const {chromium}=require(process.env.PLAY || 'playwright-core');
+const http=require('node:http'),fs=require('node:fs'),assert=require('node:assert/strict');
+// Bundle only for this isolated demo project. Never serve this script from the launcher.
+const input=fs.readFileSync('panel.js','utf8');
+const marker='  const node=';
+assert.ok(input.includes(marker));
+const testBundle=Buffer.from(require('esbuild').buildSync({
+ stdin:{resolveDir:process.cwd(),contents:
+ `import {connectAuthEmulator} from 'firebase/auth';
+ import {connectFirestoreEmulator} from 'firebase/firestore';`+
+ input.replace(marker,`connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});
+ connectFirestoreEmulator(db,'127.0.0.1',8087);`+marker)},
+ bundle:true,globalName:'CorbelSocial',write:false
+}).outputFiles[0].contents);
+assert.ok(process.env.WORLD_TEST,'Set WORLD_TEST to the Rust test executable');
+const net=require('node:net');
+const rust=require('node:child_process').spawn(process.env.WORLD_TEST,['world::browser_fixture','--ignored','--nocapture'],{stdio:['pipe','pipe','inherit']});
+const queue=[];
+require('node:readline').createInterface({input:rust.stdout}).on('line',line=>{
+ const pos=line.indexOf('FIXTURE ');
+ if(pos>=0)queue.shift()(JSON.parse(line.slice(pos+8)));
+});
+function api(peer,path,body={}){
+ return new Promise(resolve=>{
+ queue.push(resolve);
+ rust.stdin.write(JSON.stringify({peer,path,body,port:server.address().port})+'\n');
+ });
+}
+const echo=net.createServer(socket=>socket.pipe(socket));
+echo.listen(0,'127.0.0.1');
+const server=http.createServer(async(req,res)=>{
+ if(req.url.startsWith('/api/')){
+   let data='';for await(const part of req)data+=part;
+   const out=await api(Number(req.headers['x-riven-token']),req.url.slice(5),JSON.parse(data));
+   res.writeHead(out.error?400:200,{'Content-Type':'application/json'});
+   return res.end(JSON.stringify(out));
+ }
+ const files={'/':'<html><body><script src="/together-loader.js"></script></body></html>','/together.local.json':JSON.stringify({apiKey:'demo-only',appId:'demo',projectId:'demo-corbel',iceServers:[]}),'/together.js':testBundle,'/together-loader.js':fs.readFileSync('../web/together-loader.js')};
+ res.setHeader('Content-Type',req.url.endsWith('js')?'application/javascript':'text/html');
+ res.end(files[req.url]||'');
+});
+server.listen(0,'127.0.0.1',async()=>{
+ let browser;
+ try {
+ browser=await chromium.launch({channel:'msedge',headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
+ const open=async name=>{
+ const page=await browser.newPage();page.setDefaultTimeout(16000);
+page.on('pageerror',err=>console.error(err.message.slice(0,100)));
+ await page.addInitScript(()=>{
+    window.captures=0;
+    const real=navigator.mediaDevices?.getUserMedia.bind(navigator.mediaDevices);
+    if(real)navigator.mediaDevices.getUserMedia=(...args)=>{window.captures++;return real(...args)};
+ });
+ await page.goto('http://127.0.0.1:'+server.address().port);
+ await page.evaluate(peer=>{const meta=document.createElement('meta');meta.name='riven-token';meta.content=peer;document.head.append(meta)},name==='Alice'?'0':'1');
+ const btn=label=>page.getByRole('button',{name:label,exact:true}).click();
+ await btn('Corbel Together');
+ const email=crypto.randomUUID()+'@example.test';
+ await page.getByPlaceholder('E-posta').fill(email);
+ await page.getByPlaceholder('Together parolası').fill(crypto.randomUUID());
+ await btn('Kayıt ol');
+ await page.getByText('Doğrulama e-postası gönderildi.').waitFor();
+ const codes=await(await fetch('http://127.0.0.1:9099/emulator/v1/projects/demo-corbel/oobCodes')).json();
+ const code=codes.oobCodes.find(c=>c.email===email).oobCode;
+ const result=await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=demo-only',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({oobCode:code})});
+ assert.ok(result.ok);
+ await btn('Doğruladım');
+ await page.getByPlaceholder('Kalıcı takma ad').fill(name);
+ await btn('Profili oluştur');
+ const id=await page.getByPlaceholder('Arkadaş kodun',{exact:true}).inputValue();
+ return {page,btn,id};
+ };
+ const a=await open('Alice'),b=await open('Bob');
+ await a.page.getByPlaceholder('Arkadaşının kodu').fill(b.id);
+ await a.btn('İstek gönder');await b.btn('Kabul et');
+ await a.btn('Kapat');await a.btn('Corbel Together');
+ await a.page.getByText('Bob · Arkadaş',{exact:true}).waitFor();
+ await a.page.waitForTimeout(2700);
+ assert.ok((await api(0,'/together/share',{lan_port:echo.address().port})).ok);
+ assert.ok((await api(0,'/together/invite',{to_uid:b.id})).ok);
+ await b.page.getByText('Alice dünyasına davet ediyor').waitFor();
+ await b.btn('Kabul et');
+ const addr=await b.page.locator('code').innerText({timeout:20000});
+ await a.page.getByText('Dünya bağlantısı hazır').waitFor();
+ for(const n of [64,262144]){
+   const buf=require('node:crypto').randomBytes(n);
+   await new Promise((resolve,reject)=>{
+    const tcp=net.connect(+addr.split(':')[1],'127.0.0.1',()=>tcp.write(buf));
+    let data=Buffer.alloc(0);
+    tcp.setTimeout(6000,()=>{tcp.destroy();reject(Error('echo timeout'))});
+    tcp.on('data',chunk=>{
+      data=Buffer.concat([data,chunk]);
+      if(data.length===n){
+        if(!data.equals(buf))reject(Error('bad data'));
+        tcp.end();resolve();
+      }
+    });
+    tcp.on('error',reject);
+   });
+ }
+ console.log('ESC IPC handler -> Firestore -> Edge WebRTC -> two Rust bridges -> TCP echo OK');
+ await api(0,'/together/stop');
+ await b.page.getByText(/kapandı|kesildi/).first().waitFor();
+ console.log('host stop OK');
+ await a.page.waitForTimeout(10500);
+ await a.btn('Mesaj');await a.page.getByPlaceholder('Mesaj yaz').fill('<b>hello</b>');
+ await a.btn('Gönder');await b.btn('Mesaj');
+ await b.page.getByText('<b>hello</b>',{exact:false}).first().waitFor();
+ await a.page.getByText(/Son okuma/).waitFor();
+ console.log('chat + read OK');
+ await a.btn('Sesli ara');
+ await a.page.waitForTimeout(800);await b.page.getByText('Alice arıyor').waitFor();
+ for(const x of [a,b])assert.equal(await x.page.evaluate(()=>window.captures),0);
+ await b.btn('Kabul et');
+ for(const x of [a,b]){
+ await x.page.getByText('Ses bağlı',{exact:true}).waitFor({timeout:18000});
+ assert.equal(await x.page.evaluate(()=>window.captures),1);
+ }
+ await a.btn('Sessize al');await a.btn('Mikrofonu aç');await b.btn('Sonlandır');
+ await a.page.getByText('Karşı taraf oturumu kapattı.').waitFor();
+ console.log('voice OK');
+ await a.page.waitForTimeout(10500);
+ await a.page.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('denied','NotAllowedError')}});
+ await a.btn('Sesli ara');await b.btn('Kabul et');
+ await a.page.getByText('Mikrofon izni verilmedi.').waitFor();
+ assert.equal(await b.page.evaluate(()=>window.captures),1);
+ console.log('permission denied cleanup OK');
+ await b.btn('Çıkış yap');
+ await b.page.getByPlaceholder('E-posta').waitFor();
+ console.log('Edge: registration, verification, request, accept, reopen, logout OK');
+ }catch(e){console.error(e.message.slice(0,300));process.exitCode=1}finally{await browser?.close();server.close();rust.stdin.end();echo.close()}
+});

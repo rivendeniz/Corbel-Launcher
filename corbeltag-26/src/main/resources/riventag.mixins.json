@@ -6,7 +6,9 @@
   "client": [
     "InGameHudMixin",
     "TitleScreenMixin",
-    "BadgeMixin"
+    "BadgeMixin",
+    "PauseScreenMixin",
+    "TogetherServerMixin"
   ],
   "injectors": {
     "defaultRequire": 0

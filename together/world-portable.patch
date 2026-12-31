@@ -1,0 +1,600 @@
+--- a/src-tauri/Cargo.toml
++++ b/src-tauri/Cargo.toml
+@@ -32,6 +32,7 @@
+ windows-sys = { version="0.61",features=["Win32_Security_Cryptography","Win32_Foundation"] }
+ serde_json = "1"
+ tauri = { version = "2", features = ["custom-protocol"] }
++tungstenite = "0.28.0"
+ 
+ [profile.dev]
+ debug = 0
+--- a/src-tauri/Cargo.lock
++++ b/src-tauri/Cargo.lock
+@@ -470,7 +470,7 @@
+  "flate2",
+  "md-5",
+  "pbkdf2",
+- "rand",
++ "rand 0.8.8",
+  "reqwest 0.12.28",
+  "rsa",
+  "serde",
+@@ -482,6 +482,7 @@
+  "tauri-build",
+  "tempfile",
+  "tiny_http",
++ "tungstenite",
+  "url",
+  "uuid",
+  "windows-sys 0.61.2",
+@@ -583,7 +584,7 @@
+ checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
+ dependencies = [
+  "generic-array",
+- "rand_core",
++ "rand_core 0.6.4",
+  "typenum",
+ ]
+ 
+@@ -683,6 +684,12 @@
+  "quote",
+  "syn 3.0.10",
+ ]
++
++[[package]]
++name = "data-encoding"
++version = "2.11.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06"
+ 
+ [[package]]
+ name = "dbus"
+@@ -956,9 +963,9 @@
+ 
+ [[package]]
+ name = "errno"
+-version = "0.3.15"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
++version = "0.3.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
+ dependencies = [
+  "libc",
+  "windows-sys 0.61.2",
+@@ -2357,7 +2364,7 @@
+  "num-integer",
+  "num-iter",
+  "num-traits",
+- "rand",
++ "rand 0.8.8",
+  "smallvec",
+  "zeroize",
+ ]
+@@ -3070,8 +3077,18 @@
+ checksum = "e058c7de0b26af77780c769414d6257830bb240f3c38477dbc2c16e5f54d6d4c"
+ dependencies = [
+  "libc",
+- "rand_chacha",
+- "rand_core",
++ "rand_chacha 0.3.1",
++ "rand_core 0.6.4",
++]
++
++[[package]]
++name = "rand"
++version = "0.9.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b9ef1d0d795eb7d84685bca4f72f3649f064e6641543d3a8c415898726a57b41"
++dependencies = [
++ "rand_chacha 0.9.0",
++ "rand_core 0.9.5",
+ ]
+ 
+ [[package]]
+@@ -3081,7 +3098,17 @@
+ checksum = "e6c10a63a0fa32252be49d21e7709d4d4baf8d231c2dbce1eaa8141b9b127d88"
+ dependencies = [
+  "ppv-lite86",
+- "rand_core",
++ "rand_core 0.6.4",
++]
++
++[[package]]
++name = "rand_chacha"
++version = "0.9.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d3022b5f1df60f26e1ffddd6c66e8aa15de382ae63b3a0c1bfc0e4d3e3f325cb"
++dependencies = [
++ "ppv-lite86",
++ "rand_core 0.9.5",
+ ]
+ 
+ [[package]]
+@@ -3091,6 +3118,15 @@
+ checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
+ dependencies = [
+  "getrandom 0.2.17",
++]
++
++[[package]]
++name = "rand_core"
++version = "0.9.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "76afc826de14238e6e8c374ddcc1fa19e374fd8dd986b0d2af0d02377261d83c"
++dependencies = [
++ "getrandom 0.3.4",
+ ]
+ 
+ [[package]]
+@@ -3270,7 +3306,7 @@
+  "num-traits",
+  "pkcs1",
+  "pkcs8",
+- "rand_core",
++ "rand_core 0.6.4",
+  "signature",
+  "spki",
+  "subtle",
+@@ -3294,15 +3330,15 @@
+ 
+ [[package]]
+ name = "rustix"
+-version = "1.1.7"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "78fc28619c8989d5a51b5e9d2aa50debdfbb0ede0659b117f31a1bf800072f51"
++version = "1.1.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "891efababe418670775f199f0d233d84843c227a0949a883ce15b37c78d6629d"
+ dependencies = [
+  "bitflags 2.13.2",
+  "errno",
+  "libc",
+  "linux-raw-sys",
+- "windows-sys 0.101.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -3728,7 +3764,7 @@
+ checksum = "77549399552de45a898a580c1b41d445bf730df867cc44e6c0233bbc4b8329de"
+ dependencies = [
+  "digest 0.10.7",
+- "rand_core",
++ "rand_core 0.6.4",
+ ]
+ 
+ [[package]]
+@@ -4629,6 +4665,23 @@
+ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
+ 
+ [[package]]
++name = "tungstenite"
++version = "0.28.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8628dcc84e5a09eb3d8423d6cb682965dea9133204e8fb3efee74c2a0c259442"
++dependencies = [
++ "bytes",
++ "data-encoding",
++ "http",
++ "httparse",
++ "log",
++ "rand 0.9.5",
++ "sha1",
++ "thiserror 2.0.24",
++ "utf-8",
++]
++
++[[package]]
+ name = "typeid"
+ version = "1.0.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -4692,6 +4745,12 @@
+  "serde",
+  "url",
+ ]
++
++[[package]]
++name = "utf-8"
++version = "0.7.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "09cc8ee72d2a9becf2f2febe0205bbed8fc6615b7cb429ad062dc7b7ddd036a9"
+ 
+ [[package]]
+ name = "utf8_iter"
+--- a/src-tauri/src/main.rs
++++ b/src-tauri/src/main.rs
+@@ -10,6 +10,7 @@
+ mod library;
+ mod market;
+ mod updates;
++mod world;
+ 
+ use anyhow::{bail, ensure, Context, Result};
+ use reqwest::blocking::Client;
+@@ -80,6 +81,7 @@
+     client: Client,
+     live: Mutex<Live>,
+     admin: Mutex<(String, i64, i64)>,
++    world: Mutex<world::World>,
+     coop: Mutex<coop::CoopRuntime>,
+     disk: Mutex<()>,
+     updates: Mutex<Value>,
+@@ -111,6 +113,7 @@
+                 .timeout(Duration::from_secs(90))
+                 .build()?,
+             admin: Mutex::default(),
++            world: Mutex::default(),
+             coop: Mutex::default(),
+             updates: Mutex::default(),
+             fps: Mutex::default(),
+--- a/src-tauri/src/game.rs
++++ b/src-tauri/src/game.rs
+@@ -508,7 +508,7 @@
+                 let token = text(&user["access_token"]).to_string();
+                 thread::spawn(move || {
+                     for line in BufReader::new(pipe).lines().map_while(Result::ok) {
+-                        if !line.to_lowercase().contains("accesstoken")
++                        if !line.to_lowercase().contains("accesstoken") && !line.contains("corbel.coop.token")
+                             && (token == "0" || !line.contains(&token))
+                         {
+                             app.log(line);
+@@ -516,7 +516,9 @@
+                     }
+                 });
+             }
+-            let code = child.wait()?;
++            let code = child.wait();
++            if i["loader"] == "fabric" { s.world.lock().unwrap().stop(); }
++            let code = code?;
+             s.change(&id, |i| {
+                 i["play_seconds"] =
+                     json!(i["play_seconds"].as_u64().unwrap_or(0) + start.elapsed().as_secs());
+--- a/src-tauri/src/coop.rs
++++ b/src-tauri/src/coop.rs
+@@ -1314,6 +1314,8 @@
+                 serde_json::from_slice(&body_buf).unwrap_or(json!({}))
+             };
+             let res: Result<Value> = match (method.as_str(), url.as_str()) {
++                ("GET", "/together/friends") | ("POST", "/together/share" | "/together/invite" | "/together/stop") =>
++                    state.world.lock().unwrap().fabric(&url, &body),
+                 ("GET", "/status") | ("GET", "/friends") => state_json(&state),
+                 ("POST", "/share") => {
+                     let lan_port =
+--- a/src-tauri/src/api.rs
++++ b/src-tauri/src/api.rs
+@@ -99,6 +99,9 @@
+                 params["force"] = json!(query.get("force").is_some_and(|v| v == "1"));
+             }
+             return admin::route(s, path, post, &params, header(&r, "X-Admin-Token"));
++        }
++        if post && path.starts_with("together/") {
++            return s.world.lock().unwrap().web(path, &b, port);
+         }
+         if path.starts_with("coop/") {
+             return coop::route(s, path, post, &b);
+--- /dev/null
++++ b/src-tauri/src/world.rs
+@@ -0,0 +1,322 @@
++use super::*;
++use std::net::{Ipv4Addr, TcpListener, TcpStream};
++use std::sync::atomic::{AtomicBool, Ordering};
++use tungstenite::{Message, WebSocket};
++
++#[derive(Default)]
++pub struct World {
++    port: Option<u16>,
++    generation: u32,
++    friends: Vec<Value>,
++    pending: Option<String>,
++    active: Option<Arc<AtomicBool>>,
++    seen: i64,
++}
++impl World {
++    fn cut(&mut self) {
++        if let Some(flag) = self.active.take() {
++            flag.store(true, Ordering::Release);
++        }
++    }
++    pub fn stop(&mut self) {
++        self.cut();
++        self.port = None;
++        self.generation = self.generation.wrapping_add(1);
++        self.pending = None;
++    }
++    pub fn fabric(&mut self, path: &str, b: &Value) -> Result<Value> {
++        let ready = now() - self.seen < 12;
++        match path {
++            "/together/friends" => {
++                return Ok(json!({"friends":if ready {self.friends.clone()} else {vec![]}}))
++            }
++            "/together/share" => {
++                let port = u16::try_from(b["lan_port"].as_u64().unwrap_or(0))?;
++                ensure!(port >= 1024 && ready, "Together oturumu gerekli");
++                self.stop();
++                self.port = Some(port);
++            }
++            "/together/stop" => self.stop(),
++            "/together/invite" => {
++                let uid = text(&b["to_uid"]);
++                ensure!(
++                    ready
++                        && self.port.is_some()
++                        && self.pending.is_none()
++                        && !uid.is_empty()
++                        && self.friends.iter().any(|v| v["uid"] == uid),
++                    "Davet reddedildi"
++                );
++                self.pending = Some(uid.into());
++            }
++            _ => bail!("Geçersiz işlem"),
++        }
++        Ok(json!({"ok":true}))
++    }
++    pub fn web(&mut self, path: &str, b: &Value, origin_port: u16) -> Result<Value> {
++        match path {
++            "together/sync" => {
++                if let Some(f) = b["friends"].as_array() {
++                    self.friends = f
++                        .iter()
++                        .take(500)
++                        .map(|v| json!({"uid":v["uid"],"name":v["name"]}))
++                        .collect();
++                }
++                self.seen = now();
++                Ok(
++                    json!({"invite":self.pending.take(),"sharing":self.port.is_some(),"generation":self.generation}),
++                )
++            }
++            "together/logout" => {
++                self.stop();
++                self.friends.clear();
++                self.seen = 0;
++                Ok(json!({}))
++            }
++            "together/close" => {
++                self.cut();
++                Ok(json!({}))
++            }
++            "together/connect" => {
++                let host = b["host"].as_bool().context("Rol")?;
++                let target = if host {
++                    ensure!(b["generation"] == self.generation, "Dünya değişti");
++                    Some(self.port.context("ESC menüsünden dünyayı paylaş")?)
++                } else {
++                    None
++                };
++                self.cut();
++                let ws = listen()?;
++                let mc = if host { None } else { Some(listen()?) };
++                let port = mc.as_ref().map(|l| l.local_addr().unwrap().port());
++                let token = Uuid::new_v4().simple().to_string();
++                let info = json!({"ws":ws.local_addr()?.port(),"port":port,"token":token});
++                let stop = Arc::new(AtomicBool::new(false));
++                self.active = Some(stop.clone());
++                thread::spawn(move || {
++                    if let Err(_e) = serve(ws, mc, target, stop.clone(), token, origin_port) {
++                        #[cfg(test)]
++                        eprintln!("test bridge: {_e}");
++                    }
++                    stop.store(true, Ordering::Release);
++                });
++                Ok(info)
++            }
++            _ => bail!("Bilinmeyen işlem"),
++        }
++    }
++}
++fn listen() -> Result<TcpListener> {
++    let l = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
++    l.set_nonblocking(true)?;
++    Ok(l)
++}
++fn accept(l: &TcpListener) -> Result<Option<TcpStream>> {
++    match l.accept() {
++        Ok((s, _)) => {
++            s.set_nonblocking(false)?;
++            s.set_write_timeout(Some(Duration::from_secs(5)))?;
++            Ok(Some(s))
++        }
++        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => Ok(None),
++        Err(e) => Err(e.into()),
++    }
++}
++fn serve(
++    listener: TcpListener,
++    mc: Option<TcpListener>,
++    target: Option<u16>,
++    stop: Arc<AtomicBool>,
++    token: String,
++    origin: u16,
++) -> Result<()> {
++    let deadline = std::time::Instant::now() + Duration::from_secs(15);
++    let sock = loop {
++        ensure!(
++            !stop.load(Ordering::Acquire) && std::time::Instant::now() < deadline,
++            "Süre"
++        );
++        if let Some(s) = accept(&listener)? {
++            break s;
++        }
++        thread::sleep(Duration::from_millis(15));
++    };
++    drop(listener);
++    sock.set_nodelay(true)?;
++    sock.set_read_timeout(Some(Duration::from_secs(3)))?;
++    sock.set_write_timeout(Some(Duration::from_secs(5)))?;
++    let cfg = tungstenite::protocol::WebSocketConfig::default()
++        .max_message_size(Some(16389))
++        .max_frame_size(Some(16389));
++    let mut ws = tungstenite::accept_hdr_with_config(
++        sock,
++        |req: &tungstenite::handshake::server::Request, res| {
++            if req.headers().get("origin").and_then(|v| v.to_str().ok())
++                != Some(&format!("http://127.0.0.1:{origin}"))
++            {
++                return Err(tungstenite::http::Response::builder()
++                    .status(403)
++                    .body(None)
++                    .unwrap());
++            }
++            Ok(res)
++        },
++        Some(cfg),
++    )
++    .map_err(|_| anyhow::anyhow!("WebSocket"))?;
++    ensure!(ws.read()? == Message::text(token), "Kimlik");
++    ws.send(Message::text("ready"))?;
++    ws.get_ref()
++        .set_read_timeout(Some(Duration::from_millis(3)))?;
++    pump(&mut ws, mc, target, stop)
++}
++
++// Ordered channel frames carry one connection ID. Minecraft can ping before logging in.
++fn frame(kind: u8, id: u32, bytes: &[u8]) -> Message {
++    let mut out = vec![kind];
++    out.extend(id.to_be_bytes());
++    out.extend(bytes);
++    Message::binary(out)
++}
++fn pump(
++    ws: &mut WebSocket<TcpStream>,
++    mc: Option<TcpListener>,
++    target: Option<u16>,
++    stop: Arc<AtomicBool>,
++) -> Result<()> {
++    let mut stream: Option<TcpStream> = None;
++    let mut id = 0u32;
++    let mut buf = [0; 16384];
++    while !stop.load(Ordering::Acquire) {
++        if let Some(l) = &mc {
++            if stream.is_none() {
++                if let Some(s) = accept(l)? {
++                    id = id.checked_add(1).context("Sınır")?;
++                    ws.send(frame(1, id, &[]))?;
++                    stream = Some(s);
++                }
++            }
++        }
++        for _ in 0..32 {
++            let data = match ws.read() {
++                Ok(Message::Binary(d)) => d,
++                Err(tungstenite::Error::Io(e))
++                    if matches!(
++                        e.kind(),
++                        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
++                    ) =>
++                {
++                    break
++                }
++                _ => return Ok(()),
++            };
++            ensure!(data.len() >= 5, "Çerçeve");
++            let seq = u32::from_be_bytes(data[1..5].try_into()?);
++            match data[0] {
++                1 => {
++                    ensure!(
++                        target.is_some() && seq > id && data.len() == 5 && stream.is_none(),
++                        "Açılış"
++                    );
++                    id = seq;
++                    let s = TcpStream::connect_timeout(
++                        &(Ipv4Addr::LOCALHOST, target.unwrap()).into(),
++                        Duration::from_secs(2),
++                    )?;
++                    s.set_write_timeout(Some(Duration::from_secs(5)))?;
++                    stream = Some(s);
++                }
++                2 if seq == id => {
++                    if let Some(s) = stream.as_mut() {
++                        s.write_all(&data[5..])?
++                    }
++                }
++                3 if seq == id => stream = None,
++                2 | 3 => {}
++                _ => bail!("Çerçeve"),
++            }
++        }
++        if let Some(s) = stream.as_mut() {
++            s.set_nodelay(true)?;
++            s.set_write_timeout(Some(Duration::from_secs(5)))?;
++            s.set_nonblocking(true)?;
++            for _ in 0..32 {
++                match s.read(&mut buf) {
++                    Ok(0) => {
++                        ws.send(frame(3, id, &[]))?;
++                        stream = None;
++                        break;
++                    }
++                    Ok(n) => ws.send(frame(2, id, &buf[..n]))?,
++                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => break,
++                    Err(_) => {
++                        ws.send(frame(3, id, &[]))?;
++                        stream = None;
++                        break;
++                    }
++                }
++            }
++            if let Some(s) = &stream {
++                s.set_nonblocking(false)?;
++            }
++        }
++    }
++    Ok(())
++}
++
++#[test]
++fn world_guard() {
++    let mut w = World::default();
++    let share = json!({"lan_port":25565});
++    assert!(w.fabric("/together/share", &share).is_err());
++    w.web(
++        "together/sync",
++        &json!({"friends":[{"uid":"A","name":"A"}]}),
++        1,
++    )
++    .unwrap();
++    w.fabric("/together/share", &share).unwrap();
++    assert!(w
++        .fabric("/together/invite", &json!({"to_uid":"B"}))
++        .is_err());
++    w.fabric("/together/invite", &json!({"to_uid":"A"}))
++        .unwrap();
++    assert_eq!(
++        w.web("together/sync", &json!({}), 1).unwrap()["invite"],
++        "A"
++    );
++    assert!(w.web("together/sync", &json!({}), 1).unwrap()["invite"].is_null());
++    let old = w.generation;
++    w.stop();
++    w.fabric("/together/share", &share).unwrap();
++    assert!(w
++        .web(
++            "together/connect",
++            &json!({"host":true,"generation":old}),
++            1
++        )
++        .is_err());
++    w.stop();
++    assert!(w.web("together/connect", &json!({"host":true}), 1).is_err());
++}
++
++// Interactive loopback test fixture. Included only in the test binary.
++#[cfg(test)]
++#[test]
++#[ignore = "requires the local browser integration harness"]
++fn browser_fixture() {
++    use std::io::BufRead;
++    let mut worlds = [World::default(), World::default()];
++    for line in std::io::stdin().lock().lines().map_while(Result::ok) {
++        let req: Value = serde_json::from_str(&line).unwrap();
++        let w = &mut worlds[req["peer"].as_u64().unwrap() as usize];
++        let path = text(&req["path"]);
++        let reply = if path.starts_with('/') {
++            w.fabric(path, &req["body"])
++        } else {
++            w.web(path, &req["body"], req["port"].as_u64().unwrap() as u16)
++        };
++        println!("FIXTURE {}", reply.unwrap_or(json!({"error":true})));
++    }
++}

@@ -10,13 +10,13 @@ Bu sürümde **ayrı ve boş** bir Firebase projesi kullan. Eski Realtime Databa
 6. [Örnek dosyayı](together.example.json) kopyalayıp Uygulama-Rust/web/together.local.json olarak kaydet. Üç boş metni kendi değerlerinle değiştir. Uzantının .json.txt olmadığını kontrol et. Servis hesabı, özel anahtar, parola, GitHub veya Microsoft belirteci koyma. Dosyayı Git'e ekleme.
 7. Launcher’ı kapatıp aç. Corbel Together → Kayıt ol ile iki farklı adreste ayrı hesap oluştur. E-postadaki bağlantıyı açıp Doğruladım düğmesine bas. Takma ad için A–Z, a–z, rakam ve alt çizgi kullan. Ad kalıcıdır ve benzersiz değildir. Karşı tarafı kodla doğrula.
 8. B oyuncusu kodunu kopyalasın. A bu kodla istek göndersin. B önce reddetsin. A en az 30 saniye sonra tekrar göndersin. B kabul etsin. İki panelde de arkadaşlığı kontrol et. İsim ve kodla filtrele, çıkar ve tekrar giriş yaparak kontrol et. E-posta gelmezse spam klasörüne ve Authentication → Templates bölümüne bak.
-9. Ortak bilgisayarda Çıkış yap düğmesini kullan. Paneli kapatmak dinleyiciyi durdurur. Oturum yalnız bellektedir. Launcher kapanınca tekrar giriş gerekir. Minecraft hesabını değiştirirken sosyal hesabından ayrıca çık.
+9. Ortak bilgisayarda Çıkış yap düğmesini kullan. Panel kapalıyken davetler ve mesajlar için dinleme sürer. Oturum yalnız bellektedir. Launcher kapanınca tekrar giriş gerekir. Minecraft hesabını değiştirirken sosyal hesabından ayrıca çık.
 
 ## Gizlilik ve sınırlar
 
-Doğrulanmış kullanıcılar yalnız tam kodla takma ad okuyabilir. Profil dizini listelenemez. İstek ve arkadaşlık kayıtlarını iki taraf görebilir. Sadece alıcı kabul edebilir. Gönderen başına 30 saniyede bir istek sınırı vardır. Bu kimlik Minecraft lisansını doğrulamaz. Dünya davetleriyle otomatik eşleştirme, sosyal çevrimiçi durum, sohbet ve ses bu sürüme dahil değil.
+Doğrulanmış kullanıcılar yalnız tam kodla takma ad okuyabilir. Profil dizini listelenemez. İstek ve arkadaşlık kayıtlarını iki taraf görebilir. Sadece alıcı kabul edebilir. Gönderen başına 30 saniyede bir istek sınırı vardır. Bu kimlik Minecraft lisansını doğrulamaz. Çevrimiçi durum bilgisi yayınlanmaz.
 
-[Firestore ücretsiz kota](https://firebase.google.com/docs/firestore/quotas) 1 GiB veri, günde 50.000 okuma, 20.000 yazma ve 20.000 silme, ayda 10 GiB dış aktarım. Panel her açıldığında sorgu tekrar okuma yapabilir. [E-posta sınırları](https://firebase.google.com/docs/auth/limits) ayrıca geçerlidir. Usage ekranını izle.
+[Firestore ücretsiz kota](https://firebase.google.com/docs/firestore/quotas) 1 GiB veri, günde 50.000 okuma, 20.000 yazma ve 20.000 silme, ayda 10 GiB dış aktarım. Arkadaş başına oturum, mesaj ve okundu bilgisi dinlenir. Yeniden bağlantılar ek okuma oluşturabilir. [E-posta sınırları](https://firebase.google.com/docs/auth/limits) ayrıca geçerlidir. Usage ekranını izle.
 
 ## Geliştirici doğrulaması
 
@@ -34,3 +34,27 @@ Testler yalnız 127.0.0.1 üzerindeki 9099 ve 8087 portlarına bağlanır. Üret
 GitHub'daki tauri-3.0.0 dalı .NET servisli önizlemeyi içeriyor. native-portable.patch ayrı yerel Rust servisinin kaynak farkıdır. Önizlemeye uygulamayın. Yerel sürümde zaten uygulanmıştır. Uyumlu yerel kaynak için önce ortak web dosyalarını güncelleyin ve git apply --check ile kontrol edin.
 
 Windows portable sürümünde Ctrl+Shift+A ile admin paneli açılır. Mevcut PIN ve Windows yönetici anahtarı korunur. Ayarlardaki otomatik sürüm denetimi varsayılan olarak kapalıdır. Açıldığında üç dakikada bir GitHub yayınlarını kontrol eder. Yeni, kararlı, SHA-256 bilgisi olan 3.x Corbel-Launcher-X.Y.Z-Rust-Portable.zip paketini bildirir. Yayın sayfasından indirme ve kurulum kullanıcıya aittir. Eski Setup.exe dosyaları otomatik çalıştırılmaz.
+
+## Dünya paylaşımı ve arama
+
+**Gerekli sürüm:** Windows Rust portable, Fabric 26.1.2, Java 25 ve güncel corbeltag-26.jar. Launcher Fabric oyununu başlatırken modu kopyalar. Önceden açılmış bir oyun ve launcher varsa kaydedip kapatın. İki bilgisayarda da aynı güncel sürümü ve aynı sosyal Firebase projesini kullanın. Kuralları önceki sürümden güncelliyorsanız yeni firestore.rules dosyasını yalnız Together için açılmış ayrı Firestore veritabanında yayımlayın.
+
+1. İkiniz de launcher'da Corbel Together paneline giriş yapın. Arkadaşlık isteğini kabul edin. Aynı adı kullananlar olabilir, kodu kontrol edin. Paneli kapatabilirsiniz. Launcher açık ve oturum etkin kalmalı.
+2. Ev sahibi, önce yedeklediği tek oyunculu dünyasını açsın. Normal LAN menüsünden paylaşım açmayın. ESC → Dünyayı Paylaş → Arkadaşlarını Davet Et ekranında arkadaşınızı seçin. Gerekirse Listeyi Yenile'ye basın. Launcher'daki eski deneysel paylaşım paneli farklı bir bağlantı yöntemidir.
+3. Misafir, launcher'da Together · Yeni düğmesinden daveti 120 saniye içinde kabul etsin. Bağlantı kurulunca gösterilen 127.0.0.1 adresini port numarasıyla birlikte kopyalasın. Bu adres sadece misafirin kendi bilgisayarında çalışır.
+4. Misafir aynı Minecraft sürümünde Çok Oyunculu → Doğrudan Bağlan ekranına bu adresi yapıştırsın. Gereken modlar aynı olmalı. Mevcut Minecraft hesap doğrulamasını değiştirmeyin.
+5. Ev sahibi ESC → Paylaşımı Durdur ile bağlantıyı kesebilir. Together → Sonlandır da tüneli kapatır. Dünya değiştirilirse yeni davet gerekir. Eşleşme başına yeni çağrı için en az 10 saniye bekleyin.
+6. Arkadaş satırındaki Mesaj ile yazışın. En son 50 mesaj gösterilir, önceki mesajlar otomatik silinmez. Çevrimdışı alıcı yeniden giriş yaptığında geçmiş yüklenir. Metinler Firestore'da açık metin olarak saklanır, uçtan uca şifreli değildir. Proje yöneticileri erişebilir. Mesaj başına 1500 karakter, saniyede bir mesaj sınırı vardır. Engelleme arkadaşlığı da kaldırır.
+7. Sesli ara öncesinde mikrofonu seçin. İki tarafın onayından sonra tarayıcı veya Windows mikrofon izni isteyebilir. Sessize al veya Sonlandır düğmesini kullanın. Panel kapalıyken de arama sürer. Tek seferde bir dünya bağlantısı veya bir sesli arama desteklenir. Sohbet ikisiyle de kullanılabilir.
+
+### Bağlantı sınırları
+
+WebRTC, STUN ve doğrudan şifreli bağlantı kullanılır. IP adresleri karşı tarafa ve bağlantı kurma hizmetine görünebilir. Firestore'da davet durumu ve SDP ağ bilgileri son oturum kaydında kalabilir. Oyun ve ses verisi Firestore'a yazılmaz. Port yönlendirmesi gerekmez. Simetrik NAT, CGNAT ve UDP kısıtları nedeniyle doğrudan yol bulunamayabilir. Bu durumda güvenlik duvarını kapatmayın.
+
+Varsayılan STUN adresi stun:stun.l.google.com:19302. Dahil edilmiş bir TURN hizmeti yok. Yetkili bir hizmetiniz varsa yalnız yerel together.local.json içinde isteğe bağlı iceServers dizisine STUN ve TURN için WebRTC RTCIceServer nesneleri eklenebilir. Yalnız kısa ömürlü TURN kullanıcı adı ve geçici parola kullanın. Kalıcı sunucu sırrı eklemeyin. Süresi dolan bilgileri otomatik yenileyen bir hizmet henüz yok. Aktarma trafiği ücretli olabilir.
+
+### Test kapsamı
+
+Edge üzerinde iki tarayıcı oturumu, yerel Firebase emülatörleri, sanal mikrofon ve Rust TCP yankı testi kullanıldı. Gerçek oyun dünyasında iki ayrı ev bağlantısı, WebView2 mikrofon izinleri ve TURN sunucusu ayrıca sınanmalı. Dağıtım öncesinde misafir bağlıyken paylaşımı durdurmayı, reddedilen daveti, bloklamayı ve mikrofon iznini reddetmeyi deneyin.
+
+Yerel Rust kaynakları için world-portable.patch bir önceki native-portable.patch düzeyinden sonraki farktır. Güncel masaüstü kaynaklarına tekrar uygulamayın. GitHub önizlemesindeki .NET servisinde dünya köprüsü yoktur. Geliştirici testi için Rust cargo test --no-run çıktısındaki test EXE yolunu WORLD_TEST değişkenine, Playwright modülü yolunu PLAY değişkenine tanımlayın. Edge kurulu olmalı. Auth ve Firestore emülatörleri demo-corbel projesiyle çalışırken together dizininde node edge-test.cjs komutunu çalıştırın.

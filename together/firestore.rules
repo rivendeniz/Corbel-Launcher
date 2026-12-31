@@ -33,6 +33,8 @@ service cloud.firestore {
           && key == d.sender + '_' + d.receiver
           && d.state == 'pending' && d.created == request.time
           && limitDoc.at == request.time && limitDoc.target == d.receiver
+          && !existsAfter(/databases/$(database)/documents/blocks/$(d.receiver)/users/$(d.sender))
+          && !existsAfter(/databases/$(database)/documents/blocks/$(d.sender)/users/$(d.receiver))
           && !existsAfter(/databases/$(database)/documents/links/$(reverse))
           && d.fromName == get(/databases/$(database)/documents/profiles/$(d.sender)).data.name
           && d.toName == get(/databases/$(database)/documents/profiles/$(d.receiver)).data.name;
@@ -43,6 +45,65 @@ service cloud.firestore {
         && resource.data.state == 'pending' && request.resource.data.state == 'friends'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state']);
       allow delete: if member();
+    }
+    function paired(key) {
+      let pair = get(/databases/$(database)/documents/links/$(key)).data;
+      return verified() && pair.state == 'friends' && (pair.sender == me() || pair.receiver == me());
+    }
+    match /blocks/{uid}/users/{other} {
+      allow read, delete: if verified() && uid == me();
+      allow create: if verified() && uid == me() && id(other) && other != uid
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+    }
+    match /links/{key}/sessions/current {
+      function ring(d) {
+        return d.keys().hasOnly(['sid','caller','kind','phase','at','v'])
+          && d.sid.matches('[a-f0-9-]{36}') && d.caller == me() && d.kind in ['game','voice']
+          && d.phase == 'ring' && d.at == request.time && d.v == 1;
+      }
+      function advance(o,d) {
+        let caller = o.caller == me();
+        let changed = d.diff(o).affectedKeys();
+        return (d.phase == 'closed' && changed.hasOnly(['phase']) && o.phase != 'closed')
+          || (request.time < o.at + duration.value(120,'s') && (
+            (!caller && o.phase == 'ring' && d.phase == 'accepted' && changed.hasOnly(['phase']))
+            || (caller && o.phase == 'accepted' && d.phase == 'offer' && changed.hasOnly(['phase','offer'])
+              && d.offer is string && d.offer.size() > 0 && d.offer.size() <= 32768)
+            || (!caller && o.phase == 'offer' && d.phase == 'answer' && changed.hasOnly(['phase','answer'])
+              && d.answer is string && d.answer.size() > 0 && d.answer.size() <= 32768)
+          ));
+      }
+      allow get: if paired(key);
+      allow create: if paired(key) && ring(request.resource.data);
+      allow update: if paired(key) && (advance(resource.data,request.resource.data)
+        || (ring(request.resource.data) && resource.data.sid != request.resource.data.sid
+          && request.time >= resource.data.at + duration.value(10,'s')
+          && (resource.data.phase == 'closed' || request.time >= resource.data.at + duration.value(120,'s'))));
+    }
+    match /links/{key}/clocks/{uid} {
+      allow read: if paired(key);
+      allow create, update: if paired(key) && uid == me()
+        && request.resource.data.keys().hasOnly(['at','mid'])
+        && request.resource.data.at == request.time
+        && request.resource.data.mid.matches('[A-Za-z0-9]{20}')
+        && (!exists(/databases/$(database)/documents/links/$(key)/clocks/$(uid))
+          || request.time >= resource.data.at + duration.value(1,'s'));
+    }
+    match /links/{key}/reads/{uid} {
+      allow get: if paired(key);
+      allow create, update: if paired(key) && uid == me()
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+    }
+    match /links/{key}/messages/{mid} {
+      function message(d) {
+        let clock = getAfter(/databases/$(database)/documents/links/$(key)/clocks/$(request.auth.uid)).data;
+        return d.keys().hasOnly(['v','sender','body','at']) && d.v == 1 && d.sender == me()
+          && d.at == request.time && d.body is string && d.body.size() > 0 && d.body.size() <= 1500
+          && clock.at == request.time && clock.mid == mid;
+      }
+      allow get: if paired(key);
+      allow list: if paired(key) && request.query.limit <= 50;
+      allow create: if paired(key) && message(request.resource.data);
     }
   }
 }
