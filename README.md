@@ -6,6 +6,21 @@ This Windows development branch uses Tauri 2 and WebView2 for the desktop window
 
 Corbel Launcher is an open-source Minecraft launcher for Windows. Keep different game versions in separate instances, install mods and modpacks, and manage skins and worlds from one window. Each instance has its own settings, so you can try a modpack without changing your main installation.
 
+## Preview scope
+
+| Area | Status on this branch |
+| --- | --- |
+| Windows | Rust/Tauri desktop shell. Build from source below. Check the release number before installing. |
+| New Year | At midnight on 1 January 2027 in Istanbul, the countdown becomes a persistent greeting. Other themes show it in the header. Motion follows the system preference. Check with `node tests/newyear.cjs`. |
+| Linux | No verified package. Windows process and WebView integration still need porting. |
+| Corbel Together | This branch does not ship the separate Rust co-op implementation. Friend invitations, messaging, voice and remote world sharing are unavailable here. |
+
+Firebase presence does not establish a Minecraft identity. No social backend setup is required for this preview. Future remote sessions need authenticated invitations and encrypted connections. Some networks require an authorized relay. Keep game and audio traffic out of the database.
+
+### Contributing
+
+Target `tauri-3.0.0` for preview fixes. Include reproduction steps, tested platforms and results. Exclude profiles, credentials, logs and build outputs.
+
 ## Install and play
 
 1. Open [Releases](https://github.com/rivendeniz/Corbel-Launcher/releases) and download the Windows Setup.exe and SHA256SUMS.txt for the same version. The JAR files are companion mods.

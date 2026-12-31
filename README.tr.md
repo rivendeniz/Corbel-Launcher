@@ -20,6 +20,21 @@ Python sürümünün birebir yeniden yazımı. **Web arayüzü (web/) değişmed
 
 Masaüstü sürümü yalnızca **Windows (Setup.exe)** içindir.
 
+## Önizlemenin kapsamı
+
+| Alan | Bu daldaki durum |
+| --- | --- |
+| Windows | Rust/Tauri masaüstü arayüzü. Kaynaktan derleme adımları aşağıda. Kurmadan önce sürüm numarasını kontrol edin. |
+| Yılbaşı | 1 Ocak 2027 İstanbul saatiyle gece yarısında sayaç kalıcı kutlamaya dönüşür. Diğer temalarda kutlama üst çubukta görünür. Sistem hareket tercihi dikkate alınır. Test için `node tests/newyear.cjs` çalıştırın. |
+| Linux | Doğrulanmış paket yok. Windows süreç ve WebView entegrasyonu taşınmalı. |
+| Corbel Together | Ayrı Rust co-op uygulaması bu dalda yer almıyor. Arkadaş daveti, mesaj, ses ve uzaktan dünya paylaşımı burada kullanılamaz. |
+
+Firebase durum kaydı Minecraft kimliğini doğrulamaz. Önizleme için sosyal hizmet kurmanız gerekmez. Uzak oturumlarda doğrulanmış davet ve şifreli bağlantı gerekir. Bazı ağlarda yetkili bir aktarma sunucusu gerekir. Oyun ve ses trafiğini veritabanına göndermeyin.
+
+### Katkıda bulunma
+
+Önizleme düzeltmelerini `tauri-3.0.0` dalına gönderin. Hatayı tekrarlama adımlarını, test edilen platformları ve sonuçları ekleyin. Profilleri, erişim bilgilerini, günlükleri ve derleme çıktılarını eklemeyin.
+
 ## Derleme
 Windows x64 için Rust MSVC, WebView2, .NET 8 SDK, CMake, C++17, zlib ve Inno Setup 6 gerekir. [Derleme komutları](README.md) hem Tauri penceresini hem de oyun servisini derler.
 
