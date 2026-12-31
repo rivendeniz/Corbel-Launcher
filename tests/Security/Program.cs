@@ -78,3 +78,16 @@ newer["last_seen"] = "2026-12-02T12:00:00Z";
 newer["account_type"] = "microsoft";
 PresenceEnvelope.Merge(users, new[] { newer, legacy }, reader);
 Check(users.Count == 1 && (string)users["old|Player"]["account_type"] == "microsoft", "newest snapshot wins across sources");
+
+var now = DateTime.UtcNow;
+foreach (var (status, age, expected) in new[] {
+    ("online", 0, true), ("online", 90, true), ("online", 91, false),
+    ("offline", 0, false), ("offline", 86400, false), ("online", -86400, false)
+})
+{
+    var row = new JsonObject { ["last_seen"] = now.AddSeconds(-age).ToString("o"),
+        ["status"] = status, ["mc_running"] = true };
+    PresenceStatus.Normalize(row, now);
+    Check((bool)row["online"] == expected && (bool)row["mc_running"] == expected,
+        $"game status {status} age {age}s");
+}

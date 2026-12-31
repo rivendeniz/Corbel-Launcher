@@ -69,7 +69,7 @@ public static class Presence
             ["username"] = user,
             ["account_type"] = mode,
             ["version"] = App.Version,
-            ["mc_running"] = mcRunning,
+            ["mc_running"] = status == "online" && mcRunning,
             ["status"] = status,
             ["os"] = OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsMacOS() ? "macOS" : "Linux",
             ["last_seen"] = DateTime.UtcNow.ToString("o")
@@ -275,11 +275,7 @@ public static class Presence
         var list = new List<(DateTime ts, JsonObject obj)>();
         foreach (var u in byKey.Values)
         {
-            DateTime lastSeen = DateTime.TryParse((string)u["last_seen"], null, System.Globalization.DateTimeStyles.AdjustToUniversal, out var parsed)
-                ? parsed : DateTime.MinValue;
-            bool isOnline = (string)u["status"] != "offline" && (now - lastSeen).TotalSeconds <= 90;
-            u["online"] = isOnline;
-            u["status"] = isOnline ? "online" : "offline";
+            var lastSeen = PresenceStatus.Normalize(u, now);
             var acct = ((string)u["account_type"] ?? "cracked").ToLowerInvariant();
             u["account_type"] = acct == "microsoft" ? "microsoft" : "cracked";
             list.Add((lastSeen, u));

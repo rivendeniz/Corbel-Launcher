@@ -169,7 +169,7 @@
           h('td', {}, h('span', { class: 'st-dot ' + (u.online ? 'on' : 'off') }, u.online ? 'Aktif' : 'Çevrimdışı')),
           h('td', {}, h('span', { class: 'acct-tag ' + (u.account_type === 'microsoft' ? 'ms' : 'cracked') },
             u.account_type === 'microsoft' ? 'Microsoft' : 'Crackli (Offline)')),
-          h('td', {}, u.mc_running ? h('span', { style: 'color:#4ade80;font-weight:600' }, 'Minecraft Açık') : h('span', { class: 'muted' }, 'Beklemede')),
+          h('td', {}, !u.online ? h('span', { class: 'muted' }, '—') : u.mc_running === true ? h('span', { style: 'color:#4ade80;font-weight:600' }, 'Minecraft Açık') : h('span', { class: 'muted' }, 'Beklemede')),
           h('td', {}, 'v' + (u.version || '2.7.5')),
           h('td', {}, u.os || 'Windows'),
           h('td', { class: 'muted' }, fmtRelTime(u.last_seen))

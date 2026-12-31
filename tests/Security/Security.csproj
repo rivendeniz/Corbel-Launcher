@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../app/PresenceStatus.cs" Link="PresenceStatus.cs" />
     <Compile Include="../../app/PresenceEnvelope.cs" Link="PresenceEnvelope.cs" />
     <Compile Include="../../app/UpdatePackage.cs" Link="UpdatePackage.cs" />
     <Compile Include="../../app/PublisherTrust.cs" Link="PublisherTrust.cs" />
