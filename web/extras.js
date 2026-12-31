@@ -425,9 +425,12 @@ function mcFigure(S = 9) {
     });
   }
 
+  let skinRequest = 0;
   function setSkin(src, slimOverride) {
+    const request = ++skinRequest;
     const img = new Image();
     img.onload = () => {
+      if (request !== skinRequest) return;
       const c = document.createElement('canvas'); c.width = c.height = 64;
       const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0);
       if (img.height === 32) {  // eski 64x32 skin: sol kol/bacak sağdakinden kopyalanır
@@ -437,7 +440,7 @@ function mcFigure(S = 9) {
       tex = c.toDataURL('image/png');
       build();
     };
-    img.onerror = () => { if (src !== defaultSkin()) setSkin(defaultSkin(), slimOverride); };
+    img.onerror = () => { if (request === skinRequest && src !== defaultSkin()) setSkin(defaultSkin(), slimOverride); };
     img.src = src;
   }
 

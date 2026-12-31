@@ -221,6 +221,9 @@ async function pollOnce() {
   if (document.hidden) return;   // pencere küçültülmüşken sunucuyu yorma
   try {
     const s = await api('/state?since=' + logIdx);
+    const skinChanged = S.account?.skin?.key !== s.account?.skin?.key ||
+      S.account?.mode !== s.account?.mode || S.account?.name !== s.account?.name;
+    if (skinChanged) skinRev = Date.now();
     S = s;
     showLauncherUpdate(s.update);
     logIdx = s.log_idx;
@@ -234,12 +237,12 @@ async function pollOnce() {
     if (s.logs.length) appendConsole(s.logs.map((l) => l.t).join('\n') + '\n');
     renderStatus();
     renderTopbar();
-    const key = JSON.stringify([s.running, s.preparing]);
+    const key = JSON.stringify([s.running, s.preparing, s.account?.name, s.account?.mode, s.account?.skin?.key]);
     if (key !== lastKey) {
       const first = lastKey === '';
       lastKey = key;
       renderRail();
-      if (!first && ['home', 'instance'].includes(currentRoute.name)) route();
+      if (!first && (['home', 'instance'].includes(currentRoute.name) || (skinChanged && currentRoute.name === 'account'))) route();
     }
   } catch (_) {
     S.status = 'Bağlantı kesildi';
@@ -1555,12 +1558,12 @@ async function skinSection(a) {
   const refreshFigure = () => {
     skinRev = Date.now();
     const it = activeItem();
-    fig.setSkin(skinFor(a.name), it ? !!it.slim : undefined);
+    fig.setSkin(skinFor(a.name), it ? !!it.slim : a.skin?.slim);
     whoKey = ''; renderTopbar();
     renderModel();
   };
   skinRev = Date.now();
-  fig.setSkin(skinFor(a.name), activeItem() ? !!activeItem().slim : undefined);
+  fig.setSkin(skinFor(a.name), activeItem() ? !!activeItem().slim : a.skin?.slim);
 
   const grid = h('div', { class: 'skin-grid' });
   const libCount = h('span', { class: 'muted' });
@@ -1585,9 +1588,12 @@ async function skinSection(a) {
     data.active === sk.id ? h('span', { class: 'st-badge' }, 'Aktif') : null, del);
   }
   function renderGrid() {
+    const accountIcon = ms && a.skin?.key
+      ? skinHead('/account-skin/' + encodeURIComponent(a.name) + '.png?v=' + skinRev, 44)
+      : h('div', { class: 'skin-head ph' }, icon('user', 28));
     const def = h('div', { class: 'skin-tile' + (data.active === null ? ' active' : ''), role: 'button', tabindex: 0,
       onclick: () => select(null), onkeydown: (e) => { if (e.key === 'Enter') select(null); } },
-    h('div', { class: 'skin-head ph' }, icon('user', 28)), h('div', { class: 'st-name' }, 'Hesap skini'),
+    accountIcon, h('div', { class: 'st-name' }, 'Hesap skini'),
     h('div', { class: 'st-sub' }, 'Mojang / varsayılan'), data.active === null ? h('span', { class: 'st-badge' }, 'Aktif') : null);
     grid.replaceChildren(def, ...data.items.map(tile));
     libCount.textContent = `${data.items.length} skin`;

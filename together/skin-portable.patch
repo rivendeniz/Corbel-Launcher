@@ -1,0 +1,196 @@
+--- a/src-tauri/src/main.rs
++++ b/src-tauri/src/main.rs
+@@ -10,4 +10,5 @@
+ mod library;
+ mod market;
++mod profile_skin;
+ mod updates;
+ mod world;
+--- a/src-tauri/src/account.rs
++++ b/src-tauri/src/account.rs
+@@ -66,5 +66,5 @@
+     let ms = has && c["force_offline"].is_null();
+     let name = c["offline_name"].as_str().unwrap_or("Player");
+-    json!({"has_session":has,"name_set":ms||!text(&c["offline_name"]).is_empty(),"name":if ms{text(&l.account["name"])}else{name},"offline_name":name,"mode":if ms{"microsoft"}else{"offline"},"imported":false,"client_id":"","client_id_baked":true,"keyring":true})
++    json!({"skin":if ms {l.account["skin"].clone()} else {Value::Null},"has_session":has,"name_set":ms||!text(&c["offline_name"]).is_empty(),"name":if ms{text(&l.account["name"])}else{name},"offline_name":name,"mode":if ms{"microsoft"}else{"offline"},"imported":false,"client_id":"","client_id_baked":true,"keyring":true})
+ }
+ fn finish(s: &State, v: Value, old: &str) -> Result<()> {
+@@ -119,5 +119,5 @@
+     }
+     let mut l = s.live.lock().unwrap();
+-    l.account = json!({"name":profile["name"],"id":profile["id"],"access_token":token,"expires":now()+mc["expires_in"].as_i64().unwrap_or(21600)});
++    l.account = json!({"skin":profile_skin::texture(&profile),"name":profile["name"],"id":profile["id"],"access_token":token,"expires":now()+mc["expires_in"].as_i64().unwrap_or(21600)});
+     l.device = json!({"status":"ok","message":profile["name"]});
+     Ok(())
+--- a/src-tauri/src/library.rs
++++ b/src-tauri/src/library.rs
+@@ -19,8 +19,6 @@
+     Ok(Some(match p.as_slice() {
+         ["skinlib", file] => s.home.join("skinlib").join(clean(file)?),
+-        ["skin", _] => s
+-            .home
+-            .join("skinlib")
+-            .join(format!("{}.png", clean(text(&s.cfg()["skin_active"]))?)),
++        ["skin", file] => profile_skin::resolve(s, file, false)?,
++        ["account-skin", file] => profile_skin::resolve(s, file, true)?,
+         ["instance-icon", name] => s.gd(name.trim_end_matches(".png"))?.join("icon.png"),
+         ["screenshot", id, file] => {
+--- a/src-tauri/src/extras.rs
++++ b/src-tauri/src/extras.rs
+@@ -119,5 +119,5 @@
+         body.extend(fs::read(folder.join(format!("{id}.png")))?);
+         body.extend(format!("\r\n--{boundary}--\r\n").as_bytes());
+-        s.client
++        let response = s.client
+             .post("https://api.minecraftservices.com/minecraft/profile/skins")
+             .bearer_auth(token)
+@@ -129,4 +129,11 @@
+             .send()?
+             .error_for_status()?;
++        if let Ok(profile) = response.json::<Value>() {
++            let skin = profile_skin::texture(&profile);
++            let mut live = s.live.lock().unwrap();
++            if !skin.is_null() && live.account["id"] == user["id"] && !live.account.is_null() {
++                live.account["skin"] = skin;
++            }
++        }
+     }
+     if p == "skins/delete" {
+@@ -139,5 +146,5 @@
+         }
+     } else if p != "skins/model" {
+-        s.config(|c| c["skin_active"] = json!(id))?;
++        s.config(|c| c["skin_active"] = if id.is_empty() {Value::Null} else {json!(id)})?;
+     }
+     Ok(json!({"items":read_json(&s.home.join("skinlib.json"))?,"active":s.cfg()["skin_active"]}))
+--- /dev/null
++++ b/src-tauri/src/profile_skin.rs
+@@ -0,0 +1,119 @@
++use super::*;
++
++// Store only the texture key and arm model from the authenticated Java profile.
++pub fn texture(profile: &Value) -> Value {
++    let Some(skin) = profile["skins"]
++        .as_array()
++        .and_then(|skins| skins.iter().find(|v| v["state"] == "ACTIVE"))
++    else {
++        return Value::Null;
++    };
++    let url = text(&skin["url"]);
++    let Some(hash) = url
++        .strip_prefix("https://textures.minecraft.net/texture/")
++        .or_else(|| url.strip_prefix("http://textures.minecraft.net/texture/"))
++    else {
++        return Value::Null;
++    };
++    if !(32..=64).contains(&hash.len()) || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
++        return Value::Null;
++    }
++    json!({"key":hash,"slim":skin["variant"]=="SLIM"})
++}
++
++fn valid(bytes: &[u8]) -> bool {
++    bytes.len() >= 33
++        && bytes.len() <= 1024 * 1024
++        && bytes.starts_with(b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR")
++        && bytes[16..20] == 64u32.to_be_bytes()
++        && (bytes[20..24] == 64u32.to_be_bytes() || bytes[20..24] == 32u32.to_be_bytes())
++}
++
++pub fn resolve(s: &State, file: &str, account_only: bool) -> Result<PathBuf> {
++    let name = file.strip_suffix(".png").context("Skin")?;
++    let cfg = s.cfg();
++    if !account_only {
++        let active = text(&cfg["skin_active"]);
++        if !active.is_empty() {
++            let path = s
++                .home
++                .join("skinlib")
++                .join(format!("{}.png", clean(active)?));
++            if path.is_file() {
++                return Ok(path);
++            }
++        }
++    }
++    let info = account::info(s);
++    ensure!(
++        info["mode"] == "microsoft" && text(&info["name"]).eq_ignore_ascii_case(name),
++        "Hesap skini yok"
++    );
++    let key = text(&info["skin"]["key"]);
++    ensure!(!key.is_empty(), "Profilde skin yok");
++    let path = s.home.join("skins").join(format!("mc-{key}.png"));
++    // Avatar and model often request the same PNG on the first frame.
++    static DOWNLOAD: Mutex<()> = Mutex::new(());
++    let _lock = DOWNLOAD.lock().map_err(|_| anyhow::anyhow!("Skin"))?;
++    if fs::read(&path).is_ok_and(|bytes| valid(&bytes)) {
++        return Ok(path);
++    }
++    let mut bytes = Vec::new();
++    s.client
++        .get(format!("https://textures.minecraft.net/texture/{key}"))
++        .timeout(Duration::from_secs(7))
++        .send()?
++        .error_for_status()?
++        .take(1024 * 1024 + 1)
++        .read_to_end(&mut bytes)?;
++    ensure!(valid(&bytes), "Geçersiz skin");
++    save(&path, &bytes)?;
++    Ok(path)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    #[test]
++    fn only_active_official_texture() {
++        let key = "a".repeat(64);
++        for (model, slim) in [("SLIM", true), ("CLASSIC", false)] {
++            let data = json!({"skins":[{"state":"INACTIVE"},{"state":"ACTIVE","variant":model,
++                "url":format!("https://textures.minecraft.net/texture/{key}")}]});
++            assert_eq!(texture(&data), json!({"key":key,"slim":slim}));
++        }
++        for url in [
++            "https://localhost/skin.png",
++            "http://textures.minecraft.net/texture/../a",
++            "https://textures.minecraft.net.evil/texture/abc",
++        ] {
++            assert!(texture(&json!({"skins":[{"state":"ACTIVE","url":url}]})).is_null());
++        }
++    }
++    #[test]
++    fn cached_profile_and_local_selection() -> Result<()> {
++        let tmp = tempfile::tempdir()?;
++        let s = State::new(tmp.path().into(), true)?;
++        let key = "b".repeat(64);
++        let cached = s.home.join("skins").join(format!("mc-{key}.png"));
++        let mut header = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR".to_vec();
++        header.extend(64u32.to_be_bytes());
++        header.extend(64u32.to_be_bytes());
++        header.resize(33, 0);
++        save(&cached, &header)?;
++        s.live.lock().unwrap().account = json!({"name":"Tester","skin":{"key":key,"slim":true}});
++        assert_eq!(
++            library::image(&s, "/skin/Tester.png")?,
++            Some(cached.clone())
++        );
++        assert!(resolve(&s, "Other.png", true).is_err());
++        let local = s.home.join("skinlib/local.png");
++        save(&local, &header)?;
++        s.config(|c| c["skin_active"] = json!("local"))?;
++        assert_eq!(resolve(&s, "Tester.png", false)?, local);
++        assert_eq!(resolve(&s, "Tester.png", true)?, cached);
++        s.config(|c| c["force_offline"] = json!(true))?;
++        assert!(resolve(&s, "Tester.png", true).is_err());
++        Ok(())
++    }
++}
+--- a/web/player.js
++++ b/web/player.js
+@@ -29,5 +29,5 @@
+   const model = mcFigure(6);
+   const name = S.account?.name || '';
+-  model.setSkin(skinFor(name));
++  model.setSkin(skinFor(name), S.account?.skin?.slim);
+   api('/skins').then(data => {
+     const active = data.items.find(item => item.id === data.active);

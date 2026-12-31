@@ -4,3 +4,4 @@
 web/together.js text eol=lf -whitespace linguist-generated=true
 together/native-portable.patch text eol=lf -whitespace
 together/world-portable.patch text eol=lf -whitespace
+together/skin-portable.patch text eol=lf -whitespace
