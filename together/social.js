@@ -53,8 +53,9 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
   }
   devices().catch(()=>{});
   const open=document.querySelector('#together-open');
+  let pending=false;
   const title=()=>{open.textContent=active?.kind==='voice'?'Together · Ses':active?.kind==='game'?'Together · Dünya':
-    [...peers.values()].some(p=>p.ring||p.unread)?'Together · Yeni':'Corbel Together'};
+    pending||[...peers.values()].some(p=>p.ring||p.unread)?'Together · Yeni':'Corbel Together'};
   let active,conversation,disposed=false,syncing=false,sharing=false,generation=0;
   body.append(bar,note,alerts,chat,row(mic,button('Cihazları yenile',devices)),blocked);
   const report=text=>{note.textContent=text};
@@ -72,12 +73,32 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
     if(notify)phase(db,a.p.ref,a.sid,'closed').catch(()=>{});
     bar.replaceChildren();mic.disabled=false;report(reason);title();
   }
+  function lost(a){
+    if(active!==a)return;
+    end('Bağlantı kesildi. Yeni davet gerekebilir. Kısıtlı ağlarda yetkili TURN gerekebilir.');
+    if(a.kind==='game' && a.caller && sharing){
+      note.append(button('Yeniden davet et',()=>{
+        if(peers.get(a.p.uid)!==a.p||generation!==a.generation)throw Error('changed');
+        return invite(a.p,'game');
+      }));
+    }
+  }
+  async function route(a){
+    const stats=await a.pc.getStats();
+    if(active!==a)return;
+    for(const t of stats.values()){
+      if(t.type!=='transport'||!t.selectedCandidatePairId)continue;
+      const pair=stats.get(t.selectedCandidatePairId);
+      const types=[stats.get(pair?.localCandidateId)?.candidateType,stats.get(pair?.remoteCandidateId)?.candidateType];
+      if(types.every(Boolean))a.route.textContent=types.includes('relay')?'TURN aktarması':'Doğrudan P2P';
+    }
+  }
   function begin(p,d) {
     if(active)throw Error('busy');
     const a={p,generation,sid:d.sid,kind:d.kind,caller:d.caller===uid,status:node('strong','Yanıt bekleniyor…')};
-    active=a;
+    active=a;a.route=node('small');
     a.timer=setTimeout(()=>{if(a===active)end('Davet zaman aşımına uğradı.')},120000);
-    bar.replaceChildren(node('strong',p.name+' · '+(d.kind==='game'?'Dünya':'Ses')),a.status,
+    bar.replaceChildren(node('strong',p.name+' · '+(d.kind==='game'?'Dünya':'Ses')),a.status,a.route,
       button('Sonlandır',()=>end('Oturum kapandı.')));
     report('');title();
     return a;
@@ -90,7 +111,7 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
   }
   function bridge(a,dc){
     dc.binaryType='arraybuffer';
-    const stop=()=>{if(active===a)end('Dünya bağlantısı kapandı.')};
+    const stop=()=>{lost(a)};
     dc.onclose=dc.onerror=stop;
     const queue=[];let ready=false,total=0;
     dc.onmessage=e=>{
@@ -130,13 +151,14 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
       if(active!==a)return;
       const state=pc.connectionState;
       if(state==='connected'){
+        route(a).catch(()=>{});
         clearTimeout(a.timer);clearTimeout(a.lost);
         if(!voice && a.socket?.readyState===1)a.status.textContent='Dünya bağlı';
         if(voice)a.status.textContent='Ses bağlı';
-      }else if(state==='failed')end('Bağlantı kurulamadı. Yetkili TURN gerekebilir.');
+      }else if(state==='failed')lost(a);
       else if(state==='disconnected'){
         a.status.textContent='Bağlantı kesildi, yeniden deneniyor…';
-        clearTimeout(a.lost);a.lost=setTimeout(()=>{if(active===a)end('Bağlantı kesildi.')},12000);
+        clearTimeout(a.lost);a.lost=setTimeout(()=>{lost(a)},12000);
       }
     };
     if(voice){
@@ -230,6 +252,30 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
     conversation={p,stop:()=>stops.forEach(f=>f())};
     read(p);input.focus();
   }
+  const presence=doc(db,'presence',uid);
+  let visibleStatus=false,lastStatus='',lastBeat=0;
+  const privacy=button('Durumu paylaş',async()=>{
+    if(visibleStatus){
+      visibleStatus=false;
+      try{await deleteDoc(presence)}catch(e){visibleStatus=true;throw e}
+      privacy.textContent='Durumu paylaş';
+    }else{
+      await beat();visibleStatus=true;privacy.textContent='Durumu gizle';
+    }
+  });
+  body.append(row(privacy,node('small','Bu oturumda arkadaşlarına çevrimiçi durumunu ve dünya paylaşımını göster.')),
+    node('small','Ses ve dünya bağlantılarında karşı taraf IP adresini görebilir.'));
+  async function beat(){
+    const status=sharing?'world':'online';
+    lastBeat=Date.now();lastStatus=status;
+    await setDoc(presence,{status,at:serverTimestamp()});
+  }
+  function block(id,name,link){
+    return button('Engelle',async()=>{
+      if(!confirm(name+' engellensin ve bağlantı silinsin mi?'))return;
+      const b=writeBatch(db);b.set(doc(db,'blocks',uid,'users',id),{at:serverTimestamp()});b.delete(link);await b.commit();
+    });
+  }
   function attach(p) {
     p.ref=doc(p.link,'sessions','current');
     const denied=()=>{if(active?.p===p)end('Arkadaş erişimi sona erdi.',false)};
@@ -241,7 +287,16 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
     const stops=[onSnapshot(p.ref,{includeMetadataChanges:true},s=>signal(p,s),denied),
       onSnapshot(latest,s=>{p.last=s.docs[0]?.data();update()},denied),
       onSnapshot(doc(p.link,'reads',uid),s=>{if(!s.metadata.hasPendingWrites){p.readAt=Math.max(p.readAt||0,s.data()?.at?.toMillis()||0);update()}},denied)];
-    p.stop=()=>{clearTimeout(p.timer);stops.forEach(f=>f());if(conversation?.p===p)closeChat();denied()};
+    p.badge=node('small','Durum gizli veya çevrimdışı');
+    stops.push(onSnapshot(doc(db,'presence',p.uid),s=>{
+      clearTimeout(p.expiry);
+      const d=s.data(),left=(d?.at?.toMillis()||0)+180000-Date.now();
+      const reset=()=>p.badge.textContent='Durum gizli veya çevrimdışı';
+      if(left<=0)return reset();
+      p.badge.textContent=d.status==='world'?'Dünya paylaşıyor':'Çevrimiçi';
+      p.expiry=setTimeout(reset,left);
+    },()=>p.badge.textContent='Durum alınamadı'));
+    p.stop=()=>{clearTimeout(p.expiry);clearTimeout(p.timer);stops.forEach(f=>f());if(conversation?.p===p)closeChat();denied()};
   }
   async function sync(){
     if(disposed||syncing||!document.querySelector('meta[name="riven-token"]'))return;
@@ -256,7 +311,12 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
     finally{syncing=false}
   }
   const timer=setInterval(sync,2500);
+  const heartbeat=setInterval(()=>{
+    if(visibleStatus && (Date.now()-lastBeat>=120000 || lastStatus!==(sharing?'world':'online')))beat().catch(fail);
+  },15000);
   function dispose(){
+    clearInterval(heartbeat);
+    if(visibleStatus)deleteDoc(presence).catch(()=>{});
     if(disposed)return;
     disposed=true;clearInterval(timer);cancelBlocks();end('');closeChat();
     for(const p of peers.values())p.stop();
@@ -266,7 +326,8 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
     native('logout').catch(()=>{});
   }
   window.addEventListener('pagehide',dispose);
-  return {dispose,update(items){
+  return {dispose,block,update(items){
+    pending=items.some(i=>i.data().receiver===uid&&i.data().state==='pending');
     const keep=new Set();
     for(const item of items){
       const d=item.data();if(d.state!=='friends')continue;
@@ -280,10 +341,7 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
     redraw();sync();
   },actions(id){
     const p=peers.get(id);
-    return row(button('Mesaj',()=>talk(p)),button('Sesli ara',()=>invite(p,'voice')),
-      button('Davet et',()=>invite(p,'game')),button('Engelle',async()=>{
-        if(!confirm(p.name+' engellensin ve arkadaşlıktan çıkarılsın mı?'))return;
-        const b=writeBatch(db);b.set(doc(db,'blocks',uid,'users',id),{at:serverTimestamp()});b.delete(p.link);await b.commit();
-      }));
+    return row(p.badge,button('Mesaj',()=>talk(p)),button('Sesli ara',()=>invite(p,'voice')),
+      button('Davet et',()=>invite(p,'game')),block(id,p.name,p.link));
   }};
 }

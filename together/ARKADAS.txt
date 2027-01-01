@@ -1,0 +1,24 @@
+﻿CORBEL TOGETHER | Windows • İki arkadaş için
+
+1. ZIP'i sağ tıkla → Tümünü Ayıkla. Uygulama-Rust klasörünü bütün olarak tut.
+   Ev sahibinden aynı sosyal projenin together.local.json dosyasını al.
+   web klasörüne koy. Admin anahtarı, parola veya özel anahtar isteme.
+2. Corbel Launcher.exe → Corbel Together → Kayıt ol. Ayrı bir parola kullan.
+   E-postanı doğrula → Doğruladım → profilini oluştur. İkiniz ayrı hesap kullanın.
+3. Kopyala ile arkadaş kodunu özel olarak gönder. Diğer oyuncu kodu girsin →
+   İstek gönder. Adı ve kodu kontrol et → Kabul et. Durum paylaşmak isteğe bağlı.
+4. Launcher açık kalsın. İkiniz de kendi lisanslı Minecraft hesabınızla aynı
+   Fabric 26.1.2 sürümünü ve aynı modları kullanın. Java 25 gerekli.
+5. Ev sahibi dünyasını yedekleyip tek oyunculu açsın. ESC → Dünyayı Paylaş →
+   Arkadaşlarını Davet Et → arkadaşını seç. Normal LAN paylaşımını açma.
+6. Misafir launcher'a dönsün → Together · Yeni → 120 saniye içinde Kabul et →
+   Adresi kopyala. Minecraft → Çok Oyunculu → Doğrudan Bağlan → yapıştır → Katıl.
+   127.0.0.1 adresi misafirin kendi bilgisayarında çalışır. Başkasına gönderme.
+7. Ev sahibi ESC → Paylaşımı Durdur ile bitirsin. Koparsa 10 saniye bekleyip
+   yeniden davet gönderin. Önceki adresi silip yeni adresi kopyalayın.
+
+Doğrudan bağlantıda arkadaşın IP adresini görebilir. Port açma, güvenlik
+duvarını veya hesap doğrulamasını kapatma. Bazı ağlarda TURN gerekir.
+Pakette TURN yok. İki ayrı internet hattında gerçek oyun henüz doğrulanmadı.
+Aynı anda tek misafir veya tek sesli arama desteklenir. Özel mesajlar uçtan
+uca şifreli değildir. Ortak bilgisayarda Çıkış yap düğmesini kullan.

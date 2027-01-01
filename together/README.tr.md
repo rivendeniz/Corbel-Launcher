@@ -1,6 +1,6 @@
 # Corbel Together • Firebase Spark kurulumu
 
-Bu sürümde **ayrı ve boş** bir Firebase projesi kullan. Eski Realtime Database, oyuncu hesapları ve admin anahtarı değişmeden kalır. Aşağıdaki kurallar Cloud Firestore içindir. Eski projeye uygulama.
+Bu sürümde mevcut ayrı Together Spark projesini kullan. Proje zaten varsa aşağıdaki oluşturma adımlarını atla. Eski Realtime Database, oyuncu hesapları ve admin anahtarı değişmeden kalır. Aşağıdaki kurallar Cloud Firestore içindir. Eski projeye uygulama.
 
 1. [Firebase Console](https://console.firebase.google.com/) → Create a project ile yeni proje aç. Spark planında kal. Analytics zorunlu değil.
 2. Build → Authentication → Get started → Sign-in method → Email/Password → Enable → Save. Email link seçeneğini açman gerekmez. Settings → Password policy bölümünde en az 10 karakteri zorunlu tut.
@@ -14,7 +14,7 @@ Bu sürümde **ayrı ve boş** bir Firebase projesi kullan. Eski Realtime Databa
 
 ## Gizlilik ve sınırlar
 
-Doğrulanmış kullanıcılar yalnız tam kodla takma ad okuyabilir. Profil dizini listelenemez. İstek ve arkadaşlık kayıtlarını iki taraf görebilir. Sadece alıcı kabul edebilir. Gönderen başına 30 saniyede bir istek sınırı vardır. Bu kimlik Minecraft lisansını doğrulamaz. Çevrimiçi durum bilgisi yayınlanmaz.
+Doğrulanmış üyeler kodla takma ad okuyabilir. İsteğe bağlı dizinde tam adla kod bulunabilir. Profil dizini listelenemez. İstek ve arkadaşlık kayıtlarını iki taraf görebilir. Sadece alıcı kabul edebilir. Gönderen başına 30 saniyede bir istek sınırı vardır. Bu kimlik Minecraft lisansını doğrulamaz. Durum varsayılan olarak gizlidir.
 
 [Firestore ücretsiz kota](https://firebase.google.com/docs/firestore/quotas) 1 GiB veri, günde 50.000 okuma, 20.000 yazma ve 20.000 silme, ayda 10 GiB dış aktarım. Arkadaş başına oturum, mesaj ve okundu bilgisi dinlenir. Yeniden bağlantılar ek okuma oluşturabilir. [E-posta sınırları](https://firebase.google.com/docs/auth/limits) ayrıca geçerlidir. Usage ekranını izle.
 
@@ -58,3 +58,22 @@ Varsayılan STUN adresi stun:stun.l.google.com:19302. Dahil edilmiş bir TURN hi
 Edge üzerinde iki tarayıcı oturumu, yerel Firebase emülatörleri, sanal mikrofon ve Rust TCP yankı testi kullanıldı. Gerçek oyun dünyasında iki ayrı ev bağlantısı, WebView2 mikrofon izinleri ve TURN sunucusu ayrıca sınanmalı. Dağıtım öncesinde misafir bağlıyken paylaşımı durdurmayı, reddedilen daveti, bloklamayı ve mikrofon iznini reddetmeyi deneyin.
 
 Yerel Rust kaynakları için world-portable.patch bir önceki native-portable.patch düzeyinden sonraki farktır. Güncel masaüstü kaynaklarına tekrar uygulamayın. GitHub önizlemesindeki .NET servisinde dünya köprüsü yoktur. Geliştirici testi için Rust cargo test --no-run çıktısındaki test EXE yolunu WORLD_TEST değişkenine, Playwright modülü yolunu PLAY değişkenine tanımlayın. Edge kurulu olmalı. Auth ve Firestore emülatörleri demo-corbel projesiyle çalışırken together dizininde node edge-test.cjs komutunu çalıştırın.
+
+
+## Mevcut Spark projesinde güncelleme
+
+1. Firebase Console → proje seçicisi → ayrı Together projesi → dişli → Project settings → General. Project ID ile web yapılandırmasındaki projectId değerini karşılaştır. Plan Spark olmalı. Hesap veya Realtime Database projesindeysen dur.
+2. Build → Firestore Database → Rules. Mevcut metni yedekle. Bu klasördeki firestore.rules ile karşılaştır. Başka koleksiyonlar veya izinler varsa kuralları ezme. Yalnız bu sosyal şemayı kullanan projede, değişiklikleri onayladıktan sonra metni değiştir → Publish. Bu işlem otomatik yapılmadı.
+3. General → Your apps → Web → SDK setup and configuration → Config. together.example.json kopyasına apiKey, projectId ve appId alanlarını yaz. Dosya Gezgini → Görünüm → Göster → Dosya adı uzantıları. İki PC'de Uygulama-Rust/web/together.local.json adıyla kaydet. Launcher'ı yeniden aç. Firestore → Usage ile tüketimi izle.
+4. Adla bulunmayı aç seçeneği kalıcıdır. Aynı adı kullananlardan yalnız ilk kaydeden dizine girer. Adı ara tam eşleşme ister, büyük küçük harf fark etmez. Dizin listelenemez ancak isimler tahmin edilebilir. Kodu ayrıca doğrula. Engelleme arkadaşlığı ve yeni istekleri keser. Dizinden çıkmak için Adla bulunmayı kapat seç.
+5. Durumu paylaş seçilirse iki dakikada bir ve dünya paylaşım durumu değişince güncelleme gönderilir. Yaklaşık üç dakika sonra eski durum arayüzde gizlenir. Bu süre sunucuda silme yapmaz. Durumu gizle kaydı siler. Her arkadaş için bir ek dinleyici vardır. Oyun durumu yalnız paylaşılan dünyayı gösterir.
+
+## TURN maliyeti ve güven sınırı
+
+[Open Relay](https://www.metered.ca/tools/openrelay/) aylık 20 GB duyuruyor. [TURN sayfası](https://www.metered.ca/stun-turn) başlangıçta kart istemiyor. [Koşullar](https://www.metered.ca/terms) 7.1–7.2 ücretsiz plan için hizmet garantisi vermiyor. 6.2 kota aşımı ve otomatik bakiye yüklemesini düzenliyor. Open Relay için tam 20 GB'da kesin durma garantisi doğrulanamadı. Kart ekleme, bakiye yükleme, otomatik ödeme veya ücretli plan açma. Bu paket için Metered hesabı açmana gerek yok. Güvenilir bir sunucu arkadaşlık ve oturum denetimiyle kısa süreli kimlik üretmeden ortak anahtar dağıtma.
+
+## İki ağda kabul testi
+
+- A ev internetinde, B farklı operatörde olsun. İki ayrı lisans ve test dünyasıyla ARKADAS.txt adımlarını uygula. Önce reddet ve bağlantı adresi oluşmadığını kontrol et. Yeni daveti 120 saniye yanıtsız bırak. Süresi dolan davet kaybolmalı.
+- Yeni daveti kabul et. İki tarafta Doğrudan P2P yazısını, dünyaya girişi ve karşılıklı blok değişikliklerini kontrol et. Misafirin ağını kısa süre kesip geri aç. WebRTC kısa kesintiyi atlatamazsa yeni davet ve yeni adres kullan. Paylaşımı durdurunca misafir ayrılmalı. Engellediğinde mesaj, yeni davet ve arkadaşlık isteği başarısız olmalı.
+- Relay denemesini ancak harcama sınırı doğrulanmış, geçici yetkili erişim varsa yap. İki tarafta TURN aktarması görünmeli. Aynı oyun testlerini tekrarla. Sadece STUN ile veya gösterge yokken relay başarılı sayılmaz. Sonucu tarih, ağ türleri, sürüm ve hata metniyle kaydet. IP, SDP veya kimlik bilgisi kaydetme.

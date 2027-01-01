@@ -2,7 +2,7 @@ import {social} from './social.js';
 import {initializeApp} from 'firebase/app';
 import {initializeAuth,inMemoryPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,
   sendEmailVerification,sendPasswordResetEmail,signOut,reload} from 'firebase/auth';
-import {getFirestore,getDocFromServer} from 'firebase/firestore';
+import {getFirestore,getDocFromServer,doc,setDoc,deleteDoc} from 'firebase/firestore';
 import {profile,register,send,change,watch} from './friends.js';
 
 export function start(config,body,panel,iceServers) {
@@ -100,6 +100,29 @@ export function start(config,body,panel,iceServers) {
       row(code,button('Kopyala',async()=>{code.select();await navigator.clipboard.writeText(user.uid);msg.textContent='Kod kopyalandı.'})),
       row(target,button('İstek gönder',async()=>{await send(db,self,target.value.trim());target.value='';msg.textContent='İstek gönderildi.'})),
       filter,status,list);
+    const listing=doc(db,'names',self.data().name.toLowerCase());
+    const lookup=field('Tam kullanıcı adı');
+    const result=node('small');
+    const toggle=button('Adla bulunmayı aç',async()=>{
+      const mine=(await getDocFromServer(listing)).data()?.uid===user.uid;
+      if(mine)await deleteDoc(listing);
+      else await setDoc(listing,{uid:user.uid});
+      toggle.textContent=mine?'Adla bulunmayı aç':'Adla bulunmayı kapat';
+    });
+    toggle.disabled=true;
+    getDocFromServer(listing).then(s=>{
+      if(s.exists()&&s.data().uid!==user.uid){toggle.textContent='Ad alınmış · kod kullan';return}
+      if(s.exists())toggle.textContent='Adla bulunmayı kapat';
+      toggle.disabled=false;
+    }).catch(()=>toggle.textContent='Ad dizini kullanılamıyor');
+    body.append(row(lookup,button('Adı ara',async()=>{
+      const name=lookup.value.trim().toLowerCase();
+      target.value='';result.textContent='';
+      if(!/^[a-z0-9_]{3,20}$/.test(name))throw Error('name');
+      const found=(await getDocFromServer(doc(db,'names',name))).data();
+      if(!found||found.uid===user.uid){result.textContent='Eşleşme yok.';return}
+      target.value=found.uid;result.textContent='İstek göndermeden önce yukarıdaki kodu arkadaşınla doğrula.';
+    })),result,node('small','Adla bulunmayı açarsan doğrulanmış üyeler tam adınla kodunu bulabilir.'),toggle);
     session=social({db,user,body,panel,node,row,button,field,fail,iceServers});
     body.append(filter,status,list);
     let items=[];
@@ -111,7 +134,7 @@ export function start(config,body,panel,iceServers) {
         const uid=incoming?d.sender:d.receiver;
         if(!(label+' '+uid).toLowerCase().includes(filter.value.trim().toLowerCase()))continue;
         const actions=row();
-        if(incoming&&!friend)actions.append(button('Kabul et',()=>change(db,item,true)));
+        if(incoming&&!friend)actions.append(button('Kabul et',()=>change(db,item,true)),session.block(uid,label,item.ref));
         actions.append(button(friend?'Arkadaşlıktan çıkar':incoming?'Reddet':'Geri çek',async()=>{
           if(!friend || confirm(label+' arkadaşlıktan çıkarılsın mı?'))await change(db,item,false);
         }));
