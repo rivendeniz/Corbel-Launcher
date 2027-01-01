@@ -1,0 +1,50 @@
+﻿CORBEL TOGETHER | Otomatik TURN • Windows
+
+MİSAFİR
+Güncel ZIP’i tamamen ayıkla. Kendi Together hesabınla giriş yap.
+Bağlantı yöntemini Otomatik bırak. Daveti kabul et. Adresi kopyala ve
+Minecraft → Çok Oyunculu → Doğrudan Bağlan ekranına yapıştır.
+Xirsys hesabı, API anahtarı veya yardımcı betik gerekmez.
+
+EV SAHİBİ • BİR KEZ
+1. https://global.xirsys.net/dashboard/connect → Channel → corbel.
+   Channel Credentials → Dynamic bölümündeki ident ve secret değerlerini bul.
+   Static seçeneğini kullanma. Free planı koru. Kart ekleme.
+2. Corbel Launcher.exe → Corbel Together → giriş yap → TURN ayarları · yalnız ev sahibi.
+3. Xirsys ident alanına ident değerini, Xirsys API Key alanına secret değerini gir.
+   Bu alan için Xirsys parolanı kullanma. Değerleri kimseyle paylaşma.
+4. Doğrula ve kaydet → “TURN kayıtlı” yazısını bekle. Doğrulama başarısız
+   olursa mevcut kayıt korunur. Panoya kopyaladıysan panoyu temizle.
+5. Launcher’ı yeniden açıp aynı Together hesabına gir. TURN kontrolü →
+   “Geçici erişim alındı” mesajını doğrula. Seçimi Otomatik bırak.
+6. Fabric 26.1.2 → tek oyunculu dünya → ESC → Dünyayı Paylaş →
+   Arkadaşlarını Davet Et. Arkadaşın da bu güncel paketi kullanmalı.
+
+BAĞLANTI
+Davet kabul edilince Rust, Xirsys üzerinden 180 saniyelik geçici erişim ister.
+Otomatik mod bağlantı kurulurken aktarım adaylarını da hazırlar. Doğrudan
+aday varsa uzak TURN adayları yaklaşık dört saniye bekletilir. Doğrudan
+yol bulunamazsa TURN denenir. Doğrudan bağlantı IP adresini gösterebilir.
+“Yalnız P2P” yerel TURN kullanımını kapatır. “Yalnız TURN” test amaçlıdır.
+Bağlantı kurulduğunda seçilen yol görünür. Uzun kesintide yeni davet gönder.
+Kısa süreli erişim her yeni bağlantıda alınır. Oyun sırasında kusursuz
+ağ geçişi garanti edilmez. Sesli aramalarda anahtar sahibinin aramayı
+başlatması iki tarafa da geçici erişim sağlanmasını mümkün kılar.
+
+GİZLİLİK VE KOTA
+Kalıcı anahtar Windows DPAPI ile bu Windows kullanıcısı ve Together profili
+için %USERPROFILE%\.corbel-tauri\turn altında saklanır. ZIP’e dahil edilmez.
+Kaydı kaldır yalnız yerel kaydı siler. Xirsys anahtarını iptal etmez.
+Başka PC, Windows kullanıcısı, Together profili veya değişen anahtar için
+tekrar kurulum gerekir. Aynı Windows hesabını kullanan uygulamalara dikkat et.
+Davet kabul edildikten sonra geçici TURN kullanıcı adı ve parolası, SDP ile
+birlikte Firestore oturum teklifine yazılır. Uçtan uca şifreli değildir.
+Arkadaş ve proje yöneticisi bu kısa süreli bilgileri görebilir. Süre dolunca
+metin kayıtta kalabilir. Oyun ve ses akışı Firestore üzerinden geçmez.
+Yalnız güvendiğin kişilere davet gönder.
+
+Xirsys Free yalnız geliştirme ve test içindir. Hesap başına 500 MB/ay.
+Kota dolunca aktarma aylık yenilenmeye kadar durur. İlk 30 gün sonrası tek
+test bölgesi kalır. Ücretli plana geçme. https://xirsys.com/pricing
+İki ayrı internet hattında gerçek Minecraft testi ve kişisel anahtarınla
+ilk doğrulama henüz yapılmadı.

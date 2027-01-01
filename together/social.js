@@ -1,3 +1,4 @@
+import {activeTurn,packOffer,unpackOffer,splitCandidates} from './turn.js';
 import {doc,collection,query,orderBy,limit,onSnapshot,serverTimestamp,writeBatch,
   setDoc,runTransaction,deleteDoc} from 'firebase/firestore';
 
@@ -62,10 +63,64 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
   const cancelBlocks=onSnapshot(collection(db,'blocks',uid,'users'),s=>{
     blocked.replaceChildren(...s.docs.map(b=>button('Engeli kaldır · '+b.id.slice(0,8),()=>deleteDoc(b.ref))));
   },fail);
+  const relay=node('select');
+  relay.setAttribute('aria-label','Bağlantı yöntemi');
+  relay.add(new Option('Otomatik · P2P öncelikli','auto'));
+  relay.add(new Option('Yalnız P2P · kota kullanma','direct'));
+  relay.add(new Option('Yalnız TURN · kota kullanır','relay'));
+  const turnNote=node('small','Doğrudan bağlantı öncelikli. Misafir ayar yapmadan katılabilir.');
+  const settings=node('details'),ident=field('Xirsys ident'),key=field('Xirsys API Key','password');
+  key.autocomplete='off';ident.autocomplete='off';key.maxLength=512;ident.maxLength=128;
+  const requestTurn=(op,data={})=>native('turn',{uid,op,...data});
+  const clearInput=()=>{key.value=''};
+  panel.addEventListener('close',clearInput);
+  settings.ontoggle=()=>{if(!settings.open)clearInput()};
+  const forget=button('Kaydı kaldır',async()=>{
+    if(!confirm('Bu Together profili için kayıtlı TURN anahtarı kaldırılsın mı?'))return;
+    await requestTurn('clear');clearInput();ident.value='';setConfigured(false);
+  });
+  function setConfigured(ok){
+    forget.hidden=!ok;
+    turnNote.textContent=ok?'TURN kayıtlı · Otomatik bağlantı hazır.':'Bu profilde anahtar yok. Misafir için gerekli değil.';
+  }
+  forget.hidden=true;
+  settings.append(node('summary','TURN ayarları · yalnız ev sahibi'),
+    node('small','Xirsys Free · geliştirme testi · 500 MB/ay. Kanal adı corbel. Anahtar bu Windows hesabında şifrelenir. Daveti kabul eden arkadaşın kısa süreli aktarım erişimi alır.'),
+    row(ident,key),row(button('Doğrula ve kaydet',async()=>{
+      const data={ident:ident.value.trim(),key:key.value.trim()};clearInput();
+      if(!data.ident||!data.key){turnNote.textContent='Ident ve API anahtarını gir.';return}
+      turnNote.textContent='Xirsys doğrulanıyor…';
+      try{
+        await requestTurn('save',data);ident.value='';setConfigured(true);settings.open=false;
+      }catch{turnNote.textContent='Kaydedilemedi. Ident, API Key, corbel kanalı ve bağlantını kontrol et.'}
+    }),forget));
+  body.append(row(relay,button('TURN kontrolü',async()=>{
+    try{
+      const t=await requestTurn('issue');
+      turnNote.textContent=activeTurn(t).length?'Geçici erişim alındı.':'Geçerli erişim yok. Misafir için ayar gerekmez.';
+    }catch{turnNote.textContent='TURN doğrulanamadı. Anahtarı, kotayı ve ağı kontrol et.'}
+  })),turnNote,settings);
+  requestTurn('status').then(t=>setConfigured(!!t.configured)).catch(()=>{});
+  async function remote(a,type,sdp){
+    const pc=a.pc;
+    const parts=a.mode==='auto'?splitCandidates(sdp):{sdp,later:[]};
+    await pc.setRemoteDescription({type,sdp:parts.sdp});
+    if(!parts.later.length||active!==a)return;
+    a.fallback=async()=>{
+      if(active!==a||!a.fallback)return;
+      a.fallback=null;
+      if(pc.connectionState!=='connected')a.status.textContent='TURN yolu deneniyor…';
+      try{
+        for(const c of parts.later)await pc.addIceCandidate(c);
+        await pc.addIceCandidate(null);
+      }catch{if(active===a&&pc.connectionState!=='connected')lost(a)}
+    };
+    if(a.caller)a.retry=setTimeout(()=>a.fallback?.(),4000);
+  }
   function end(reason,notify=true){
     const a=active;if(!a)return;
-    active=null;
-    clearTimeout(a.timer);clearTimeout(a.lost);
+    active=null;relay.disabled=false;
+    clearTimeout(a.timer);clearTimeout(a.lost);clearTimeout(a.retry);a.fallback=null;
     a.stream?.getTracks().forEach(t=>t.stop());
     if(a.audio){a.audio.pause();a.audio.srcObject=null}
     a.pc?.close();a.socket?.close();
@@ -96,7 +151,7 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
   function begin(p,d) {
     if(active)throw Error('busy');
     const a={p,generation,sid:d.sid,kind:d.kind,caller:d.caller===uid,status:node('strong','Yanıt bekleniyor…')};
-    active=a;a.route=node('small');
+    active=a;relay.disabled=true;a.route=node('small');
     a.timer=setTimeout(()=>{if(a===active)end('Davet zaman aşımına uğradı.')},120000);
     bar.replaceChildren(node('strong',p.name+' · '+(d.kind==='game'?'Dünya':'Ses')),a.status,a.route,
       button('Sonlandır',()=>end('Oturum kapandı.')));
@@ -145,7 +200,27 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
   async function negotiate(a,d){
     if(active!==a)return;
     const voice=a.kind==='voice';
-    const pc=a.pc=new RTCPeerConnection({iceServers});
+    if(a.negotiating)return;
+    a.negotiating=true;
+    const offer=a.caller?null:unpackOffer(d.offer);
+    const mode=a.mode=relay.value;
+    let ticket=offer?.ticket;
+    if(mode!=='direct'&&!activeTurn(ticket).length){
+      try{ticket=await requestTurn('issue')}
+      catch{turnNote.textContent='TURN erişimi alınamadı. Ağ ve kota durumunu kontrol et.'}
+    }
+    const extra=mode==='direct'?[]:activeTurn(ticket);
+    if(active!==a)return;
+    if(mode==='relay'&&!extra.length)return end('TURN erişimi yok veya süresi doldu. TURN ayarlarını kontrol et.');
+    const stun=iceServers.flatMap(s=>[].concat(s.urls||[])).filter(u=>/^stuns?:/i.test(u)).map(urls=>({urls}));
+    const config={iceServers:[...stun,...extra],iceTransportPolicy:mode==='relay'?'relay':'all'};
+    let pc;
+    try{pc=new RTCPeerConnection(config)}
+    catch(e){
+      if(mode!=='auto'||!extra.length)throw e;
+      pc=new RTCPeerConnection({iceServers:stun});
+    }
+    a.pc=pc;
     a.status.textContent='Bağlanıyor…';
     pc.onconnectionstatechange=()=>{
       if(active!==a)return;
@@ -155,7 +230,7 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
         clearTimeout(a.timer);clearTimeout(a.lost);
         if(!voice && a.socket?.readyState===1)a.status.textContent='Dünya bağlı';
         if(voice)a.status.textContent='Ses bağlı';
-      }else if(state==='failed')lost(a);
+      }else if(state==='failed'){if(a.fallback)a.fallback();else lost(a)}
       else if(state==='disconnected'){
         a.status.textContent='Bağlantı kesildi, yeniden deneniyor…';
         clearTimeout(a.lost);a.lost=setTimeout(()=>{lost(a)},12000);
@@ -182,10 +257,12 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
       if(e.channel.label!=='corbel-v1'||a.channel)return e.channel.close();
       a.channel=e.channel;bridge(a,e.channel);
     };
-    if(!a.caller)await pc.setRemoteDescription({type:'offer',sdp:d.offer});
+    if(!a.caller)await remote(a,'offer',offer.sdp);
     const type=a.caller?'offer':'answer';
     const sdp=await describe(pc,a.caller?await pc.createOffer():await pc.createAnswer());
-    if(active===a)await phase(db,a.p.ref,a.sid,type,{[type]:sdp});
+    if(mode==='relay'&&!sdp.includes(' typ relay '))throw Error('ice');
+    if(active===a)await phase(db,a.p.ref,a.sid,type,{[type]:a.caller?packOffer(sdp,ticket,mode):sdp});
+    if(active===a&&!a.caller&&a.fallback)a.retry=setTimeout(()=>a.fallback?.(),4500);
   }
   function redraw() {
     alerts.replaceChildren();
@@ -220,9 +297,9 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
     try{
       if(!a.pc&&((d.phase==='accepted'&&a.caller)||(d.phase==='offer'&&!a.caller)))await negotiate(a,d);
       else if(d.phase==='answer'&&a.caller&&a.pc&&!a.answered){
-        a.answered=true;await a.pc.setRemoteDescription({type:'answer',sdp:d.answer});
+        a.answered=true;await remote(a,'answer',d.answer);
       }
-    }catch(e){if(active===a)end(e.name==='NotAllowedError'?'Mikrofon izni verilmedi.':'Bağlantı kurulamadı. Cihazı ve ağı kontrol et.')}
+    }catch(e){if(active===a)end(e.message==='ice'&&relay.value==='relay'?'TURN bağlantısı kurulamadı. Kota, ağ ve geçici erişimi kontrol et.':e.name==='NotAllowedError'?'Mikrofon izni verilmedi.':'Bağlantı kurulamadı. Cihazı ve ağı kontrol et.')}
   }
   function closeChat(){conversation?.stop();conversation=null;chat.replaceChildren()}
   function read(p){
@@ -318,7 +395,7 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
     clearInterval(heartbeat);
     if(visibleStatus)deleteDoc(presence).catch(()=>{});
     if(disposed)return;
-    disposed=true;clearInterval(timer);cancelBlocks();end('');closeChat();
+    disposed=true;clearInput();panel.removeEventListener('close',clearInput);clearInterval(timer);cancelBlocks();end('');closeChat();
     for(const p of peers.values())p.stop();
     peers.clear();title();
     document.removeEventListener('visibilitychange',visible);panel.removeEventListener('corbel-open',visible);

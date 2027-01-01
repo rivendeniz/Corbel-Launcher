@@ -55,3 +55,38 @@ Windows x64 için Rust MSVC, WebView2, .NET 8 SDK, CMake, C++17, zlib ve Inno Se
 GitHub, CurseForge ve telemetri anahtarları ilk açılışta Windows DPAPI ile geçerli kullanıcı hesabına bağlanır. Eski ayar yedeklerinde açık anahtarlar kalabilir. Böyle bir yedek paylaşıldıysa ilgili anahtarları yenileyin.
 
 GitHub Actions, `CERT_PFX_B64` ve `CERT_PASSWORD` depo sırları yapılandırıldığında uygulamayı, servisi, iki DLL dosyasını ve kurulum paketini imzalar. İmza, zaman damgası veya sertifika doğrulaması başarısız olursa işlem durur. İki değer de yoksa sürüm imzasız olarak belirtilir. SHA-256 dosya bütünlüğünü kontrol eder, yayıncı kimliğini doğrulamaz.
+
+## Corbel Together (Rust Portable ön sürümü)
+
+Arkadaşlık, mesajlaşma, sesli arama ve Minecraft dünya daveti bu dalda
+`web/together.js` + `together/` altında yaşar; Firebase Authentication ve
+Cloud Firestore (ayrı Together projesi, Spark) kullanılır. Kurulum kuralları
+için `together/firestore.rules` ve `together/README.tr.md` dosyasına bakın.
+
+- **Rust Portable paketi** (ZIP): Releases'taki ön sürüm varlığıdır. ZIP'i
+  tamamen ayıklayın, `Corbel Launcher.exe`yi `web/` ve `mods/` klasörleriyle
+  birlikte tutun. İçindeki `ARKADAS.txt` ve `TURN.txt` dosyaları düğme düğme
+  kurulumu anlatır.
+- **Otomatik TURN (yalnız ev sahibi)**: Ev sahibi Xirsys Free hesabındaki
+  `corbel` kanalının Dynamic ident/secret değerlerini bir kez girer; değerler
+  Windows DPAPI ile yalnız o bilgisayarda saklanır, asla dağıtılmaz. Davet
+  kabul edilince 180 saniyelik geçici TURN erişimi alınır. Misafir TURN ayarı
+  yapmaz. Bağlantı yöntemi varsayılanı **Otomatik**tur: doğrudan P2P adayları
+  önce denenir, uzak TURN adayları yalnız doğrudan yol bulunamazsa yaklaşık
+  4 saniye bekletilerek eklenir. Ücretsiz geliştirme kotası (500 MB/ay) aşılmaz;
+  ücretli plan kullanılmaz. Ayrıntı: `together/TURN.txt`.
+- **Setup.exe kurucusu** bu dalın .NET servisli Tauri önizlemesidir. TURN
+  ayarları Rust Portable sürümüne aittir; kurucuda bağlantı doğrudan yolla
+  (P2P) kurulur, TURN erişimi alınamazsa oyun akışı bozulmadan doğrudan moda
+  düşülür.
+- **Doğrulanmış / doğrulanmamış**: Arkadaşlık, mesajlaşma, sesli arama ve
+  TURN relay akışı emülatör ve kayıtlı TURN erişimiyle test edilmiştir. İki
+  farklı şehirden iki gerçek Minecraft istemcisiyle oyun henüz
+  doğrulanmamıştır; bu nedenle sürüm **ön sürüm (prerelease)** olarak
+  yayımlanır, stable olarak işaretlenmez.
+- Aynı anda tek misafir veya tek sesli arama desteklenir. Özel mesajlar
+  uçtan uca şifreli değildir. Ortak bilgisayarda çıkış düğmesini kullanın.
+- Güvenlik: `web/together.local.json` içindeki Firebase *istemci* yapılandırması
+  (apiKey/appId/projectId) herkese açık istemci bilgisidir; yönetici/servis
+  hesabı anahtarı değildir ve asla paylaşılmaz. TURN anahtarları, parolalar ve
+  oturum belirteçleri repoya veya paketlere konulmaz (bkz. `.gitignore`).

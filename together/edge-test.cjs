@@ -29,6 +29,16 @@ function api(peer,path,body={}){
 const echo=net.createServer(socket=>socket.pipe(socket));
 echo.listen(0,'127.0.0.1');
 const server=http.createServer(async(req,res)=>{
+ if(req.url==='/api/together/turn'){
+   assert.ok(req.headers['x-riven-token']);
+   let body='';for await(const part of req)body+=part;
+   const msg=JSON.parse(body);assert.ok(msg.uid);
+   if(msg.op==='save'){
+     assert.equal(msg.ident,'demo');assert.equal(msg.key,'synthetic-only');
+     return res.end('{"configured":true}');
+   }
+   return res.end('{}');
+ }
  if(req.url.startsWith('/api/')){
    let data='';for await(const part of req)data+=part;
    const out=await api(Number(req.headers['x-riven-token']),req.url.slice(5),JSON.parse(data));
@@ -80,7 +90,18 @@ page.on('pageerror',err=>console.error(err.message.slice(0,100)));
  await a.btn('İstek gönder');await b.btn('Kabul et');
  await a.btn('Kapat');await a.btn('Corbel Together');
  await a.page.getByText('Bob · Arkadaş',{exact:true}).waitFor();
- await a.btn('Durumu paylaş');
+ await a.page.getByText('TURN ayarları · yalnız ev sahibi').click();
+ await a.page.getByPlaceholder('Xirsys ident').fill('demo');
+ await a.page.getByPlaceholder('Xirsys API Key').fill('synthetic-only');
+ await a.btn('Doğrula ve kaydet');
+ await a.page.getByText(/TURN kayıtlı/).waitFor();
+ assert.equal(await a.page.getByPlaceholder('Xirsys API Key').inputValue(),'');
+ await a.page.getByText('TURN ayarları · yalnız ev sahibi').click();
+ a.page.once('dialog',d=>d.accept());await a.btn('Kaydı kaldır');
+ await a.page.getByText(/Bu profilde anahtar yok/).waitFor();
+ await a.page.getByText('TURN ayarları · yalnız ev sahibi').click();
+ console.log('Settings save, input cleared and remove UI OK');
+ await b.page.getByText('Alice · Arkadaş',{exact:true}).waitFor(); await a.btn('Durumu paylaş');
  await b.page.getByText('Çevrimiçi',{exact:true}).waitFor();
  await a.btn('Durumu gizle');
  await b.page.getByText('Durum gizli veya çevrimdışı').waitFor();
@@ -139,6 +160,14 @@ page.on('pageerror',err=>console.error(err.message.slice(0,100)));
  await a.page.getByText('Mikrofon izni verilmedi.').waitFor();
  assert.equal(await b.page.evaluate(()=>window.captures),1);
  console.log('permission denied cleanup OK');
+ await a.btn('TURN kontrolü');
+ await a.page.getByText(/Geçerli erişim yok/).waitFor();
+ await a.page.getByLabel('Bağlantı yöntemi').selectOption('relay');
+ await a.page.waitForTimeout(10500);
+ await a.btn('Sesli ara');await b.btn('Kabul et');
+ await a.page.getByText(/TURN erişimi yok veya süresi doldu/).waitFor();
+ await b.page.getByText('Karşı taraf oturumu kapattı.').waitFor();
+ console.log('Forced relay fails closed without a fresh ticket OK');
  await b.btn('Çıkış yap');
  await b.page.getByPlaceholder('E-posta').waitFor();
  console.log('Edge: registration, verification, request, accept, reopen, logout OK');

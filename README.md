@@ -65,3 +65,35 @@ Run `build/win/Corbel Launcher.exe` with its adjacent service, runtime and web a
 ## License
 
 The launcher is distributed under [GNU GPL version 3 only](LICENSE) starting with 2.8.1. Version 2.8.0 remains under its [MIT license](LICENSE-MIT.txt). CorbelTag retains its MIT license. Third-party components retain their own licenses. This project is independent of Mojang and Microsoft.
+
+## Corbel Together (Rust Portable preview)
+
+Friend requests, messaging, voice calls and Minecraft world invites live in
+`web/together.js` + `together/` on this branch, backed by Firebase
+Authentication and Cloud Firestore (separate Together project, Spark). See
+`together/firestore.rules` and `together/README.tr.md` (Turkish) for setup.
+
+- **Rust Portable package** (ZIP): the prerelease asset in Releases. Extract
+  it fully and keep `Corbel Launcher.exe` together with the `web/` and
+  `mods/` folders. `ARKADAS.txt` and `TURN.txt` inside the ZIP explain
+  setup button by button (Turkish).
+- **Automatic TURN (host only)**: the host enters the Dynamic ident/secret of
+  the `corbel` channel on their free Xirsys account once; the values are
+  stored only on that machine with Windows DPAPI and are never distributed.
+  Accepting an invite requests a 180-second temporary TURN ticket. Guests
+  need no TURN setup. The default mode is **Automatic**: direct P2P
+  candidates are tried first and remote TURN candidates are held back about
+  4 seconds, added only if no direct path works. The free development quota
+  (500 MB/month) is not exceeded and no paid plan is used.
+- **Setup.exe installer** is this branch's .NET-service Tauri preview. TURN
+  settings belong to the Rust Portable build; in the installer the
+  connection uses the direct path and falls back gracefully without TURN.
+- **Verified / not verified**: friends, messaging, voice and the TURN relay
+  flow were tested with the emulator and a registered TURN ticket. A real
+  game session with two Minecraft clients in different cities has not been
+  verified yet, so this is published as a **prerelease**, never as stable.
+- One guest or one voice call at a time. Private messages are not
+  end-to-end encrypted.
+- The Firebase values in `web/together.local.json` are public *client*
+  configuration (apiKey/appId/projectId), not admin credentials. TURN keys,
+  passwords and session tokens never enter the repository or packages.
