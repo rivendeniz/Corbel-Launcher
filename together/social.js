@@ -84,8 +84,21 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
     turnNote.textContent=ok?'TURN kayıtlı · Otomatik bağlantı hazır.':'Bu profilde anahtar yok. Misafir için gerekli değil.';
   }
   forget.hidden=true;
+  const guideLink=node('a','global.xirsys.net/dashboard/connect');
+  guideLink.href='https://global.xirsys.net/dashboard/connect';guideLink.target='_blank';guideLink.rel='noopener';
+  const guide=node('details',node('summary','Xirsys kurulum eğitimi · adım adım aç'),
+    node('ol',
+      node('li','Bağlantıya tıklayıp ücretsiz Xirsys hesabı aç: e-postanı yaz, parolanı belirle, gelen doğrulama bağlantısına tıkla. Kart ekleme, Free planda kal.',guideLink),
+      node('li','Üye girişinden sonra Connect sekmesine gir ve kanal adı corbel olan kanalı aç. Kanal yoksa adına corbel yazarak oluştur.'),
+      node('li','Channel Credentials bölümünde Dynamic başlığındaki ident ve secret değerlerini kopyala. Static seçeneğini kullanma; bu alanlara Xirsys parolanı yazma.'),
+      node('li','Bu ekrandaki Xirsys ident alanına ident değerini, Xirsys API Key alanına secret değerini yapıştır ve Doğrula ve kaydet düğmesine bas. TURN kayıtlı yazısını görmelisin.'),
+      node('li','Kontrol için TURN kontrolü düğmesine bas: Geçici erişim alındı yazısını görmelisin. Görmezsen ident, secret, corbel kanalı ve bağlantını kontrol et.'),
+      node('li','Bitti. Artık arkadaşını davet edebilirsin; misafir TURN ayarı yapmaz. Free kota 500 MB/aydır, dolarsa ücretli plana geçmeden aylık yenilemeyi bekle.'),
+      node('li','Güvenlik: ident ve secret değerlerini kimseyle paylaşma; kopyaladıysan panoyu temizle. Anahtar bu Windows hesabında şifrelenir, paketlere girmez.')
+    ));
   settings.append(node('summary','TURN ayarları · yalnız ev sahibi'),
     node('small','Xirsys Free · geliştirme testi · 500 MB/ay. Kanal adı corbel. Anahtar bu Windows hesabında şifrelenir. Daveti kabul eden arkadaşın kısa süreli aktarım erişimi alır.'),
+    guide,
     row(ident,key),row(button('Doğrula ve kaydet',async()=>{
       const data={ident:ident.value.trim(),key:key.value.trim()};clearInput();
       if(!data.ident||!data.key){turnNote.textContent='Ident ve API anahtarını gir.';return}
