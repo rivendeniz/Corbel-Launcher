@@ -33,8 +33,9 @@ export const COOLDOWN_MS=8000;
 export const MAX_TOKENS=256;
 export const TIMEOUT_MS=30000;
 const SYSTEM='Corbel AI. Kısa Türkçe yanıtla. Hesaplara, cihaza veya özel iletilere erişemezsin. Şifre veya kişisel bilgi isteme. Minecraft: Gerekirse sürüm/mod sor. Tariflerde adet ve konumları kontrol et. Emin değilsen uydurma, tarif kitabına yönlendir.';
-const BASE='Corbel AI. Kısa Türkçe yanıtla. Özel verilere erişemezsin. Şifre veya kişisel bilgi isteme. Emin değilsen uydurma. Yalnızca şu metni harfiyen kopyala: Java 1.20.1 — ';
-// Vanilla Java 1.20.1 crafting patterns, described from top to bottom.
+const BASE='Corbel AI. Kısa Türkçe yanıtla. Özel verilere erişemezsin. Şifre veya kişisel bilgi isteme. Emin değilsen uydurma. Yalnızca şu metni harfiyen kopyala: ';
+// Vanilla Java recipes. Recognize explicit versions checked against local game data.
+const supportedJava=/^(?:minecraft\s+)?(?:java\s+)?(?:1\.20\.1|1\.21(?:\.1|\.11)?|26\.(?:1\.2|2|3|4))(?:['’]?(?:da|de|ta|te))?\s+/u;
 export const recipes=new Map([
  ['meşale','1 kömür veya odun kömürü, hemen altına 1 çubuk → 4 meşale.'],
  ['kova','3 demir külçesi: üst sol ve üst sağ, orta sıranın ortası.'],
@@ -89,7 +90,7 @@ for(const [item,recipe] of [
  ['saman balyası','3×3 kareyi 9 buğdayla doldur.']
 ])recipes.set(item,recipe);
 export function systemFor(text){
- const question=text.toLocaleLowerCase('tr').replaceAll('â','a').replace(/[^a-zçğıöşü0-9]+/gu,' ').trim();
+ const question=text.trim().toLocaleLowerCase('tr').replace(supportedJava,'').replaceAll('â','a').replace(/[^a-zçğıöşü0-9]+/gu,' ').trim();
  const match=/^(?:(?:merhaba|selam|minecraft|ta|te|bir|bana|peki) )*(.+?) (?:nasıl yapılır|nasıl yaparım|nasıl üretilir|nasıl yapılır acaba|yapımı|nasıl yapılabilir|nasıl yapılır anlat|tarifi|tarifi nedir)(?: tek cümleyle yanıtla)?$/.exec(question);
  const hint=match&&recipes.get(match[1]);
  return hint?BASE+hint:SYSTEM;

@@ -235,3 +235,14 @@ test('vanilla recipe prompts fit the same gross reservation; scoped questions ke
   assert.equal(actual,expected);
  }
 });
+test('common recipes avoid version boilerplate and recognize verified Java versions',async()=>{
+ const {systemFor}=await import('./logic.mjs');
+ const plain=systemFor('Meşale nasıl yapılır?');
+ assert.doesNotMatch(plain,/1\.20\.1/);
+ for(const version of ['1.20.1','1.21','1.21.1','1.21.11','26.1.2','26.2','26.3','26.4']){
+  assert.equal(systemFor('Minecraft Java '+version+' meşale tarifi'),plain);
+ }
+ assert.equal(systemFor('26.4’te meşale tarifi'),plain);
+ assert.notEqual(systemFor('1.21.10 meşale tarifi'),plain);
+ assert.notEqual(systemFor('Bedrock 1.21 meşale tarifi'),plain);
+});
