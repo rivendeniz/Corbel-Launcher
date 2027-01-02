@@ -458,7 +458,8 @@ function mcFigure(S = 9) {
   (function loop(now) {
     if (scene.isConnected) seen = true; else if (seen || now - born > 6000) return;
     requestAnimationFrame(loop);
-    if (document.hidden) return;
+    if (document.hidden || (!drag && (now < window.corbelMotionUntil ||
+        !document.hasFocus() || now - prev < 16 || !scene.isConnected || scene.closest('[hidden]')))) return;
     if (drag === null) ry += Math.min(now - prev, 100) * .027;   // zaman tabanlı: her yenileme hızında akıcı
     prev = now;
     const sw = Math.sin(now / 520) * 9;

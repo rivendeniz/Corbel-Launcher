@@ -15,15 +15,34 @@ fn send(r: Request, code: u16, mime: &str, data: Vec<u8>) {
         ("X-Content-Type-Options", "nosniff"),
         ("Referrer-Policy", "no-referrer"),
         ("X-Frame-Options", "DENY"),
+        ("Cross-Origin-Resource-Policy", "same-origin"),
+        ("Content-Security-Policy", "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"),
     ] {
         out.add_header(Header::from_bytes(k, v).unwrap())
     }
     let _ = r.respond(out);
 }
+fn local_request(site: &str, dest: &str) -> bool {
+    matches!(site, "" | "same-origin" | "none") && !matches!(dest, "iframe" | "frame" | "object" | "embed")
+}
+
+fn web_file(root: &Path, file: &Path) -> Result<PathBuf> {
+    let path = file.canonicalize()?;
+    ensure!(path.starts_with(root.canonicalize()?) && path.is_file(), "404");
+    Ok(path)
+}
+
+fn raster_file(path: &Path) -> bool {
+    matches!(path.extension().and_then(|s| s.to_str()), Some("png" | "jpg" | "jpeg" | "webp"))
+}
+
 pub fn serve(mut r: Request, s: &Shared, app: &tauri::AppHandle, port: u16, token: &str) {
     let host = format!("127.0.0.1:{port}");
     let origin = header(&r, "Origin").to_owned();
-    if header(&r, "Host") != host || !origin.is_empty() && origin != format!("http://{host}") {
+    if !local_request(header(&r, "Sec-Fetch-Site"), header(&r, "Sec-Fetch-Dest"))
+        || header(&r, "Host") != host
+        || (!origin.is_empty() && origin != format!("http://{host}"))
+    {
         return send(r, 403, "text/plain", vec![]);
     }
     let path = r.url().to_string();
@@ -41,7 +60,7 @@ pub fn serve(mut r: Request, s: &Shared, app: &tauri::AppHandle, port: u16, toke
             if route == "/" {
                 return Ok((
                     "text/html; charset=utf-8",
-                    fs::read_to_string(web.join("index.html"))?
+                    fs::read_to_string(web_file(&web, &web.join("index.html"))?)?
                         .replace("__RIVEN_TOKEN__", token)
                         .into_bytes(),
                 ));
@@ -49,15 +68,16 @@ pub fn serve(mut r: Request, s: &Shared, app: &tauri::AppHandle, port: u16, toke
             if let Some(id) = route.strip_prefix("/landscapes/mc-").and_then(|x| x.strip_suffix(".png")) {
                 let name=clean(id)?;
                 let path=web.join(format!("landscapes/mc-{name}.png"));
-                let image=if path.is_file() {path} else {
+                let image=if path.is_file() {web_file(&web, &path)?} else {
                     portable::panorama(&s.mc,&format!("mc-{name}")).context("Yerel manzara yok")?
                 };
                 return Ok(("image/png",fs::read(image)?));
             }
             let file = if let Some(p) = library::image(s, route)? {
+                ensure!(raster_file(&p), "404");
                 p
             } else {
-                game::rel(&web, route.trim_start_matches('/'))?
+                web_file(&web, &game::rel(&web, route.trim_start_matches('/'))?)?
             };
             let mime = match file.extension().and_then(|x| x.to_str()).unwrap_or("") {
                 "json" if route == "/together.local.json" => "application/json",
@@ -141,6 +161,7 @@ pub fn serve(mut r: Request, s: &Shared, app: &tauri::AppHandle, port: u16, toke
             return portable::session(&s.home,&b).map_err(|_|anyhow::anyhow!("Oturum deposu kullanılamıyor"));
         }
         if post && path == "together/turn" {
+            ensure!(origin == format!("http://{host}"), "Origin");
             return turn::handle(&s.home, &b);
         }
         if post && path.starts_with("together/") {
@@ -337,4 +358,36 @@ fn route_api(
         _ => return library::route(s, path, post, q, b),
     }
     Ok(json!({"ok":true}))
+}
+
+#[cfg(test)]
+mod boundary_tests {
+    use super::*;
+
+    #[test]
+    fn local_browser_contexts() {
+        assert!(local_request("none", "document"));
+        assert!(local_request("same-origin", "script"));
+        assert!(local_request("", ""));
+        assert!(!local_request("same-site", "empty"));
+        assert!(!local_request("cross-site", "image"));
+        assert!(!local_request("same-origin", "iframe"));
+    }
+
+    #[test]
+    fn static_and_image_roots() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let root = tmp.path().join("web");
+        fs::create_dir(&root)?;
+        let asset = root.join("app.js");
+        fs::write(&asset, "")?;
+        let other = tmp.path().join("other.js");
+        fs::write(&other, "")?;
+        assert!(web_file(&root, &asset).is_ok());
+        assert!(web_file(&root, &other).is_err());
+        assert!(raster_file(Path::new("preview.png")));
+        assert!(!raster_file(&asset));
+        assert!(!raster_file(Path::new("preview.svg")));
+        Ok(())
+    }
 }

@@ -71,9 +71,11 @@ function settingsSections(groups) {
   const pages = groups.map(group => h('div', { class: 'settings-page' }, group.slice(2)));
   content.append(...pages);
   function show(i) {
+    const direction = Math.sign(i - activeSettings);
     activeSettings = i;
     buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
     pages.forEach((page, j) => { page.hidden = i !== j; });
+    if (direction && content.isConnected) enterSurface(pages[i], direction);
   }
   tabs.append(...buttons);
   show(activeSettings);

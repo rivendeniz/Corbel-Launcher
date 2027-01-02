@@ -134,7 +134,8 @@ function openModal(title, content, actions = []) {
     if (motionOff.matches || !backdrop.animate) return backdrop.remove();
     backdrop.inert = true;
     backdrop.style.pointerEvents = 'none';
-    const fade = backdrop.animate([{opacity: 1}, {opacity: 0}], {duration: 125, easing: 'ease-in'});
+    backdrop.querySelector('.modal')?.animate([{translate:'0 0'}, {translate:'0 12px'}], {duration:165, easing:'ease-in'});
+    const fade = backdrop.animate([{opacity: 1}, {opacity: 0}], {duration: 165, easing: 'ease-in'});
     fade.onfinish = fade.oncancel = () => backdrop.remove();
   };
   const backdrop = h('div', { class: 'backdrop', onmousedown: (e) => { if (e.target === backdrop) close(); } },
@@ -318,19 +319,59 @@ const NAV = [['browse', 'compass', 'Keşfet (Modrinth / CurseForge)'], ['console
   ['afk', 'gamepad', 'Parkur'], ['account', 'user', 'Hesap ve Discord']];
 let currentRoute = { name: 'home' };
 let routeSeq = 0;
-// Animate deliberate navigation only. Polling and list refreshes stay still.
+// Keep network work parallel with motion. A superseded navigation cannot commit.
 const motionOff = matchMedia('(prefers-reduced-motion: reduce)');
 const entrances = new WeakMap();
-function enterSurface(el, direction = 0) {
-  if (!el?.isConnected || !el.animate || motionOff.matches) return;
-  entrances.get(el)?.cancel();
-  const anim = el.animate([
-    { opacity: .38, translate: direction ? (direction * 14) + 'px 0' : '0 10px' },
-    { opacity: 1, translate: '0 0' }
-  ], { duration: direction ? 205 : 245, easing: 'cubic-bezier(.2,.78,.2,1)' });
-  anim.id = 'corbel-transition';
+function moveSurface(el, frames, duration, id = 'corbel-transition') {
+  if (!el?.isConnected || !el.animate || motionOff.matches || document.hidden) return;
+  if (el.id === 'view') window.corbelMotionUntil = performance.now() + duration + 30;
+  const previous = entrances.get(el);
+  const first = previous?.playState === 'running' ? getComputedStyle(el) : null;
+  if (first) frames[0] = {opacity: first.opacity, translate: first.translate};
+  previous?.cancel();
+  const anim = el.animate(frames, {duration, easing: 'cubic-bezier(.19,.78,.22,1)'});
+  anim.id = id;
   entrances.set(el, anim);
+  return anim;
 }
+function enterSurface(el, direction = 0) {
+  const page = el.id === 'view';
+  const offset = direction ? (direction * (page ? 30 : 20)) + 'px 0' : '0 14px';
+  return moveSurface(el, [
+    {opacity: .12, translate: offset},
+    {opacity: 1, translate: '0 0'}
+  ], page ? 365 : 285);
+}
+function exitSurface(el, direction) {
+  return moveSurface(el, [
+    {opacity: 1, translate: '0 0'},
+    {opacity: .15, translate: (-direction * 15) + 'px 0'}
+  ], 125, 'corbel-exit');
+}
+const pageOrder = ['home','instance','browse','project','console','afk','account','admin'];
+function navSign(oldPage, newPage) {
+  return Math.sign(pageOrder.indexOf(newPage) - pageOrder.indexOf(oldPage)) || 1;
+}
+// A short local highlight also acknowledges controls which disappear on click.
+document.addEventListener('pointerdown', e => {
+  if (motionOff.matches || e.button !== 0 || !e.isPrimary) return;
+  if (!(e.target instanceof Element)) return;
+  const btn = e.target.closest('button:not(:disabled),a[href],summary,.clickable,.tile,[role="button"]');
+  if (!btn || btn.closest('.winctl,.afk-canvas')) return;
+  const host = btn.closest('dialog[open]') || document.body;
+  const pulse = document.createElement('i');
+  pulse.className = 'corbel-press';
+  pulse.setAttribute('aria-hidden','true');
+  pulse.style.left = e.clientX + 'px';
+  pulse.style.top = e.clientY + 'px';
+  host.append(pulse);
+  pulse.addEventListener('animationend', () => pulse.remove(), {once:true});
+  setTimeout(() => pulse.remove(), 540);
+}, {capture:true, passive:true});
+motionOff.addEventListener('change', () => {
+  if (motionOff.matches) for (const a of document.getAnimations())
+    if (a.id === 'corbel-transition' || a.id === 'corbel-exit') a.cancel();
+});
 let lastRendered = null;
 
 async function loadInstances() {
@@ -378,6 +419,7 @@ function toggleRail() {
   const box = rail.querySelector('.rail-instances');
   box.replaceChildren(...railInstButtons());
   box.scrollTop = 0;
+  enterSurface(box);
   const t = rail.querySelector('.rail-toggle');
   if (t) t.title = RAIL_OPEN ? 'Küçült' : 'Tüm instance\'ları göster';
 }
@@ -449,11 +491,17 @@ async function route() {
   currentRoute = parseHash();
   const boostButton = document.querySelector('#topbar .fps-btn');
   if (boostButton) boostButton.title = currentRoute.name==='instance' ? 'Bu profile uyumlu FPS modlarını kur' : 'FPS BOOST profilini kur · 1.21.11 Fabric';
-  $('#view').dataset.page = currentRoute.name;
+  const targetHash = location.hash;
   if (!['browse', 'project'].includes(currentRoute.name)) B.appliedHash = null;
   const my = ++routeSeq;
   const view = $('#view');
   const top = view.scrollTop;
+  // Settle any older exit immediately so rapid clicks cannot leave a dim page.
+  const previousPage = view.dataset.page;
+  const interrupted = entrances.get(view)?.id === 'corbel-exit' && entrances.get(view)?.playState === 'running';
+  if (interrupted) entrances.get(view).cancel();
+  const changing = targetHash !== lastRendered;
+  view.classList.toggle('corbel-pending', changing);
   if (currentRoute.name !== 'afk') AFKGame.stop();   // sayfadan çıkınca oyun durur
   renderRail();
   consoleEl = null;
@@ -475,18 +523,34 @@ async function route() {
       h('p', { class: 'muted' }, e.message));
   }
   if (my !== routeSeq) return;
-  const navigated = location.hash !== lastRendered;
-  lastRendered = location.hash;
-  const prevTab = [...view.querySelectorAll('.tabs .tab')].findIndex(t => t.classList.contains('active'));
-  view.replaceChildren(...[nodes].flat(Infinity).filter((n) => n != null && n !== false));  // null -> "null" yazısı çiziyordu
-  view.scrollTop = navigated ? 0 : top;
-  const nextTab = [...view.querySelectorAll('.tabs .tab')].findIndex(t => t.classList.contains('active'));
-  if (navigated) enterSurface(view);
-  else if (prevTab >= 0 && nextTab >= 0 && prevTab !== nextTab) {
-    const tabs = view.querySelector('.tabs');
-    for (let el = tabs.nextElementSibling; el; el = el.nextElementSibling)
-      enterSurface(el, Math.sign(nextTab - prevTab));
+  if (location.hash !== targetHash) return;
+  const children = [nodes].flat(Infinity).filter(n => n != null && n !== false);
+  const signature = root => [...root.querySelectorAll('.tabs .tab,.src-seg .src-btn')]
+    .map((t,i) => t.classList.contains('active') ? i : -1).filter(i => i >= 0);
+  const before = signature(view);
+  const fragment = document.createDocumentFragment();
+  fragment.append(...children);
+  const after = signature(fragment);
+  const diff = after.findIndex((v, i) => before[i] !== v);
+  const switching = !changing && diff >= 0 && before[diff] != null;
+  const direction = switching ? Math.sign(after[diff] - before[diff]) : navSign(previousPage, currentRoute.name);
+  view.classList.remove('corbel-pending');
+  if (lastRendered !== null && (changing || switching)) {
+    const out = exitSurface(view, direction);
+    if (out) {
+      out.effect.updateTiming({fill:'forwards', easing:'cubic-bezier(.42,0,.82,.48)'});
+      // Avoid hanging a deferred render when a minimized WebView stops its clock.
+      await Promise.race([out.finished.catch(() => {}), new Promise(done => setTimeout(done, 190))]);
+      out.cancel();
+      if (my !== routeSeq || location.hash !== targetHash) return;
+    }
   }
+  lastRendered = targetHash;
+  view.dataset.page = currentRoute.name;
+  view.replaceChildren(fragment);
+  view.scrollTo({top: changing ? 0 : top, behavior: 'instant'});
+  if (changing || switching || interrupted) enterSurface(view, previousPage ? direction : 0);
+  if (currentRoute.name === 'console' && consoleEl) consoleEl.scrollTop = consoleEl.scrollHeight;
 }
 
 /* ---------------------------------------------------------------- oyun / instance */
@@ -1247,6 +1311,7 @@ async function runSearch(reset) {
     ui.count.textContent = B.total ? `${fmtNum(B.total)} sonuç` : '';
     ui.cards.replaceChildren(...(B.hits.length ? B.hits.map(resultCard)
       : [h('p', { class: 'muted', style: 'grid-column:1/-1' }, 'Sonuç bulunamadı.')]));
+    if (reset && ui.cards.isConnected) enterSurface(ui.cards);
     ui.more.style.display = B.offset < B.total ? '' : 'none';
   } catch (e) {
     if (my !== B.seq) return;
@@ -1705,7 +1770,7 @@ async function fpsBoost() {
 /* ---------------------------------------------------------------- konsol & hesap */
 function pageConsole() {
   consoleEl = h('div', { class: 'panel console' }, logLines.length ? logLines.join('\n') + '\n' : '');
-  setTimeout(() => { consoleEl.scrollTop = consoleEl.scrollHeight; }, 0);
+
   return [h('header', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Konsol'),
     h('p', { class: 'sub' }, 'Kurulum ve oyun çıktıları burada görünür.')),
   h('button', { class: 'btn small', onclick: () => { logLines.length = 0; consoleEl.textContent = ''; } }, 'Temizle')),

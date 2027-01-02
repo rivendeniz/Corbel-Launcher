@@ -1473,6 +1473,7 @@ const AFKGame = (() => {
   /* ------------------------------------------------------------ döngü */
   function frame(ts) {
     raf = requestAnimationFrame(frame);
+    if (!canvas?.isConnected || document.hidden) { last = 0; return; }
     const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0;
     last = ts; time += dt;
     fit();

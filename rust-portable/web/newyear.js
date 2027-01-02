@@ -273,7 +273,7 @@
     if (running) return; running = true;
     const tick = (t) => {
       if (!on() || document.hidden || reduce) { running = false; if (on()) frame(t); return; }
-      if (t - last > (fxBusy() ? 12 : 32)) { const dt = Math.min(8, (t - last) / 16.7); last = t; wind += (windT - wind) * .04; frame(t, dt); }
+      if (t >= (window.corbelMotionUntil || 0) && t - last > (fxBusy() ? 12 : 32)) { const dt = Math.min(8, (t - last) / 16.7); last = t; wind += (windT - wind) * .04; frame(t, dt); }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);

@@ -107,7 +107,7 @@ body:has(#together-open) .corbel-coop-fab {bottom:96px}
 
 /* Short transitions shared by the desktop shell, dialogs and chat. */
 @keyframes corbel-panel-in {
-  from { opacity: 0; translate: 0 12px; scale: .986 }
+  from { opacity: 0; translate: 0 20px; scale: .965 }
   to { opacity: 1; translate: 0 0; scale: 1 }
 }
 @keyframes corbel-row-in {
@@ -116,20 +116,84 @@ body:has(#together-open) .corbel-coop-fab {bottom:96px}
 }
 @keyframes corbel-dim-in { from { opacity: 0 } to { opacity: 1 } }
 @media (prefers-reduced-motion: no-preference) {
-  body dialog[open], body #modal-root .backdrop > .modal {
-    animation: corbel-panel-in 225ms cubic-bezier(.2,.78,.2,1) !important;
+  body #modal-root .backdrop > .modal, .corbel-coop-overlay:not([hidden]) .corbel-coop-modal, .shot-lb, .ld-root.on .ld-card, .ny-pop:not([hidden]) {
+    animation: corbel-panel-in 325ms cubic-bezier(.2,.78,.2,1) !important;
   }
-  body dialog[open]::backdrop, body #modal-root .backdrop {
+  body #modal-root .backdrop, .corbel-coop-overlay:not([hidden]) {
     animation: corbel-dim-in 165ms ease-out !important;
   }
   body #toasts .toast, body details[open] > :not(summary),
   :is(#together,#corbel-ai-page) .corbel-feed > p,
   #together .corbel-inbox > section:not([hidden]) {
-    animation: corbel-row-in 175ms cubic-bezier(.22,.8,.26,1);
+    animation: corbel-row-in 245ms cubic-bezier(.22,.8,.26,1);
   }
   :is(#rail,#topbar,#view,#modal-root,dialog) :is(button,.tab,.tile,.rail-inst) {
     transition: background-color 160ms, border-color 160ms, color 160ms, box-shadow 180ms, transform 165ms, scale 120ms ease-out;
   }
   :is(#rail,#topbar,#view,#modal-root,dialog) button:enabled:active { scale: .975 }
   :is(#view,#modal-root,dialog) :is(input,textarea,select) { transition: border-color 150ms, box-shadow 150ms, background-color 150ms }
+}
+
+/* Keep the rail stationary during changes to the scrollable content. */
+@keyframes corbel-press-wave {
+  from { transform: scale(.3); opacity: .75 }
+  to { transform: scale(1.28); opacity: 0 }
+}
+@keyframes corbel-progress {
+  from { transform: scaleX(0) }
+  to { transform: scaleX(.94) }
+}
+.corbel-press { pointer-events:none; position:fixed; z-index:2147483646; width:40px; height:40px; margin:-20px; border-radius:50%; display:none }
+@media (prefers-reduced-motion:no-preference) {
+  .corbel-press {
+    display:block; background:radial-gradient(circle,#cdefff24 25%,#a8eeff52 65%,transparent 71%);
+    box-shadow:inset 0 0 0 1px #d9fbff9c;
+    animation:corbel-press-wave 330ms cubic-bezier(.15,.7,.24,1) both;
+  }
+  .app:has(#view.corbel-pending)::after {
+    content:""; pointer-events:none; position:fixed; inset:0 0 auto; height:2px; z-index:990;
+    background:linear-gradient(90deg,transparent,var(--player-tint,#85deff),white);
+    transform-origin:left; animation:corbel-progress 2.5s 160ms cubic-bezier(.18,.78,.25,1) both;
+  }
+  body dialog:is(#together,#corbel-ai-page) {
+    opacity:0; translate:0 14px; scale:.975;
+    transition:opacity 175ms ease, translate 190ms ease, scale 190ms ease, display 190ms allow-discrete, overlay 190ms allow-discrete;
+  }
+  body dialog:is(#together,#corbel-ai-page)[open] {
+    opacity:1; translate:0 0; scale:1;
+    transition-duration:260ms,325ms,325ms,325ms,325ms;
+    transition-timing-function:cubic-bezier(.2,.8,.22,1);
+  }
+  body dialog:is(#together,#corbel-ai-page)::backdrop {
+    opacity:0; transition:opacity 190ms ease, display 190ms allow-discrete, overlay 190ms allow-discrete;
+  }
+  body dialog:is(#together,#corbel-ai-page)[open]::backdrop { opacity:1 }
+  @starting-style {
+    body dialog:is(#together,#corbel-ai-page)[open] { opacity:0; translate:0 22px; scale:.965 }
+    body dialog:is(#together,#corbel-ai-page)[open]::backdrop { opacity:0 }
+  }
+  #view :is(.tabs .tab.active,.src-btn.active)::after {
+    content:""; position:absolute; inset:auto 18% 0; height:2px; border-radius:4px;
+    background:currentColor; pointer-events:none; transform-origin:center; animation:corbel-progress 290ms ease-out both;
+  }
+  #view :is(.tabs .tab,.src-btn) {position:relative}
+  #view :is(.tab,.src-btn,.btn):enabled:hover, #topbar button:enabled:hover { translate:0 -2px }
+  #view :is(.tab,.src-btn,.btn):enabled, #topbar button:enabled {
+    transition:translate 190ms ease, scale 155ms ease, transform 185ms ease, background-color 170ms ease, color 160ms ease, border-color 170ms ease;
+  }
+  #view :is(.tab,.src-btn,.btn):enabled:active, #topbar button:enabled:active {translate:0 0;scale:.965}
+}
+
+/* Moving translucent surfaces should not resample the full background per frame. */
+html body .app #rail, html body .app #rail:hover, html body .app #topbar.topbar, html body .app #statusbar {
+  -webkit-backdrop-filter:none!important; backdrop-filter:none!important;
+}
+body .app #view[data-page="home"] .library-head+.grid .tile,
+body .app #view :is(.panel,.tile,.card,.profile-switch,.btn,.profile-search) {
+  -webkit-backdrop-filter:none!important; backdrop-filter:none!important;
+}
+@media(prefers-reduced-motion:no-preference) {
+  body .app #view { isolation:isolate }
+  body .app #view .settings-nav button { transition:background-color .2s, color .2s, border-color .2s, scale .16s }
+  #view .settings-nav button[aria-pressed=true] { animation:corbel-row-in .23s ease-out }
 }

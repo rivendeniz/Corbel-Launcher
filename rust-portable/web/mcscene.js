@@ -198,7 +198,8 @@ function startScene() {
   let last = 0, t0 = performance.now();
   function frame(now) {
     if (!still) requestAnimationFrame(frame);
-    if (!still && now - last < 4) return; // 120/144 Hz ekranlarda tam hız (ekranın yenileme hızıyla sınırlı)
+    if (!still && last && (document.hidden || now < window.corbelMotionUntil ||
+        now - last < (document.hasFocus() ? 16 : 200))) return;
     const dt = Math.min(.1, (now - last) / 1000 || .033); last = now;
     const t = still ? 12 : (now - t0) / 1000;
     mx += (tx - mx) * .06; my += (ty - my) * .06;
