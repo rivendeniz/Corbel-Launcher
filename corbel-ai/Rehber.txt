@@ -18,11 +18,12 @@ NASIL KULLANILIR
 SINIRLAR
 Model: @cf/google/gemma-4-26b-a4b-it (Google Gemma 4 26B A4B). Düşünme kapalı
 tutulur; yalnızca son yanıt gösterilir. Oyuncu başına günde 20, toplamda günde
-220 model isteği; istekler arasında 8 saniye bekleme. Sunucu her istek için en
-kötü durum 34 neuron ayırır ve başarılı yanıttan sonra gerçek giriş/çıkış
+220 model isteği; istekler arasında 8 saniye bekleme. Sunucu her istek için
+34 neuron ayırır ve başarılı yanıttan sonra gerçek giriş/çıkış
 kullanımıyla uzlaştırır. Worker'ın günlük 8.000 neuron sert sınırı vardır;
 10.000 ücretsiz neuronun 2.000'i diğer hesap kullanımı için ayrılır. Başarısız,
 zaman aşımına uğrayan veya iptal edilen denemelerde ayrılan pay korunur.
+Eksik veya bozuk kullanımda iade yapılmaz. 34 aşılırsa o gün yeni istek alınmaz. Daha önce başlamış işlemlerin sağlayıcı maliyeti geri alınamaz. Girdi toplam 2.400 UTF-8 baytı, çıktı 256 token ile sınırlıdır.
 Günlük sayaç 00.00 UTC'de (Türkiye saatiyle 03.00) yenilenir. Cloudflare'in
 hesap genelindeki ücretsiz kotası daha önce tükenebilir; kota dolunca istek
 yapılmaz. Ücretli plan veya otomatik ücretli yedek yoktur.

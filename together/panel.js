@@ -84,8 +84,11 @@ export function start(config,body,panel,iceServers,ai) {
     aiMsg.textContent='';
   }
   if(ai)ai.panel.addEventListener('close',clearAI);
+  let hadSession=false;
   auth.onAuthStateChanged(user=>{
-    if(user)return;
+    const signedOut=hadSession&&!user;
+    hadSession=!!user;
+    if(!signedOut)return;
     clearAI();
     if(ai?.panel.open)ai.panel.close();
   });

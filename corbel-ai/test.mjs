@@ -40,11 +40,8 @@ test('neuron reservation reconciles to actual usage and stays under hard cap',()
  assert.equal(reserve(db,'v',0),'ok');
  assert.equal(db.get('neurons'),REQUEST_NEURONS+2);
  reconcile(db,50);
- assert.equal(db.get('neurons'),52);
- assert.equal(reserve(db,'w',0),'ok');
- reconcile(db,100);
- assert.equal(db.get('neurons'),152);
- reconcile(db,NaN);assert.equal(db.get('neurons'),152);
+ assert.equal(db.get('neurons'),8000);
+ assert.equal(reserve(db,'w',0),'day');
  const cap=new Map();cap.put=cap.set;cap.set('neurons',DAILY_NEURONS-REQUEST_NEURONS+1);
  assert.equal(reserve(cap,'u',0),'day');
  const closed=new Map();closed.put=closed.set;closed.set('closed',true);
@@ -58,7 +55,7 @@ test('neuron reservation reconciles to actual usage and stays under hard cap',()
 test('usage costs, response parsing and thinking output isolation',()=>{
  assert.equal(neuronCost({neurons:8.090909}),9);
  assert.equal(neuronCost({prompt_tokens:124,completion_tokens:25}),Math.ceil((124*RATES.input+25*RATES.output)/1e6));
- assert.equal(neuronCost({prompt_tokens:163,completion_tokens:985}),Math.ceil((163*RATES.input+985*RATES.output)/1e6));
+ assert.equal(neuronCost({prompt_tokens:163,completion_tokens:985}),null);
  assert.equal(neuronCost({}),null);assert.equal(neuronCost(null),null);
  assert.equal(replyText({choices:[{message:{content:' cevap ',reasoning:'gizli düşünce'}}]}),'cevap');
  assert.equal(replyText({response:'eski model yanıtı'}),'eski model yanıtı');
@@ -110,9 +107,9 @@ test('reconciled actual usage enforces the daily neuron hard cap',async()=>{
   const r=await chat(env,'user-'+i,msg);
   if(r[0]===200)ok++;else if(r[0]===429&&r[1].error==='day')day++;
  }
- assert.equal(ok,8);
- assert.equal(day,4);
- assert.equal(calls,8,'no inference after neuron cap is reached');
+ assert.equal(ok,1);
+ assert.equal(day,11);
+ assert.equal(calls,1,'no inference after neuron cap is reached');
 });
 test('no retry or inference when quota or counter fails',async()=>{
  let calls=0,closed=false,reconciled=0;
@@ -191,4 +188,30 @@ test('readLimited rejects empty and over-limit buffers',async()=>{
  const req=new Request('https://x/',{method:'POST',body:new ReadableStream({start(c){for(const x of chunks)c.enqueue(x);c.close()}}),duplex:'half'});
  assert.equal(req.headers.get('Content-Length'),null);
  await assert.rejects(readLimited(req),e=>e.status===413);
+});
+test('invalid usage never refunds 33; overrun latches across late completions',()=>{
+ for(const v of [null,'',' ',false,0,-1,1.1,'4',NaN,Infinity,undefined]){
+  assert.equal(neuronCost({prompt_tokens:v,completion_tokens:v}),null);
+  assert.equal(neuronCost({prompt_tokens:1,completion_tokens:v,neurons:1}),null);
+ }
+ assert.equal(neuronCost({prompt_tokens:1,completion_tokens:2,total_tokens:4}),null);
+ const s=new Map([['neurons',7966]]);s.put=s.set;
+ assert.equal(reserve(s,'u',1),'ok');
+ assert.equal(s.get('neurons'),8000);
+ reconcile(s,60);reconcile(s,1);
+ assert.equal(s.get('neurons'),8000);
+ assert.equal(s.get('overrun'),26);
+ assert.equal(reserve(s,'v',2),'day');
+});
+test('five UTF-8 turns plus system, conservative template allowance and output fit',async()=>{
+ const messages=Array.from({length:5},(_,i)=>({role:i%2?'assistant':'user',content:'𐌀'.repeat(120)}));
+ let checked=false;
+ await chat({LIMIT:limiter(),AI:{run(_,p){
+  const input=Buffer.byteLength(p.messages.map(m=>m.content).join(''))+256;
+  assert.equal(p.max_tokens,256);
+  assert.equal(p.chat_template_kwargs.enable_thinking,false);
+  assert.ok(neuronCost({prompt_tokens:input,completion_tokens:p.max_tokens})<=34);
+  checked=true;return {response:'Türkçe'};
+ }}},'test',messages);
+ assert.ok(checked);
 });

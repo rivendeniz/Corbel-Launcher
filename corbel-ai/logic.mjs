@@ -18,14 +18,14 @@ export function validate(messages){
 }
 
 // Gemma 4 on Workers Free. Rollback: use @cf/mistralai/mistral-small-3.1-24b-instruct
-// and the previous Worker version 4515836d-83b6-473a-a817-168057d8c823 if needed.
+// and the previous Worker version ace2dbf9-f5f1-4074-8293-1abfebfe4fab if needed.
 export const MODEL='@cf/google/gemma-4-26b-a4b-it';
 // Prices from Cloudflare Workers AI pricing (neurons per million tokens).
 export const RATES={input:9091,output:27273};
 // Leave at least 2,000 of the account-wide 10,000 free daily neurons for other usage.
 export const DAILY_NEURONS=8000;
-// Worst case per request: 2400 message bytes + system prompt + template overhead as
-// tokens, plus 256 output tokens (thinking is disabled): 31.86 neurons; reserve 34.
+// Byte fallback estimate includes system bytes and 256 template tokens.
+// Gross limit independent of refunds: 220 x 34 = 7480.
 export const REQUEST_NEURONS=34;
 export const USER_DAILY=20;
 export const GLOBAL_DAILY=220;
@@ -55,16 +55,27 @@ export function reconcile(s,actual){
  const cost=Math.max(1,Math.ceil(actual));
  const legacy=s.get('total')||0;
  const charged=s.get('neurons')??(legacy*REQUEST_NEURONS);
- s.put('neurons',Math.max(0,charged+cost-REQUEST_NEURONS));
-}
-export function neuronCost(usage){
- if(!usage||typeof usage!=='object')return null;
- if(Number.isFinite(usage.neurons)&&usage.neurons>0)return Math.max(1,Math.ceil(usage.neurons));
- const input=Number(usage.prompt_tokens),output=Number(usage.completion_tokens);
- if(Number.isFinite(input)&&Number.isFinite(output)&&input>=0&&output>=0){
-  return Math.max(1,Math.ceil((input*RATES.input+output*RATES.output)/1e6));
+ if(cost>REQUEST_NEURONS){
+  s.put('closed',true);
+  s.put('overrun',(s.get('overrun')||0)+cost-REQUEST_NEURONS);
+  s.put('neurons',DAILY_NEURONS);
+  return;
  }
- return null;
+ if(!s.get('closed')&&charged>=REQUEST_NEURONS)s.put('neurons',charged-REQUEST_NEURONS+cost);
+}
+export function neuronCost(u){
+ if(!u||typeof u!=='object'||Array.isArray(u))return null;
+ const valid=n=>Number.isSafeInteger(n)&&n>0;
+ const {prompt_tokens:i,completion_tokens:o,total_tokens:t,neurons:n}=u;
+ const tokens='prompt_tokens' in u||'completion_tokens' in u||'total_tokens' in u;
+ const direct='neurons' in u;
+ const measured=Number.isFinite(n)&&n>0?n:0;
+ const calculated=valid(i)&&valid(o)?(i*RATES.input+o*RATES.output)/1e6:0;
+ const cost=Math.ceil(Math.max(measured,calculated));
+ if(cost>REQUEST_NEURONS)return cost;
+ if(direct&&!measured||tokens&&(!calculated||('total_tokens' in u&&t!==i+o)))return null;
+ if(calculated&&o>MAX_TOKENS||direct&&tokens&&Math.abs(measured-calculated)>0.01)return null;
+ return cost||null;
 }
 export function replyText(answer){
  if(typeof answer?.response==='string')return answer.response.trim();
@@ -96,9 +107,12 @@ export async function chat(env,uid,messages){
   ]);
   clearTimeout(timer);timer=null;
   const reply=replyText(answer);
-  if(!reply)throw Error('empty');
+
   const cost=neuronCost(answer?.usage);
-  if(cost!==null){try{await counter.reconcile(cost)}catch{}}
+  if(cost>REQUEST_NEURONS||reply&&cost!==null){
+   try{await counter.reconcile(cost)}catch{if(cost>REQUEST_NEURONS)await counter.closeDay()}
+  }
+  if(!reply)throw Error('empty');
   return [200,{reply}];
  }catch(e){
   if(quotaError(e)){
