@@ -1,5 +1,7 @@
 # Corbel Launcher 3.0.0 · Tauri önizlemesi
 
+[Windows Rust Portable 3.0.0 ön sürümünü indir](https://github.com/rivendeniz/Corbel-Launcher/releases/download/rust-portable-v3.0.0-preview.f1592fb/Corbel-Launcher-3.0.0-Rust-Portable.zip) · [İki ayrı ağda oynama ve bağlantı testi](together/ARKADAS.txt)
+
 Bu dal Windows için ayrı bir geliştirme sürümüdür. Kurulum, kısayollar ve `%USERPROFILE%\.corbel-tauri` profili 2.x sürümünden ayrıdır. Mevcut hesaplar ve instance’lar otomatik taşınmaz. Normal çalıştırmada Minecraft kütüphane önbelleği ortaktır. İndirme bağlantıları kararlı 2.x sürümüne gider.
 
 [English](README.md) · [Windows için indir](https://github.com/rivendeniz/Corbel-Launcher/releases/latest) · [Code signing policy](CODE_SIGNING_POLICY.md) · [Gizlilik politikası](PRIVACY.md)

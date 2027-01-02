@@ -94,7 +94,7 @@ page.on('pageerror',err=>console.error(err.message.slice(0,100)));
  await a.page.getByPlaceholder('Xirsys ident').fill('demo');
  await a.page.getByPlaceholder('Xirsys API Key').fill('synthetic-only');
  await a.btn('Doğrula ve kaydet');
- await a.page.getByText(/TURN kayıtlı/).waitFor();
+ await a.page.getByText('TURN kayıtlı · Otomatik bağlantı hazır.',{exact:true}).waitFor();
  assert.equal(await a.page.getByPlaceholder('Xirsys API Key').inputValue(),'');
  await a.page.getByText('TURN ayarları · yalnız ev sahibi').click();
  a.page.once('dialog',d=>d.accept());await a.btn('Kaydı kaldır');

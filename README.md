@@ -1,5 +1,7 @@
 # Corbel Launcher 3.0.0 · Tauri preview
 
+[Download Rust Portable for Windows (3.0.0 preview)](https://github.com/rivendeniz/Corbel-Launcher/releases/download/rust-portable-v3.0.0-preview.f1592fb/Corbel-Launcher-3.0.0-Rust-Portable.zip) · [Two-network test guide (Türkçe)](together/ARKADAS.txt)
+
 This Windows development branch uses Tauri 2 and WebView2 for the desktop window. The bundled .NET 8 service keeps the existing local HTTP API and C++ game integration. The public release links below point to the stable 2.x line. This preview has a separate installation and profile under `%USERPROFILE%\.corbel-tauri`. Accounts and instances from 2.x are not migrated automatically. The standard Minecraft library cache is shared.
 
 [Download for Windows x64](https://github.com/rivendeniz/Corbel-Launcher/releases/latest) · [Code signing policy](CODE_SIGNING_POLICY.md) · [Privacy policy](PRIVACY.md) · [Türkçe](README.tr.md)
