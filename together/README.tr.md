@@ -81,7 +81,7 @@ Yerel Rust kaynakları için world-portable.patch bir önceki native-portable.pa
 
 ## Corbel AI
 
-Doğrulanmış Together hesabına sahip herkes Corbel AI sohbetini kullanabilir; oyuncunun Cloudflare hesabı, API anahtarı veya ek kurulum yapması gerekmez. Sohbeti Dünya paylaşımı düğmesinin üstündeki maskot veya Together içindeki **✦ Corbel AI** düğmesi açar.
+Doğrulanmış Together hesabına sahip herkes Corbel AI sohbetini kullanabilir; oyuncunun Cloudflare hesabı, API anahtarı veya ek kurulum yapması gerekmez. Dünya paylaşımı düğmesinin üstündeki maskot, yalnızca Corbel AI sohbetinin bulunduğu ayrı bir sayfa açar; Together paneli açılmaz. Alternatif olarak Together içindeki **✦ Corbel AI** düğmesi sohbeti panel içinde açar.
 
 - Kaynak sunucu `corbel-ai/` klasöründedir (Cloudflare Workers, Workers AI ve Durable Object günlük sayacı). Resmi launcher paketi yayındaki sunucuya bağlıdır.
 - Yalnızca doğrulanmış e-posta ve parola ile açılmış Together hesapları kabul edilir. Firebase ID belirteci sunucuda doğrulanır; belirteç ve sohbet içeriği kaydedilmez.

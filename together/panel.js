@@ -7,7 +7,7 @@ import {initializeAuth,inMemoryPersistence,signInWithEmailAndPassword,createUser
 import {getFirestore,getDocFromServer,doc,setDoc,deleteDoc} from 'firebase/firestore';
 import {profile,register,send,change,watch} from './friends.js';
 
-export function start(config,body,panel,iceServers) {
+export function start(config,body,panel,iceServers,ai) {
   const app=initializeApp(config,'together');
   const auth=initializeAuth(app,{persistence:document.querySelector('meta[name="corbel-session"]')?sessionStore(config):inMemoryPersistence});
   auth.languageCode='tr';
@@ -51,6 +51,81 @@ export function start(config,body,panel,iceServers) {
   function clear() {resetAI?.reset?.();resetAI?.dispose?.();resetAI=null;epoch++;stop?.();stop=null;body.replaceChildren();msg.textContent=''}
   panel.addEventListener('close',()=>{aiRequested=false;if(!session)clear()});
   panel.addEventListener('corbel-ai',()=>{if(resetAI)resetAI.open();else aiRequested=true});
+
+  /* Dedicated Corbel AI page: a separate dialog with only the AI chat.
+     It shares the Firebase auth instance with Together but never renders
+     friends, profiles, TURN or world-sharing controls. */
+  let aiEpoch=0,aiBusy=false,aiReset=null;
+  const aiMsg=node('output');
+  aiMsg.setAttribute('role','status');
+  function aiFail(e) {aiMsg.textContent=errors[e.code || e.message] || 'İşlem tamamlanamadı. Bağlantıyı ve Firebase ayarlarını kontrol et.'}
+  async function aiRun(fn) {
+    if(aiBusy)return;
+    aiBusy=true;
+    aiMsg.textContent='İşleniyor…';
+    try {await fn(); if(aiMsg.textContent==='İşleniyor…')aiMsg.textContent='';}
+    catch(e){aiFail(e)}
+    finally {aiBusy=false}
+  }
+  const aiButton=(label,fn)=>{
+    const n=node('button',label);
+    n.type='button';
+    n.onclick=()=>aiRun(fn);
+    return n;
+  };
+  function clearAI() {
+    aiReset?.reset?.();aiReset?.dispose?.();aiReset=null;
+    aiEpoch++;
+    if(ai)ai.body.replaceChildren();
+    aiMsg.textContent='';
+  }
+  if(ai)ai.panel.addEventListener('close',clearAI);
+  async function aiVerify(){
+    await sendEmailVerification(auth.currentUser);
+    aiMsg.textContent='Doğrulama e-postası gönderildi.';
+  }
+  async function showAI() {
+    if(!ai)return;
+    clearAI();
+    if(!ai.panel.open)return;
+    const version=aiEpoch;
+    await auth.authStateReady();
+    if(version!==aiEpoch || !ai.panel.open)return;
+    const user=auth.currentUser;
+    if(!user) {
+      const email=field('E-posta','email'),pass=field('Together parolası','password');
+      pass.autocomplete='current-password';
+      const login=async create=>{
+        const password=pass.value;
+        pass.value='';
+        if(create && password.length<10) throw {code:'auth/weak-password'};
+        await (create?createUserWithEmailAndPassword:signInWithEmailAndPassword)(auth,email.value.trim(),password);
+        await showAI();
+        if(create)await aiVerify();
+      };
+      pass.onkeydown=e=>{if(e.key==='Enter')aiRun(()=>login(false))};
+      ai.body.append(node('small','Corbel AI yalnızca doğrulanmış Together hesabıyla çalışır. Ayrı sosyal hesap kullan; Minecraft parolanı yazma.'),
+        email,pass,row(aiButton('Giriş yap',()=>login(false)),aiButton('Kayıt ol',()=>login(true))),
+        aiButton('Parolamı unuttum',async()=>{
+          await sendPasswordResetEmail(auth,email.value.trim());
+          aiMsg.textContent='Kayıtlı adres için sıfırlama bağlantısını kontrol et.';
+        }),aiMsg);
+      return;
+    }
+    if(!user.emailVerified) {
+      ai.body.append(node('small','Corbel AI için e-posta adresini doğrula: '+user.email),
+        node('small','Doğrulama e-postasındaki bağlantıya bas, sonra buradan denetle.'),
+        row(aiButton('Doğruladım',async()=>{
+          await reload(user);await user.getIdToken(true);await showAI();
+        }),aiButton('Tekrar gönder',aiVerify)),aiMsg);
+      return;
+    }
+    const inbox=node('section');
+    inbox.className='corbel-ai-only';
+    aiReset=mountAI({user,node,inbox,standalone:true});
+    ai.body.append(inbox);
+    aiReset.open();
+  }
   async function show() {
     clear();
     if(!panel.open)return;
@@ -190,9 +265,16 @@ export function start(config,body,panel,iceServers) {
     await sendEmailVerification(auth.currentUser);
     msg.textContent='Doğrulama e-postası gönderildi.';
   }
-  return ()=>{
-    if(session)panel.dispatchEvent(new Event('corbel-open'));
-    else if(!busy)run(show);
-    else body.append(msg);
+  return {
+    openTogether(){
+      if(session)panel.dispatchEvent(new Event('corbel-open'));
+      else if(!busy)run(show);
+      else body.append(msg);
+    },
+    openAI(){
+      if(!ai)return false;
+      if(!aiBusy)aiRun(showAI);
+      return true;
+    }
   };
 }

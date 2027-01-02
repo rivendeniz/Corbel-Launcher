@@ -18,7 +18,7 @@ Minecraft panoramaları yalnızca yerel oyun önbelleğinde varsa görünür. Pa
 
 ## Corbel AI
 
-Doğrulanmış Together hesabı olan oyuncu, Dünya paylaşımı düğmesinin üstündeki küçük maskota veya Together içindeki **✦ Corbel AI** düğmesine basarak sohbeti açar. Ayrı Cloudflare hesabı, API anahtarı, model indirmesi veya kurulum gerekmez. Resmi paket `https://corbel-ai-8a2e019aa5fd.corbel-launcher.workers.dev` sunucusuna bağlıdır. Kota sınırları (oyuncu başına günde 15, toplamda 80 istek, 8 saniye bekleme) dolduğunda sohbet güvenli biçimde durur. Yalnızca sohbetin son iletileri Cloudflare üzerinden modele gönderilir; şifre veya kişisel bilgi paylaşmayın. Sohbet geçmişi panel belleğinde tutulur.
+Doğrulanmış Together hesabı olan oyuncu, Dünya paylaşımı düğmesinin üstündeki küçük maskota bastığında yalnızca Corbel AI sohbetini içeren ayrı bir sayfa açılır; Together paneli açılmaz. Alternatif olarak Together içindeki **✦ Corbel AI** düğmesi sohbeti panel içinde açar. Ayrı Cloudflare hesabı, API anahtarı, model indirmesi veya kurulum gerekmez. Resmi paket `https://corbel-ai-8a2e019aa5fd.corbel-launcher.workers.dev` sunucusuna bağlıdır. Kota sınırları (oyuncu başına günde 15, toplamda 80 istek, 8 saniye bekleme) dolduğunda sohbet güvenli biçimde durur. Yalnızca sohbetin son iletileri Cloudflare üzerinden modele gönderilir; şifre veya kişisel bilgi paylaşmayın. Sohbet geçmişi panel belleğinde tutulur.
 
 ## Kaynaktan doğrulama
 

@@ -47,8 +47,9 @@ Together oturumu bu Windows hesabında saklanır. Paneli kapatmak çıkış yapm
 
 
 Corbel AI
-Dünya paylaşımı düğmesinin üstündeki küçük maskota veya Together içindeki
-✦ Corbel AI düğmesine bas. Doğrulanmış Together hesabı gerekir; ayrı
+Dünya paylaşımı düğmesinin üstündeki küçük maskota bas; yalnızca Corbel AI
+sohbeti olan ayrı bir sayfa açılır. Alternatif: Together içindeki ✦ Corbel AI
+düğmesi. Doğrulanmış Together hesabı gerekir; ayrı
 Cloudflare hesabı, API anahtarı veya kurulum gerekmez. Mesajlar arasında en az
 8 saniye bekle. Günlük sınır (kişi başına 15, toplamda 80) dolunca sohbet
 durur; ertesi gün Türkiye saatiyle 03.00 sonrası tekrar deneyebilirsin.

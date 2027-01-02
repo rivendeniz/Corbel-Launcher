@@ -6,11 +6,12 @@ https://corbel-ai-8a2e019aa5fd.corbel-launcher.workers.dev
 Ayrı Cloudflare hesabı, API anahtarı, model indirmesi veya komut çalıştırmak gerekmez.
 
 NASIL KULLANILIR
-1. Corbel Launcher Rust 3.0.0 ön sürümünü aç. Corbel Together'a doğrulanmış
-   e-posta ve parola ile giriş yap; profilini oluştur.
-2. Dünya paylaşımı düğmesinin üstündeki küçük AI maskotuna bas. Together
-   penceresi açılır ve Corbel AI sohbeti kendiliğinden görünür. Alternatif:
-   Corbel Together içinde ✦ Corbel AI düğmesi.
+1. Corbel Launcher Rust 3.0.0 ön sürümünü aç. Corbel AI, doğrulanmış e-posta
+   ve parola ile açılmış bir Together hesabı ister. Hesabın yoksa maskottan
+   veya Together'dan giriş yapıp e-postanı doğrula.
+2. Dünya paylaşımı düğmesinin üstündeki küçük AI maskotuna bas. Yalnızca
+   Corbel AI sohbetinin bulunduğu ayrı bir sayfa açılır; Together paneli
+   açılmaz. Alternatif: Corbel Together içindeki ✦ Corbel AI düğmesi.
 3. İlk deneme için "Merhaba" yaz. Yanıt gelmezse bağlantını kontrol et.
    Günlük sınıra gelindiğinde kutu nedenini yazar ve güvenli biçimde durur.
 

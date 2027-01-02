@@ -112,21 +112,31 @@ page.on('pageerror',err=>console.error(err.message.slice(0,100)));
      await route.fulfill({status:hits===1?200:429,json:hits===1?{reply:'<b>deneme</b>'}:{error:'day'}});
    });
    await mascot.click();
-   await page.locator('#together').waitFor({state:'visible'});
-   await page.locator('.ai-box').waitFor({state:'visible'});
-   const prompt=page.getByPlaceholder('Corbel AI’a sor');
+   const aiPage=page.locator('#corbel-ai-page');
+   await aiPage.waitFor({state:'visible'});
+   assert.equal(await page.locator('#together').evaluate(d=>d.open),false,'Together panel must stay closed for mascot');
+   await aiPage.locator('.ai-box').waitFor({state:'visible'});
+   const aiPageText=await aiPage.innerText();
+   for(const only of ['Mesajlar','TURN ayarları','Arkadaş ekle','Arkadaş kodun','Profili oluştur','Çıkış yap']){
+     assert.ok(!aiPageText.includes(only),'AI page must not contain '+only);
+   }
+   const prompt=aiPage.getByPlaceholder('Corbel AI’a sor');
    assert.ok(await prompt.evaluate(el=>el===document.activeElement),'AI prompt focused from mascot');
-   console.log('Mascot layout and AI open OK');
+   console.log('Mascot layout and AI-only page open OK');
    await prompt.fill('Merhaba');await prompt.press('Enter');
-   await page.getByText('<b>deneme</b>',{exact:true}).waitFor();
-   assert.equal(await page.locator('.ai-box b').count(),0);
+   await aiPage.getByText('<b>deneme</b>',{exact:true}).waitFor();
+   assert.equal(await aiPage.locator('.ai-box b').count(),0);
    await prompt.fill('İkinci soru');await prompt.press('Enter');
-   await page.getByText(/Günlük ücretsiz kota doldu/).waitFor();
+   await aiPage.getByText(/Günlük ücretsiz kota doldu/).waitFor();
    assert.equal(await prompt.inputValue(),'İkinci soru');
    await btn('Sohbeti temizle');
-   assert.equal(await page.locator('.ai-box p').count(),0);
-   await btn('✦ Corbel AI');
-   console.log('AI isolated chat, quota and reset OK');
+   assert.equal(await aiPage.locator('.ai-box p').count(),0);
+   await btn('Kapat');
+   await aiPage.waitFor({state:'hidden'});
+   await btn('Corbel Together');
+   await page.locator('#together').waitFor({state:'visible'});
+   await page.getByPlaceholder('Arkadaş kodun',{exact:true}).waitFor();
+   console.log('AI isolated page chat, quota and reset OK');
  }
  await btn('Mesajlar');
  await page.getByText(/Henüz onaylanmış arkadaşın yok/).waitFor();
@@ -254,5 +264,16 @@ page.on('pageerror',err=>console.error(err.message.slice(0,100)));
  await b.page.getByPlaceholder('E-posta').waitFor();
  assert(!stored.has('1'));assert(stored.has('0'));
  console.log('Edge: registration, verification, request, accept, reopen, logout OK');
+ await b.btn('Kapat');
+ await b.page.locator('#corbel-ai-mascot').click();
+ const signedOutAI=b.page.locator('#corbel-ai-page');
+ await signedOutAI.waitFor({state:'visible'});
+ await signedOutAI.getByPlaceholder('E-posta').waitFor();
+ assert.equal(await b.page.locator('#together').evaluate(d=>d.open),false);
+ const signedOutText=await signedOutAI.innerText();
+ for(const only of ['Mesajlar','TURN ayarları','Arkadaş ekle','Arkadaş kodun']){
+   assert.ok(!signedOutText.includes(only),'signed-out AI page must not contain '+only);
+ }
+ console.log('Signed-out mascot opens AI-only login gate OK');
  }catch(e){console.error(e.message.slice(0,300));process.exitCode=1}finally{await browser?.close();server.close();rust.stdin.end();echo.close()}
 });

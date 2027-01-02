@@ -1,9 +1,9 @@
 const origin='https://corbel-ai-8a2e019aa5fd.corbel-launcher.workers.dev';
 const bytes=t=>new TextEncoder().encode(t).length;
 
-export function mountAI({user,node,inbox}){
+export function mountAI({user,node,inbox,standalone=false}){
   const toggle=node('button','✦ Corbel AI'),box=node('section');
-  toggle.type='button';toggle.className='ai-toggle';box.className='ai-box';box.hidden=true;
+  toggle.type='button';toggle.className='ai-toggle';box.className='ai-box';box.hidden=!standalone;
   toggle.setAttribute('aria-expanded','false');
   const open=()=>{
     box.hidden=false;
@@ -15,7 +15,7 @@ export function mountAI({user,node,inbox}){
     toggle.setAttribute('aria-expanded','false');
   };
   toggle.onclick=()=>box.hidden?open():close();
-  inbox.append(toggle,box);
+  if(!standalone)inbox.append(toggle);inbox.append(box);
   if(!/^https:\/\/corbel-ai-[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/.test(origin)){
     box.append(node('small','Corbel AI henüz etkinleştirilmedi. Sunucu kurulumu yayıncı tarafından tamamlanmalı. Oyuncu anahtarı veya model indirmesi gerekmiyor.'));
     return {reset(){},open(){},dispose(){}};
