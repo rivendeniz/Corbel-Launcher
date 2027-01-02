@@ -1,3 +1,4 @@
+import {sessionStore} from './session.js';
 import {social} from './social.js';
 import {initializeApp} from 'firebase/app';
 import {initializeAuth,inMemoryPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,
@@ -7,7 +8,7 @@ import {profile,register,send,change,watch} from './friends.js';
 
 export function start(config,body,panel,iceServers) {
   const app=initializeApp(config,'together');
-  const auth=initializeAuth(app,{persistence:inMemoryPersistence});
+  const auth=initializeAuth(app,{persistence:document.querySelector('meta[name="corbel-session"]')?sessionStore(config):inMemoryPersistence});
   auth.languageCode='tr';
   let db=getFirestore(app),stop,session,epoch=0,busy=false;
   const node=(tag,...items)=>{const n=document.createElement(tag); n.append(...items); return n};
@@ -18,6 +19,7 @@ export function start(config,body,panel,iceServers) {
   const msg=node('output');
   msg.setAttribute('role','status');
   const errors={
+    'session-store':'Oturum kaydedilemedi. Windows profilini kontrol et.',
     busy:'Önce etkin oturumu sonlandır.',
     length:'Mesaj 1–1500 karakter olmalı.',
     name:'Takma ad 3–20 harf, rakam veya alt çizgi içermeli (A-Z).',
@@ -51,10 +53,12 @@ export function start(config,body,panel,iceServers) {
     clear();
     if(!panel.open)return;
     const version=epoch;
+    await auth.authStateReady();
+    if(version!==epoch||!panel.open)return;
     const user=auth.currentUser;
     const exit=button('Çıkış yap',async()=>{
-      session?.dispose();session=null;
       await signOut(auth);
+      session?.dispose();session=null;
       await show();
     });
     if(!user) {
@@ -69,7 +73,7 @@ export function start(config,body,panel,iceServers) {
         if(create)await verify();
       };
       pass.onkeydown=e=>{if(e.key==='Enter')run(()=>login(false))};
-      body.append(node('small','Ayrı sosyal hesap • Minecraft parolanı kullanma. Yeni parola en az 10 karakter olmalı. Oturum launcher kapanınca biter.'),
+      body.append(node('small','Ayrı sosyal hesap • Minecraft parolanı kullanma. Yeni parola en az 10 karakter olmalı. Rust sürümünde oturum bu Windows hesabında saklanır. Ortak bilgisayarda Çıkış yap düğmesini kullan.'),
         email,pass,row(button('Giriş yap',()=>login(false)),button('Kayıt ol',()=>login(true))),
         button('Parolamı unuttum',async()=>{
           await sendPasswordResetEmail(auth,email.value.trim());

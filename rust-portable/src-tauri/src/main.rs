@@ -13,6 +13,7 @@ mod profile_skin;
 mod updates;
 mod world;
 mod turn;
+mod portable;
 
 use anyhow::{bail, ensure, Context, Result};
 use reqwest::blocking::Client;

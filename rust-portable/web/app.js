@@ -237,7 +237,7 @@ async function pollOnce() {
       S.account?.mode !== s.account?.mode || S.account?.name !== s.account?.name;
     if (skinChanged) skinRev = Date.now();
     S = s;
-    syncLandscape(s.landscape,s.layout,s.has_photo);
+    syncLandscape(s.landscape,s.layout,s.has_photo,s.weather_city);
     showLauncherUpdate(s.update);
     logIdx = s.log_idx;
     if (s.crash) crashModal(s.crash);

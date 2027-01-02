@@ -28,7 +28,16 @@ function api(peer,path,body={}){
 }
 const echo=net.createServer(socket=>socket.pipe(socket));
 echo.listen(0,'127.0.0.1');
+const stored=new Map();
 const server=http.createServer(async(req,res)=>{
+ if(req.url==='/api/together/session'){
+   const peer=req.headers['x-riven-token'];
+   let data='';for await(const part of req)data+=part;
+   const {op,user}=JSON.parse(data);
+   if(op==='save'){assert(!('password' in user));stored.set(peer,user)}
+   if(op==='clear')stored.delete(peer);
+   return res.end(JSON.stringify(op==='load'?stored.get(peer)??null:null));
+ }
  if(req.url==='/api/together/turn'){
    assert.ok(req.headers['x-riven-token']);
    let body='';for await(const part of req)body+=part;
@@ -45,7 +54,7 @@ const server=http.createServer(async(req,res)=>{
    res.writeHead(out.error?400:200,{'Content-Type':'application/json'});
    return res.end(JSON.stringify(out));
  }
- const files={'/':'<html><body><script src="/together-loader.js"></script></body></html>','/together.local.json':JSON.stringify({apiKey:'demo-only',appId:'demo',projectId:'demo-corbel',iceServers:[]}),'/together.js':testBundle,'/together-loader.js':fs.readFileSync('../web/together-loader.js')};
+ const files={'/':'<html><head><meta name="corbel-session" content="1"></head><body><script src="/together-loader.js"></script></body></html>','/together.local.json':JSON.stringify({apiKey:'demo-only',appId:'demo',projectId:'demo-corbel',iceServers:[]}),'/together.js':testBundle,'/together-loader.js':fs.readFileSync('../web/together-loader.js')};
  res.setHeader('Content-Type',req.url.endsWith('js')?'application/javascript':'text/html');
  res.end(files[req.url]||'');
 });
@@ -78,6 +87,11 @@ page.on('pageerror',err=>console.error(err.message.slice(0,100)));
  await page.getByPlaceholder('Kalıcı takma ad').fill(name);
  await btn('Profili oluştur');
  const id=await page.getByPlaceholder('Arkadaş kodun',{exact:true}).inputValue();
+ await page.reload();
+ await page.evaluate(peer=>{const meta=document.createElement('meta');meta.name='riven-token';meta.content=peer;document.head.append(meta)},name==='Alice'?'0':'1');
+ await btn('Corbel Together');
+ assert.equal(await page.getByPlaceholder('Arkadaş kodun',{exact:true}).inputValue(),id);
+ console.log('Session restore OK');
  return {page,btn,id};
  };
  const a=await open('Alice'),b=await open('Bob');
@@ -186,6 +200,7 @@ page.on('pageerror',err=>console.error(err.message.slice(0,100)));
  console.log('Forced relay fails closed without a fresh ticket OK');
  await b.btn('Çıkış yap');
  await b.page.getByPlaceholder('E-posta').waitFor();
+ assert(!stored.has('1'));assert(stored.has('0'));
  console.log('Edge: registration, verification, request, accept, reopen, logout OK');
  }catch(e){console.error(e.message.slice(0,300));process.exitCode=1}finally{await browser?.close();server.close();rust.stdin.end();echo.close()}
 });

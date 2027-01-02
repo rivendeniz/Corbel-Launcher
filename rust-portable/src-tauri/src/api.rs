@@ -22,7 +22,7 @@ fn send(r: Request, code: u16, mime: &str, data: Vec<u8>) {
 }
 pub fn serve(mut r: Request, s: &Shared, app: &tauri::AppHandle, port: u16, token: &str) {
     let host = format!("127.0.0.1:{port}");
-    let origin = header(&r, "Origin");
+    let origin = header(&r, "Origin").to_owned();
     if header(&r, "Host") != host || !origin.is_empty() && origin != format!("http://{host}") {
         return send(r, 403, "text/plain", vec![]);
     }
@@ -45,6 +45,14 @@ pub fn serve(mut r: Request, s: &Shared, app: &tauri::AppHandle, port: u16, toke
                         .replace("__RIVEN_TOKEN__", token)
                         .into_bytes(),
                 ));
+            }
+            if let Some(id) = route.strip_prefix("/landscapes/mc-").and_then(|x| x.strip_suffix(".png")) {
+                let name=clean(id)?;
+                let path=web.join(format!("landscapes/mc-{name}.png"));
+                let image=if path.is_file() {path} else {
+                    portable::panorama(&s.mc,&format!("mc-{name}")).context("Yerel manzara yok")?
+                };
+                return Ok(("image/png",fs::read(image)?));
             }
             let file = if let Some(p) = library::image(s, route)? {
                 p
@@ -100,6 +108,11 @@ pub fn serve(mut r: Request, s: &Shared, app: &tauri::AppHandle, port: u16, toke
             }
             return admin::route(s, path, post, &params, header(&r, "X-Admin-Token"));
         }
+        if post && path == "together/session" {
+            ensure!(origin == format!("http://{host}"), "Origin");
+            let _guard=s.disk.lock().unwrap();
+            return portable::session(&s.home,&b).map_err(|_|anyhow::anyhow!("Oturum deposu kullanılamıyor"));
+        }
         if post && path == "together/turn" {
             return turn::handle(&s.home, &b);
         }
@@ -133,7 +146,7 @@ fn state(s: &State, q: &Map) -> Value {
         .saturating_sub(q.get("since").and_then(|x| x.parse().ok()).unwrap_or(0))
         .min(l.logs.len());
     json!({"status":l.status,"progress":l.progress,"preparing":l.preparing,"running":l.running,"account":acc,"logs":&l.logs[l.logs.len()-count..],"log_idx":l.idx,
- "layout":c["layout"],"has_photo":s.home.join("wallpaper.jpg").is_file(),"landscape":c["tauri_landscape"].as_str().unwrap_or("dusk"),"theme":c["theme"].as_str().unwrap_or("aqua"),"accent":c["accent"],"lang":c["lang"].as_str().unwrap_or("tr"),"ny_cfg":c["ny_cfg"].as_str().unwrap_or(""),"game_theme":c["riven_theme"].as_str().unwrap_or("auto"),
+ "layout":c["layout"],"has_photo":s.home.join("wallpaper.jpg").is_file(),"weather_city":c["weather_city"],"landscape":c["tauri_landscape"].as_str().unwrap_or("auto"),"theme":c["theme"].as_str().unwrap_or("aqua"),"accent":c["accent"],"lang":c["lang"].as_str().unwrap_or("tr"),"ny_cfg":c["ny_cfg"].as_str().unwrap_or(""),"game_theme":c["riven_theme"].as_str().unwrap_or("auto"),
  "ui_accent":c["ui_accent"].as_str().unwrap_or("#22d3ee"),"ui_glass":c["ui_glass"].as_u64().unwrap_or(62),"ui_hud":c["ui_hud"]!=false,"ui_presets":[["turkuaz","Turkuaz","#22d3ee"],["okyanus","Okyanus","#38bdf8"],["gul","Gül","#fb7185"]],
  "app_version":"3.0.0","update":updates::status(s,&c),"crash":null})
 }
@@ -222,11 +235,21 @@ fn route_api(
                 return Ok(json!({"image":STANDARD.encode(fs::read(path)?)}));
             }
         }
+        (true, "weather-city") => {
+            let city=text(&b["city"]).trim();
+            ensure!(city.chars().count()<=64 && city.chars().all(|x|x.is_alphabetic() || " -.'".contains(x)), "Şehir adı");
+            s.config(|c|c["weather_city"]=json!(city))?;
+            return Ok(json!({"city":city}));
+        }
         (true, "landscape") if b["scene"] == "custom" && s.home.join("wallpaper.jpg").is_file() => {
             s.config(|c| c["tauri_landscape"] = json!("custom"))?;
         }
         (true, "landscape") => {
             let id = clean(text(&b["scene"]))?;
+            if id=="auto" || portable::panorama(&s.mc,id).is_some() {
+                s.config(|c|c["tauri_landscape"]=json!(id))?;
+                return Ok(json!({"landscape":id}));
+            }
             ensure!(
                 s.base
                     .join("web/landscapes")

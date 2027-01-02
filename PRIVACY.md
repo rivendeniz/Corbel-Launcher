@@ -35,3 +35,9 @@ Each contacted service can receive your IP address, request time, client informa
 Local records can persist after uninstallation. Close the launcher, back up any worlds you want to keep, then remove the relevant files or the entire .corbel-tauri folder to erase local launcher data. Removing the folder can permanently delete worlds. Disabling sharing does not erase previous remote records. Contact the configured server operator or relevant provider to request deletion.
 
 For privacy questions, contact the maintainer via [the project](https://github.com/rivendeniz/Corbel-Launcher/issues). Issues are public. Do not post names, credentials, unredacted logs or private configuration files.
+
+## Rust preview · Together and optional weather
+
+Opening Together restores the Firebase session for the current Windows account. Its session record, including tokens, is protected using Windows DPAPI in the local profile. The launcher does not store your Together password. Use **Çıkış yap** before sharing a Windows account. Closing the launcher does not sign you out.
+
+Automatic backgrounds use the computer clock by default. If you save a city, the launcher sends its name to [Open-Meteo](https://open-meteo.com/en/terms) and uses the matching city's coordinates to request current conditions every 30 minutes in automatic mode. No device location permission is required. Save an empty city to remove the preference. Selecting a fixed picture stops requests. Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

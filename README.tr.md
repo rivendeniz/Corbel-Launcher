@@ -1,6 +1,6 @@
 # Corbel Launcher 3.0.0 · Tauri önizlemesi
 
-[Windows Rust Setup · ZIP gerekmez](https://github.com/rivendeniz/Corbel-Launcher/releases/download/rust-portable-v3.0.0-preview.f1592fb/Corbel-Launcher-3.0.0-Rust-Setup.exe) · [Rust kaynakları ve kurulum](https://github.com/rivendeniz/Corbel-Launcher/blob/tauri-3.0.0/rust-portable/README.md) · [Portable ZIP](https://github.com/rivendeniz/Corbel-Launcher/releases/download/rust-portable-v3.0.0-preview.f1592fb/Corbel-Launcher-3.0.0-Rust-Portable.zip) · [İki ayrı ağda oynama ve bağlantı testi](together/ARKADAS.txt)
+[Windows Rust Setup · ZIP gerekmez](https://github.com/rivendeniz/Corbel-Launcher/releases/download/rust-portable-v3.0.0-preview.glass1/Corbel-Launcher-3.0.0-Rust-Setup.exe) · [Rust kaynakları ve kurulum](https://github.com/rivendeniz/Corbel-Launcher/blob/tauri-3.0.0/rust-portable/README.md) · [Portable ZIP](https://github.com/rivendeniz/Corbel-Launcher/releases/download/rust-portable-v3.0.0-preview.glass1/Corbel-Launcher-3.0.0-Rust-Portable.zip) · [İki ayrı ağda oynama ve bağlantı testi](together/ARKADAS.txt)
 
 Bu dal Windows için ayrı bir geliştirme sürümüdür. Kurulum, kısayollar ve `%USERPROFILE%\.corbel-tauri` profili 2.x sürümünden ayrıdır. Mevcut hesaplar ve instance’lar otomatik taşınmaz. Normal çalıştırmada Minecraft kütüphane önbelleği ortaktır. Aşağıdaki latest bağlantısı kararlı 2.x sürümüne gider.
 
@@ -75,12 +75,9 @@ için `together/firestore.rules` ve `together/README.tr.md` dosyasına bakın.
   kabul edilince 180 saniyelik geçici TURN erişimi alınır. Misafir TURN ayarı
   yapmaz. Bağlantı yöntemi varsayılanı **Otomatik**tur: doğrudan P2P adayları
   önce denenir, uzak TURN adayları yalnız doğrudan yol bulunamazsa yaklaşık
-  4 saniye bekletilerek eklenir. Ücretsiz geliştirme kotası (500 MB/ay) aşılmaz;
-  ücretli plan kullanılmaz. Ayrıntı: `together/TURN.txt`.
-- **Setup.exe kurucusu** bu dalın .NET servisli Tauri önizlemesidir. TURN
-  ayarları Rust Portable sürümüne aittir; kurucuda bağlantı doğrudan yolla
-  (P2P) kurulur, TURN erişimi alınamazsa oyun akışı bozulmadan doğrudan moda
-  düşülür.
+  4 saniye bekletilerek eklenir. Geliştirme kotasını kontrol edin. Kalan kota belirsizse testi durdurun. Ayrıntı: `together/TURN.txt`.
+- **Rust Setup ve Portable ZIP** aynı Windows sürümünü içerir. Görünüm → Otomatik ile saat takibini açın. Şehir kaydederseniz Open-Meteo hava durumu da kullanılır. Elle seçilen fotoğraf veya manzara sabit kalır.
+- **Together** oturumu Windows kullanıcı profilinde DPAPI ile saklanır. Ortak bilgisayarda Çıkış yap düğmesini kullanın.
 - **Doğrulanmış / doğrulanmamış**: Arkadaşlık, mesajlaşma, sesli arama ve
   TURN relay akışı emülatör ve kayıtlı TURN erişimiyle test edilmiştir. İki
   farklı şehirden iki gerçek Minecraft istemcisiyle oyun henüz

@@ -1,7 +1,7 @@
 ﻿CORBEL TOGETHER | Otomatik TURN • Windows
 
 MİSAFİR
-Güncel ZIP’i tamamen ayıkla. Kendi Together hesabınla giriş yap.
+Rust Setup ile kur veya ZIP’i tamamen ayıkla. Kendi Together hesabınla giriş yap.
 Bağlantı yöntemini Otomatik bırak. Daveti kabul et. Adresi kopyala ve
 Minecraft → Çok Oyunculu → Doğrudan Bağlan ekranına yapıştır.
 Xirsys hesabı, API anahtarı veya yardımcı betik gerekmez.

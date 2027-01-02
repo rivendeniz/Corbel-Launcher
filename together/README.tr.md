@@ -10,7 +10,7 @@ Bu sürümde mevcut ayrı Together Spark projesini kullan. Proje zaten varsa aş
 6. [Örnek dosyayı](together.example.json) kopyalayıp Uygulama-Rust/web/together.local.json olarak kaydet. Üç boş metni kendi değerlerinle değiştir. Uzantının .json.txt olmadığını kontrol et. Servis hesabı, özel anahtar, parola, GitHub veya Microsoft belirteci koyma. Dosyayı Git'e ekleme.
 7. Launcher’ı kapatıp aç. Corbel Together → Kayıt ol ile iki farklı adreste ayrı hesap oluştur. E-postadaki bağlantıyı açıp Doğruladım düğmesine bas. Takma ad için A–Z, a–z, rakam ve alt çizgi kullan. Ad kalıcıdır ve benzersiz değildir. Karşı tarafı kodla doğrula.
 8. B oyuncusu kodunu kopyalasın. A bu kodla istek göndersin. B önce reddetsin. A en az 30 saniye sonra tekrar göndersin. B kabul etsin. İki panelde de arkadaşlığı kontrol et. İsim ve kodla filtrele, çıkar ve tekrar giriş yaparak kontrol et. E-posta gelmezse spam klasörüne ve Authentication → Templates bölümüne bak.
-9. Ortak bilgisayarda Çıkış yap düğmesini kullan. Panel kapalıyken davetler ve mesajlar için dinleme sürer. Oturum yalnız bellektedir. Launcher kapanınca tekrar giriş gerekir. Minecraft hesabını değiştirirken sosyal hesabından ayrıca çık.
+9. Ortak bilgisayarda Çıkış yap düğmesini kullan. Panel kapalıyken davetler ve mesajlar için dinleme sürer. Güncel Rust sürümünde oturum Windows DPAPI ile saklanır ve panel açıldığında geri yüklenir. Çıkış yap yerel kaydı siler. Süresi dolan veya iptal edilen oturumlar yeniden giriş gerektirebilir. Minecraft hesabını değiştirirken sosyal hesabından ayrıca çık.
 
 ## Gizlilik ve sınırlar
 

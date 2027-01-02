@@ -20,3 +20,37 @@ body:has(#together-open) .corbel-coop-fab {bottom:96px}
 #together select {max-width:240px;color:#f3f7ff;background:#27324b;border:1px solid #ffffff36;padding:8px;border-radius:9px}
 #together section:empty,#together div:empty,#together output:empty {display:none}
 #together code {user-select:text;color:#a0ffd9}
+
+/* Layered glass edges stay visible on light and dark panoramas. */
+.sky-card{display:grid;gap:10px;padding:12px;border-radius:18px;border:1px solid #ffffff29;background:linear-gradient(125deg,#ffffff13,#a2dfff06)}
+.sky-card .sky-toggle{justify-self:start;gap:10px}
+.sky-toggle:before{content:"";width:11px;height:11px;border-radius:50%;background:linear-gradient(125deg,#ffce7f 42%,#647cb9 44%);box-shadow:0 0 12px #ffc97466}
+.sky-toggle[aria-pressed=true]{outline:2px solid var(--player-tint);outline-offset:1px}
+.sky-toggle[aria-pressed=false]+.sky-options{display:none}
+.sky-line{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}
+.sky-line input{flex:1;min-width:120px;max-width:260px}
+.sky-status,.sky-options small{color:#e0e9ff;font-size:12px}
+#together::backdrop{background:#080e224d;backdrop-filter:blur(5px)}
+@supports(backdrop-filter:blur(1px)){
+ html body #together,html body #modal-root .modal,html body .app #rail,html body #together-open,html body .app #topbar .pill{
+   background:linear-gradient(125deg,#ffffff19 0%,#ffffff03 38%,#a4dcff12 100%),#101a31b8!important;
+   border:1px solid #d6f2ff42!important;
+   box-shadow:inset 0 1px 0 #ffffff59,inset 1px 0 0 #ffffff16,inset 0 -1px 0 #a3dfff24,0 14px 36px #040a1d40!important;
+   backdrop-filter:blur(26px) saturate(155%)!important
+ }
+ html body #together button,html body #modal-root .modal .btn:not(.primary):not([aria-pressed=true]),html body .app #view[data-page=home] .tile{
+   border:1px solid #e2f5ff30!important;
+   background:linear-gradient(155deg,#ffffff18,#ffffff03 50%),#18253b80!important;
+   box-shadow:inset 0 1px #ffffff2e,0 4px 12px #0002!important
+ }
+ html body #together button:hover,html body #together-open:hover,html body #modal-root .modal .btn:not(.primary):hover{
+   border-color:#d6f5ff89!important;background-color:#426183ba!important
+ }
+ html body .app #view[data-page=home] .player-hero,html body .app #view[data-page=home] .player-empty{
+   border:1px solid #e4f8ff3d!important;
+   box-shadow:inset 0 1px 0 #ffffff55,inset 0 -1px 1px #ffffff16,0 18px 38px #060b1b36!important
+ }
+}
+@media(prefers-reduced-transparency:reduce){
+ html body #together,html body #modal-root .modal,html body .app #rail,html body #together-open{backdrop-filter:none!important;background:#17253c!important}
+}

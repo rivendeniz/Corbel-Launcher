@@ -40,3 +40,7 @@ uca şifreli değildir. Ortak bilgisayarda Çıkış yap düğmesini kullan.
   paylaşımı durdurduğunda eski adresle yeniden giriş yapılamamalı.
 • Hata bildirirken yalnızca adımı, bağlantı yolunu ve hata metnini yazın.
   IP adresi, arkadaş kodu, e-posta, anahtar veya ham günlük göndermeyin.
+
+Görünüm → Otomatik · saat ve hava. Şehir yazıp Şehri kaydet düğmesine
+basarsan Open-Meteo hava durumu kullanılır. Bir manzara seçersen sabit kalır.
+Together oturumu bu Windows hesabında saklanır. Paneli kapatmak çıkış yapmaz.

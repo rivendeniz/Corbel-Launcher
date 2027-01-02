@@ -80,6 +80,12 @@ function settingsSections(groups) {
   return h('div', { class: 'settings-layout' }, tabs, content);
 }
 
+const minecraftScenes = [
+  ['mc-30-2','Kiraz tepesi','Cherry Hill'], ['mc-34-3','Kehribar vadisi','Amber Valley'],
+  ['mc-36-0','Buz geçidi','Ice Pass'], ['mc-5-0','Alacakaranlık','Twilight'],
+  ['mc-29-0','Ay ışığında sahil','Moonlit Shore'], ['mc-19-0','Soluk bahçe','Pale Garden'],
+  ['mc-17-1','Bakır odalar','Copper Chambers'], ['mc-34-1','Sonbahar kampı','Autumn Camp']
+];
 const landscapes = [
   ['dusk','Gün batımı','Sunset'], ['alpine','Dağ gölü','Alpine lake'],
   ['aurora','Kuzey ışıkları','Aurora'], ['sakura','Kiraz bahçesi','Cherry grove'],
@@ -120,17 +126,98 @@ function appearanceControls(en) {
     try{await api('/appearance/layout',{method:'POST',body:{mode}});applyLayout(mode);}catch(e){toast(e.message,'error');}
   }},en?eng:tr))),input,h('button',{class:'btn',onclick:()=>window.winterSettings?.()},en?'❄ Winter':'❄ Yılbaşı'),h('button',{class:'btn photo-pick',onclick:()=>input.click()},icon('plus',16),en?'Choose a photo':'Fotoğraf seç'));
 }
+let weatherCity='', weatherNow=null, weatherNext=0, weatherRequest=null;
+function skyScene(hour,code) {
+  if(hour>=20 || hour<6)return ['mc-29-0','moon'];
+  if([71,73,75,77,85,86].includes(code))return ['mc-36-0','frost'];
+  if(code>=51)return ['mc-19-0','grove'];
+  if([45,48,3].includes(code))return ['mc-34-1','alpine'];
+  if(hour>=17)return ['mc-5-0','dusk'];
+  if(hour<10)return ['mc-34-3','alpine'];
+  return ['mc-30-2','sakura'];
+}
+function refreshSky() {
+  if(activeScene!=='auto')return;
+  const en=LANG==='en';
+  const [primary,backup]=skyScene(new Date().getHours(),weatherNow?.code);
+  showPicture(primary,backup);
+  const note=weatherNow ? weatherNow.place+' · '+weatherNow.temp+' °C · Open-Meteo' :
+    (weatherCity ? weatherCity+' · ' : '')+(en?'Local time':'Yerel saat');
+  document.querySelectorAll('.sky-status').forEach(el=>el.textContent=note);
+  if(!weatherCity||weatherRequest||Date.now()<weatherNext)return;
+  const controller=weatherRequest=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),10000);
+  const city=weatherCity;
+  const get=async url=>{
+    const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+    if(!res.ok)throw Error();
+    return res.json();
+  };
+  weatherNext=Date.now()+1800000;
+  (async()=>{
+    try{
+      const geo=await get('https://geocoding-api.open-meteo.com/v1/search?count=1&language='+(en?'en':'tr')+'&name='+encodeURIComponent(city));
+      const {latitude,longitude,name,country_code}=geo.results[0];
+      if(!Number.isFinite(latitude)||!Number.isFinite(longitude))throw Error();
+      const {current}=await get('https://api.open-meteo.com/v1/forecast?latitude='+latitude+'&longitude='+longitude+'&current=weather_code,temperature_2m');
+      if(!Number.isFinite(current.weather_code)||!Number.isFinite(current.temperature_2m))throw Error();
+      if(controller===weatherRequest)weatherNow={code:current.weather_code,temp:Math.round(current.temperature_2m),place:name+', '+country_code};
+    }catch{if(controller===weatherRequest)weatherNow=null}
+    finally{
+      clearTimeout(timer);
+      if(controller===weatherRequest){weatherRequest=null;refreshSky()}
+    }
+  })();
+}
+function skyControls(en) {
+  const input=h('input',{type:'text',maxlength:64,value:weatherCity,placeholder:en?'City (optional)':'Şehir (isteğe bağlı)'});
+  const apply=h('button',{class:'btn small',onclick:async()=>{
+    apply.disabled=true;
+    try{
+      const result=await api('/weather-city',{method:'POST',body:{city:input.value.trim()}});
+      weatherCity=input.value=result.city;
+      weatherRequest?.abort();weatherRequest=null;weatherNext=0;weatherNow=null;
+      refreshSky();
+    }catch(e){toast(e.message,'error')}finally{apply.disabled=false}
+  }},en?'Save city':'Şehri kaydet');
+  return h('section',{class:'sky-card'},
+    h('button',{class:'btn sky-toggle','data-landscape':'auto','aria-pressed':String(activeScene==='auto'),onclick:()=>chooseLandscape('auto')},
+      en?'Automatic · time and weather':'Otomatik · saat ve hava'),
+    h('div',{class:'sky-options'},h('div',{class:'sky-line'},input,apply,h('output',{class:'sky-status'})),
+      h('small',{},en?'Optional. City sent to Open-Meteo every 30 min. Save a blank city for local time only.':'İsteğe bağlı. Şehir 30 dakikada bir Open-Meteo’ya gönderilir. Sadece saat için alanı boş kaydet.')));
+}
+setInterval(refreshSky,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSky()});
+let pictureKey='';
+function showPicture(id,backup='dusk'){
+  const key=id+'|'+backup;
+  if(key===pictureKey&&id!=='custom')return;
+  pictureKey=key;
+  const apply=scene=>{
+    if(pictureKey!==key)return;
+    document.documentElement.dataset.landscapeId=scene;
+    document.documentElement.style.setProperty('--landscape',scene==='custom'?'url("'+ownPhoto+'")':"url('/landscapes/"+scene+".png')");
+  };
+  if(!id.startsWith('mc-'))return apply(id);
+  const img=new Image();
+  img.onload=()=>apply(id);img.onerror=()=>apply(backup);
+  img.src='/landscapes/'+id+'.png';
+}
 function paintScene(id) {
-  activeScene = id;
-  document.documentElement.dataset.landscapeId = id;
-  document.documentElement.style.setProperty('--landscape', id==='custom' ? 'url("'+ownPhoto+'")' : "url('/landscapes/" + id + ".png')");
+  activeScene=id;
+  if(id==='auto')refreshSky();
+  else{
+    weatherRequest?.abort();weatherRequest=null;
+    showPicture(id);
+  }
   document.querySelectorAll('[data-landscape]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.landscape === id));
   });
 }
-function syncLandscape(id,layout,hasPhoto) {
+function syncLandscape(id,layout,hasPhoto,city) {
   if (sceneReady || savingScene) return;
   sceneReady = true;
+  weatherCity=city||'';
   applyLayout(layout||'glass');
   if(hasPhoto)api('/appearance/photo').then(r=>{
     if(ownPhoto)return;
@@ -138,7 +225,7 @@ function syncLandscape(id,layout,hasPhoto) {
     if(id==='custom'&&activeScene==='dusk'&&!savingScene)paintScene('custom');
     document.querySelectorAll('.my-photo').forEach(b=>{b.hidden=false;b.querySelector('img').src=ownPhoto;});
   }).catch(e=>toast(e.message,'error'));
-  paintScene(landscapes.some(item => item[0] === id) ? id : 'dusk');
+  paintScene(id==='auto'||[...minecraftScenes,...landscapes].some(item => item[0] === id) ? id : 'dusk');
 }
 async function chooseLandscape(id) {
   if (savingScene || id === activeScene) return;
@@ -154,10 +241,17 @@ async function chooseLandscape(id) {
   } finally { savingScene = false; }
 }
 function landscapePanel() {
+  queueMicrotask(refreshSky);
   const en = LANG === 'en';
   return h('section', {class:'panel form landscape-panel'},
     h('h3', {class:'section-title'}, en ? 'Launcher landscape' : 'Launcher manzarası'),
-    appearanceControls(en),
+    appearanceControls(en),skyControls(en),
+    h('h4',{class:'scene-heading'},'Minecraft'),
+    h('div',{class:'landscape-gallery minecraft-gallery'},minecraftScenes.map(([id,trName,enName]) =>
+      h('button',{class:'landscape-option','data-landscape':id,'aria-pressed':String(id===activeScene),onclick:()=>chooseLandscape(id)},
+        h('img',{src:'/landscapes/'+id+'.png',alt:'',draggable:'false',decoding:'async',onerror:e=>{const btn=e.target.closest('button');if(btn){const grid=btn.parentElement;btn.remove();if(!grid.childElementCount)grid.previousElementSibling.hidden=true}}}),
+        h('span',{},en?enName:trName)))),
+    h('h4',{class:'scene-heading'},en?'Corbel landscapes':'Corbel manzaraları'),
     h('div', {class:'landscape-gallery'},h('button',{class:'landscape-option my-photo',hidden:!ownPhoto,'data-landscape':'custom','aria-pressed':String(activeScene==='custom'),onclick:()=>chooseLandscape('custom')},h('img',{src:ownPhoto||'/favicon-32.png',alt:''}),h('span',{},en?'My photo':'Fotoğrafım')), landscapes.map(([id,trName,enName]) =>
       h('button', {class:'landscape-option', 'data-landscape':id, 'aria-pressed':String(id === activeScene),
         onclick: () => chooseLandscape(id)},

@@ -259,3 +259,19 @@ body .landscape-panel{width:100%;max-width:none!important}
 @media(max-width:950px){
  #view .player-hero .stat+.stat:before{left:-7px}
 }
+
+.landscape-panel .scene-heading{margin:8px 0 0;font-size:14px;letter-spacing:.025em;color:inherit}
+.minecraft-gallery .landscape-option img{aspect-ratio:1.85;object-position:center 50%}
+.minecraft-gallery .landscape-option span{background:linear-gradient(transparent,#070b19e8);text-shadow:0 1px 4px #000}
+.minecraft-gallery .landscape-option:focus-visible{outline:2px solid white;outline-offset:3px}
+html[data-landscape-id^="mc-"] body .app:has(#view[data-page="home"]){
+ background:linear-gradient(180deg,#10122770,transparent 30%,#10132a28 55%,#0b1024af),var(--landscape) center 50%/cover!important;
+}
+html[data-landscape-id^="mc-"] body .app #view[data-page="home"] .player-empty{
+ background:radial-gradient(ellipse at center,#080f25ad 0%,#0c132450 48%,#11172b10 90%)!important;
+ text-shadow:0 2px 5px #040812;backdrop-filter:none!important
+}
+html[data-landscape-id^="mc-"]:is([data-layout="glass"],[data-layout="panorama"],[data-layout="cinema"]) body .app #view[data-page="home"] .player-hero{
+ background:linear-gradient(90deg,#080d20db, #0e142856 44%, transparent 85%),linear-gradient(0deg,#10162d70,transparent 55%)!important;
+ backdrop-filter:none!important
+}
