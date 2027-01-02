@@ -35,7 +35,7 @@ export const TIMEOUT_MS=30000;
 const SYSTEM='Corbel AI. Kısa Türkçe yanıtla. Hesaplara, cihaza veya özel iletilere erişemezsin. Şifre veya kişisel bilgi isteme. Minecraft: Gerekirse sürüm/mod sor. Tariflerde adet ve konumları kontrol et. Emin değilsen uydurma, tarif kitabına yönlendir.';
 const BASE='Corbel AI. Kısa Türkçe yanıtla. Özel verilere erişemezsin. Şifre veya kişisel bilgi isteme. Emin değilsen uydurma. Yalnızca şu metni harfiyen kopyala: Java 1.20.1 — ';
 // Vanilla Java 1.20.1 crafting patterns, described from top to bottom.
-const recipes=new Map([
+export const recipes=new Map([
  ['meşale','1 kömür veya odun kömürü, hemen altına 1 çubuk → 4 meşale.'],
  ['kova','3 demir külçesi: üst sol ve üst sağ, orta sıranın ortası.'],
  ['kitaplık','Üst ve alt sırada üçer kalas, orta sırada 3 kitap.'],
@@ -56,10 +56,41 @@ for(const [name,material] of [['demir','demir külçesi'],['elmas','elmas'],['ta
  recipes.set(name+' kazma','Üst sıra 3 '+material+', orta kareye 1 çubuk, alt ortaya 1 çubuk.');
  recipes.set(name+' kılıç','Tek sütunda üstten alta: 2 '+material+', sonra 1 çubuk.');
  recipes.set(name+' kürek','Tek sütunda üstten alta: 1 '+material+', sonra 2 çubuk.');
+ recipes.set(name+' balta','Sol üst, üst orta ve sol orta: '+material+'. Merkez ve alt orta: çubuk.');
+ recipes.set(name+' çapa','Sol üst ve üst orta: '+material+'. Merkez ve alt orta: çubuk.');
 }
+for(const [name,m] of [['demir','demir külçesi'],['altın','altın külçesi'],['elmas','elmas'],['deri','deri']]){
+ recipes.set(name+' kask','5 '+m+': üst sıra dolu, orta sıranın sol ve sağ uçları dolu.');
+ recipes.set(name+' göğüslük','8 '+m+': sadece üst orta boş, diğer tüm kareler dolu.');
+ recipes.set(name+' pantolon','7 '+m+': üst sıra ve iki yan sütun dolu.');
+ recipes.set(name+' bot','4 '+m+': iki bitişik sıranın sadece sol ve sağ uçları dolu.');
+}
+for(const wood of ['meşe','ladin','huş','orman ağacı','akasya','koyu meşe','mangrov','kiraz']){
+ const p=wood+' kalası';
+ recipes.set(wood+' kapı','2 sütun × 3 sıra, 6 '+p+' → 3 kapı.');
+ recipes.set(wood+' tuzak kapısı','2 tam sıra, 6 '+p+' → 2 tuzak kapısı.');
+ recipes.set(wood+' basamak','3 '+p+' yatay yan yana → 6 basamak.');
+ recipes.set(wood+' merdiven','6 '+p+': soldan başlayıp üstten alta 1, 2, 3 kalas → 4 merdiven.');
+ recipes.set(wood+' tekne','5 '+p+': üst sırada iki uç, alt sırada üç kare dolu.');
+ recipes.set(wood+' tabela','Üst iki sıra 6 '+p+', alt ortaya 1 çubuk → 3 tabela.');
+ recipes.set(wood+' çit','İki sıranın her biri: '+p+', çubuk, '+p+' → 3 çit.');
+ recipes.set(wood+' çit kapısı','İki sıranın her biri: çubuk, '+p+', çubuk → 1 çit kapısı.');
+}
+for(const [item,recipe] of [
+ ['makas','2 demir külçesini çapraz komşu karelere koy.'],
+ ['çakmak','1 demir külçesi ve 1 çakmak taşı, konum fark etmez.'],
+ ['kazan','7 demir külçesi: iki yan sütun ve alt orta dolu.'],
+ ['vagon','5 demir külçesi: ilk sırada iki uç, ikinci sırada üç kare dolu.'],
+ ['demir kapı','2 sütun × 3 sıra, 6 demir külçesi → 3 kapı.'],
+ ['demir tuzak kapısı','2×2 kareye 4 demir külçesi.'],
+ ['kase','3 kalas: üst sırada iki uç, sonraki sırada orta → 4 kase.'],
+ ['bal kabağı turtası','1 bal kabağı, 1 şeker ve 1 yumurta, konum fark etmez.'],
+ ['kum taşı','2×2 kareye 4 kum → 1 kum taşı.'],
+ ['saman balyası','3×3 kareyi 9 buğdayla doldur.']
+])recipes.set(item,recipe);
 export function systemFor(text){
  const question=text.toLocaleLowerCase('tr').replaceAll('â','a').replace(/[^a-zçğıöşü0-9]+/gu,' ').trim();
- const match=/^(?:(?:merhaba|selam|minecraft|ta|te|bir|bana|peki) )*(.+?) (?:nasıl yapılır|nasıl yaparım|nasıl yapılabilir|nasıl yapılır anlat|tarifi|tarifi nedir)(?: tek cümleyle yanıtla)?$/.exec(question);
+ const match=/^(?:(?:merhaba|selam|minecraft|ta|te|bir|bana|peki) )*(.+?) (?:nasıl yapılır|nasıl yaparım|nasıl üretilir|nasıl yapılır acaba|yapımı|nasıl yapılabilir|nasıl yapılır anlat|tarifi|tarifi nedir)(?: tek cümleyle yanıtla)?$/.exec(question);
  const hint=match&&recipes.get(match[1]);
  return hint?BASE+hint:SYSTEM;
 }
@@ -126,9 +157,12 @@ export async function chat(env,uid,messages){
  const timeout=Number.isFinite(env.AI_TIMEOUT_MS)&&env.AI_TIMEOUT_MS>0?env.AI_TIMEOUT_MS:TIMEOUT_MS;
  let timer;
  try{
+  // Ignore our own version labels when checking prior user constraints.
+  const scoped=messages.slice(0,-1).some(m=>m.role==='user'&&/mod|bedrock|fabric|forge|skyblock|sürüm|paket|\d+\.\d+/iu.test(m.content));
+  const system=scoped?SYSTEM:systemFor(messages.at(-1).content);
   const answer=await Promise.race([
    env.AI.run(MODEL,{
-    messages:[{role:'system',content:messages.slice(0,-1).some(m=>/mod|bedrock|fabric|forge|skyblock|sürüm|paket|\d+\.\d+/iu.test(m.content))?SYSTEM:systemFor(messages.at(-1).content)},...messages],
+    messages:[{role:'system',content:system},...(system===SYSTEM?messages:messages.slice(-1))],
     max_tokens:MAX_TOKENS,
     chat_template_kwargs:{enable_thinking:false},
     stream:false
