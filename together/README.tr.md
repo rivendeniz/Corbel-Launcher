@@ -77,3 +77,14 @@ Yerel Rust kaynakları için world-portable.patch bir önceki native-portable.pa
 - A ev internetinde, B farklı operatörde olsun. İki ayrı lisans ve test dünyasıyla ARKADAS.txt adımlarını uygula. Önce reddet ve bağlantı adresi oluşmadığını kontrol et. Yeni daveti 120 saniye yanıtsız bırak. Süresi dolan davet kaybolmalı.
 - Yeni daveti kabul et. İki tarafta Doğrudan P2P yazısını, dünyaya girişi ve karşılıklı blok değişikliklerini kontrol et. Misafirin ağını kısa süre kesip geri aç. WebRTC kısa kesintiyi atlatamazsa yeni davet ve yeni adres kullan. Paylaşımı durdurunca misafir ayrılmalı. Engellediğinde mesaj, yeni davet ve arkadaşlık isteği başarısız olmalı.
 - Relay denemesini ancak harcama sınırı doğrulanmış, geçici yetkili erişim varsa yap. İki tarafta TURN aktarması görünmeli. Aynı oyun testlerini tekrarla. Sadece STUN ile veya gösterge yokken relay başarılı sayılmaz. Sonucu tarih, ağ türleri, sürüm ve hata metniyle kaydet. IP, SDP veya kimlik bilgisi kaydetme.
+
+
+## Corbel AI
+
+Doğrulanmış Together hesabına sahip herkes Corbel AI sohbetini kullanabilir; oyuncunun Cloudflare hesabı, API anahtarı veya ek kurulum yapması gerekmez. Sohbeti Dünya paylaşımı düğmesinin üstündeki maskot veya Together içindeki **✦ Corbel AI** düğmesi açar.
+
+- Kaynak sunucu `corbel-ai/` klasöründedir (Cloudflare Workers, Workers AI ve Durable Object günlük sayacı). Resmi launcher paketi yayındaki sunucuya bağlıdır.
+- Yalnızca doğrulanmış e-posta ve parola ile açılmış Together hesapları kabul edilir. Firebase ID belirteci sunucuda doğrulanır; belirteç ve sohbet içeriği kaydedilmez.
+- Sınırlar: oyuncu başına günde 15 model isteği, toplamda günde 80 istek, istekler arasında 8 saniye bekleme. Kota veya model hatasında gün güvenli biçimde kapanır ve sohbet nedeni gösterir.
+- Gizlilik: bu sekmedeki sohbetin son mesajları yanıt için Cloudflare'a gider. Sohbet geçmişi yalnızca panel belleğinde tutulur; temizle, paneli kapat veya çıkış yap. Şifre ve kişisel bilgi yazmayın; yanıtlar hatalı olabilir.
+- Sunucu tarafını güncellemek yayıncı görevidir; normal oyuncular `corbel-ai` klasörünü çalıştırmaz. `corbel-ai/Rehber.txt` yalnızca doğrulama ve yayıncı notlarını anlatır.

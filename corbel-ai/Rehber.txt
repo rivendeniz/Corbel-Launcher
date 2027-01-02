@@ -1,0 +1,40 @@
+CORBEL AI — Windows doğrulama ve yayıncı notları
+
+OYUNCULAR İÇİN KURULUM YOKTUR
+Resmi Corbel Launcher Rust paketi yayındaki Corbel AI sunucusuna bağlıdır:
+https://corbel-ai-8a2e019aa5fd.corbel-launcher.workers.dev
+Ayrı Cloudflare hesabı, API anahtarı, model indirmesi veya komut çalıştırmak gerekmez.
+
+NASIL KULLANILIR
+1. Corbel Launcher Rust 3.0.0 ön sürümünü aç. Corbel Together'a doğrulanmış
+   e-posta ve parola ile giriş yap; profilini oluştur.
+2. Dünya paylaşımı düğmesinin üstündeki küçük AI maskotuna bas. Together
+   penceresi açılır ve Corbel AI sohbeti kendiliğinden görünür. Alternatif:
+   Corbel Together içinde ✦ Corbel AI düğmesi.
+3. İlk deneme için "Merhaba" yaz. Yanıt gelmezse bağlantını kontrol et.
+   Günlük sınıra gelindiğinde kutu nedenini yazar ve güvenli biçimde durur.
+
+SINIRLAR
+Oyuncu başına günde 15, toplamda günde 80 model isteği; istekler arasında
+8 saniye bekleme. Başarısız denemeler de sayılabilir. Günlük sayaç 00.00 UTC'de
+(Türkiye saatiyle 03.00) yenilenir. Cloudflare'in hesap genelindeki ücretsiz
+kotası daha önce tükenebilir; kota dolunca istek yapılmaz. Ücretli plana geçme.
+
+GİZLİLİK
+Bu sekmedeki sohbetin son mesajları (en fazla 3 turluk geçmiş) yanıt için
+Cloudflare Workers AI'a gönderilir. Doğrulama için Together kimlik belirteci
+yalnız sunucuya iletilir. Sunucu sohbet metnini saklamaz; günlük takma kimlik,
+sayaç ve zaman bilgisi tutar. Model arkadaş mesajlarını almaz. Sohbeti temizle
+düğmesi yerel konuşmayı sıfırlar. Şifre veya kişisel bilgi yazma; yanıtlar
+hatalı olabilir.
+
+YAYINCI / DOĞRULAMA
+- corbel-ai/Kurulum.cmd yalnızca sunucu sağlığını ve launcher bağlantısını
+  denetler (node deploy.mjs). Gerekirse elle: node corbel-ai/deploy.mjs
+- Sunucu kaynağı worker.mjs, logic.mjs ve wrangler.jsonc dosyalarıdır. Yeniden
+  yayınlamak yalnızca yayıncı içindir: node deploy.mjs --redeploy (Workers Free
+  onayı ve doğru Cloudflare hesabı gerekir; API anahtarı veya giriş kodu yapıştırma).
+- Sırlar, hesap e-postası, API anahtarı ve .owner.json depoya eklenmez.
+- Testler: corbel-ai klasöründe node --test test.mjs. Canlı denetim:
+  /health yalnız servis ve proje adını döner; /chat yalnız 127.0.0.1
+  origin'inden ve doğrulanmış Together belirteciyle çalışır.

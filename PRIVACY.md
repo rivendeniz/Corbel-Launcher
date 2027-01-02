@@ -41,3 +41,8 @@ For privacy questions, contact the maintainer via [the project](https://github.c
 Opening Together restores the Firebase session for the current Windows account. Its session record, including tokens, is protected using Windows DPAPI in the local profile. The launcher does not store your Together password. Use **Çıkış yap** before sharing a Windows account. Closing the launcher does not sign you out.
 
 Automatic backgrounds use the computer clock by default. If you save a city, the launcher sends its name to [Open-Meteo](https://open-meteo.com/en/terms) and uses the matching city's coordinates to request current conditions every 30 minutes in automatic mode. No device location permission is required. Save an empty city to remove the preference. Selecting a fixed picture stops requests. Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+
+### Corbel AI chat
+
+When you send a message from Together's Corbel AI box, the launcher sends the recent messages of that chat and your Firebase ID token over HTTPS to the Corbel AI Cloudflare Worker (`corbel-ai-8a2e019aa5fd.corbel-launcher.workers.dev`). The Worker verifies that the token belongs to a verified email/password Together account, forwards the recent messages to Cloudflare Workers AI (`@cf/mistralai/mistral-small-3.1-24b-instruct`) to generate a reply, and keeps only a daily hashed account identifier, request counters and timestamps for abuse limits. Chat text and tokens are not stored by the Worker. Cloudflare processes these requests under its privacy policy. Chat history exists only in the open panel's memory until you clear it, close the launcher or sign out. Do not send passwords or personal data; answers can be wrong.

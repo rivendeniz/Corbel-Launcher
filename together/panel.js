@@ -1,3 +1,4 @@
+import {mountAI} from './ai.js';
 import {sessionStore} from './session.js';
 import {social} from './social.js';
 import {initializeApp} from 'firebase/app';
@@ -10,7 +11,7 @@ export function start(config,body,panel,iceServers) {
   const app=initializeApp(config,'together');
   const auth=initializeAuth(app,{persistence:document.querySelector('meta[name="corbel-session"]')?sessionStore(config):inMemoryPersistence});
   auth.languageCode='tr';
-  let db=getFirestore(app),stop,session,epoch=0,busy=false;
+  let resetAI,aiRequested=false;let db=getFirestore(app),stop,session,epoch=0,busy=false;
   const node=(tag,...items)=>{const n=document.createElement(tag); n.append(...items); return n};
   const row=(...items)=>node('div',...items);
   const field=(label,type='text')=>{
@@ -47,8 +48,9 @@ export function start(config,body,panel,iceServers) {
     n.onclick=()=>run(fn);
     return n;
   };
-  function clear() {epoch++;stop?.();stop=null;body.replaceChildren();msg.textContent=''}
-  panel.addEventListener('close',()=>{if(!session)clear()});
+  function clear() {resetAI?.reset?.();resetAI?.dispose?.();resetAI=null;epoch++;stop?.();stop=null;body.replaceChildren();msg.textContent=''}
+  panel.addEventListener('close',()=>{aiRequested=false;if(!session)clear()});
+  panel.addEventListener('corbel-ai',()=>{if(resetAI)resetAI.open();else aiRequested=true});
   async function show() {
     clear();
     if(!panel.open)return;
@@ -128,7 +130,39 @@ export function start(config,body,panel,iceServers) {
       target.value=found.uid;result.textContent='İstek göndermeden önce yukarıdaki kodu arkadaşınla doğrula.';
     })),result,node('small','Adla bulunmayı açarsan doğrulanmış üyeler tam adınla kodunu bulabilir.'),toggle);
     session=social({db,user,body,panel,node,row,button,field,fail,iceServers});
+    const inbox=node('section'),people=node('section'),hint=node('small','Arkadaşlar yükleniyor…');
+    inbox.className='corbel-inbox';
+    const messages=button('Mesajlar',()=>{
+      people.hidden=!people.hidden;
+      messages.setAttribute('aria-expanded',String(!people.hidden));
+      mark.textContent=people.hidden?'+':'−';
+    });
+    const mark=node('span','+');mark.className='corbel-inbox-mark';mark.setAttribute('aria-hidden','true');messages.append(mark);
+    messages.setAttribute('aria-expanded','false');
+    people.hidden=true;
+    people.append(hint);
+    inbox.append(messages,people);
+    resetAI=mountAI({user,node,inbox});
+    body.prepend(inbox);
+    if(aiRequested){aiRequested=false;resetAI.open();}
+    session.placeChat(inbox);
     body.append(filter,status,list);
+    function showRecipients(docs,cached){
+      const recipients=[];
+      for(const item of docs){
+        const d=item.data();
+        if(d.state!=='friends')continue;
+        const incoming=d.receiver===user.uid;
+        const id=incoming?d.sender:d.receiver;
+        const name=incoming?d.fromName:d.toName;
+        recipients.push(button(name+' · Sohbeti aç',()=>session.openChat(id)));
+      }
+      if(!recipients.length){
+        hint.textContent=cached?'Arkadaş listesi için bağlantı bekleniyor…':'Henüz onaylanmış arkadaşın yok. İsteğin kabul edilince burada sohbet başlatabilirsin.';
+        recipients.push(hint,button('Arkadaş ekle',()=>{target.focus();target.scrollIntoView({block:'center'})}));
+      }
+      people.replaceChildren(...recipients);
+    }
     let items=[];
     function draw() {
       list.replaceChildren();
@@ -149,8 +183,8 @@ export function start(config,body,panel,iceServers) {
     filter.oninput=draw;
     stop=watch(db,user.uid,(docs,cached)=>{
       if(epoch!==version)return;
-      session.update(docs);items=docs;status.textContent=cached?'Bağlantı bekleniyor…':'Güncel · '+docs.length+' kayıt';draw();
-    },e=>{if(epoch===version){status.textContent='Liste alınamadı';fail(e)}});
+      session.update(docs);showRecipients(docs,cached);items=docs;status.textContent=cached?'Bağlantı bekleniyor…':'Güncel · '+docs.length+' kayıt';draw();
+    },e=>{if(epoch===version){status.textContent=hint.textContent='Liste alınamadı';fail(e)}});
   }
   async function verify(){
     await sendEmailVerification(auth.currentUser);

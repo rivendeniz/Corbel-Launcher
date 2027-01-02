@@ -44,3 +44,12 @@ uca şifreli değildir. Ortak bilgisayarda Çıkış yap düğmesini kullan.
 Görünüm → Otomatik · saat ve hava. Şehir yazıp Şehri kaydet düğmesine
 basarsan Open-Meteo hava durumu kullanılır. Bir manzara seçersen sabit kalır.
 Together oturumu bu Windows hesabında saklanır. Paneli kapatmak çıkış yapmaz.
+
+
+Corbel AI
+Dünya paylaşımı düğmesinin üstündeki küçük maskota veya Together içindeki
+✦ Corbel AI düğmesine bas. Doğrulanmış Together hesabı gerekir; ayrı
+Cloudflare hesabı, API anahtarı veya kurulum gerekmez. Mesajlar arasında en az
+8 saniye bekle. Günlük sınır (kişi başına 15, toplamda 80) dolunca sohbet
+durur; ertesi gün Türkiye saatiyle 03.00 sonrası tekrar deneyebilirsin.
+Şifre veya kişisel bilgi yazma; yanıtlar hatalı olabilir.

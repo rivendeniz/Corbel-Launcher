@@ -20,3 +20,80 @@ body:has(#together-open) .corbel-coop-fab {bottom:96px}
 #together select {max-width:240px;color:#f3f7ff;background:#27324b;border:1px solid #ffffff36;padding:8px;border-radius:9px}
 #together section:empty,#together div:empty,#together output:empty {display:none}
 #together code {user-select:text;color:#a0ffd9}
+
+/* Layered glass edges stay visible on light and dark panoramas. */
+.sky-card{display:grid;gap:10px;padding:12px;border-radius:18px;border:1px solid #ffffff29;background:linear-gradient(125deg,#ffffff13,#a2dfff06)}
+.sky-card .sky-toggle{justify-self:start;gap:10px}
+.sky-toggle:before{content:"";width:11px;height:11px;border-radius:50%;background:linear-gradient(125deg,#ffce7f 42%,#647cb9 44%);box-shadow:0 0 12px #ffc97466}
+.sky-toggle[aria-pressed=true]{outline:2px solid var(--player-tint);outline-offset:1px}
+.sky-toggle[aria-pressed=false]+.sky-options{display:none}
+.sky-line{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}
+.sky-line input{flex:1;min-width:120px;max-width:260px}
+.sky-status,.sky-options small{color:#e0e9ff;font-size:12px}
+#together::backdrop{background:#080e224d;backdrop-filter:blur(5px)}
+@supports(backdrop-filter:blur(1px)){
+ html body #together,html body #modal-root .modal,html body .app #rail,html body #together-open,html body .app #topbar .pill{
+   background:linear-gradient(125deg,#ffffff19 0%,#ffffff03 38%,#a4dcff12 100%),#101a31b8!important;
+   border:1px solid #d6f2ff42!important;
+   box-shadow:inset 0 1px 0 #ffffff59,inset 1px 0 0 #ffffff16,inset 0 -1px 0 #a3dfff24,0 14px 36px #040a1d40!important;
+   backdrop-filter:blur(26px) saturate(155%)!important
+ }
+ html body #together button,html body #modal-root .modal .btn:not(.primary):not([aria-pressed=true]),html body .app #view[data-page=home] .tile{
+   border:1px solid #e2f5ff30!important;
+   background:linear-gradient(155deg,#ffffff18,#ffffff03 50%),#18253b80!important;
+   box-shadow:inset 0 1px #ffffff2e,0 4px 12px #0002!important
+ }
+ html body #together button:hover,html body #together-open:hover,html body #modal-root .modal .btn:not(.primary):hover{
+   border-color:#d6f5ff89!important;background-color:#426183ba!important
+ }
+ html body .app #view[data-page=home] .player-hero,html body .app #view[data-page=home] .player-empty{
+   border:1px solid #e4f8ff3d!important;
+   box-shadow:inset 0 1px 0 #ffffff55,inset 0 -1px 1px #ffffff16,0 18px 38px #060b1b36!important
+ }
+}
+@media(prefers-reduced-transparency:reduce){
+ html body #together,html body #modal-root .modal,html body .app #rail,html body #together-open{backdrop-filter:none!important;background:#17253c!important}
+}
+
+/* Conversation */
+#together:has(.corbel-feed){width:min(660px,94vw)}
+#together section:has(>.corbel-feed){padding:14px;border:1px solid #c3e8ff30;border-radius:20px;background:#09112066;gap:9px}
+#together section:has(>.corbel-feed)>div:first-child{justify-content:space-between}
+#together .corbel-feed{height:clamp(160px,32vh,360px);max-height:none;padding:12px;scrollbar-width:thin!important;border-radius:14px;background:linear-gradient(155deg,#080f21a8,#11193299)}
+#together .corbel-feed:empty:before{content:'Buradan sohbete başlayabilirsin.';display:block;text-align:center;color:#bed0e6;margin:48px 0}
+#together .corbel-feed p{width:fit-content;max-width:82%;margin:0 0 9px;padding:9px 14px;border:1px solid #e2f5ff1c;background:#2a3852;border-radius:16px 16px 16px 4px;line-height:1.45;user-select:text}
+#together .corbel-feed .outgoing{margin-left:auto;background:linear-gradient(130deg,#215772,#28496d);border-color:#78d6f33b;border-radius:16px 16px 4px 16px}
+#together .corbel-feed time{font-size:11px;margin-left:12px;color:#cfdfef}
+#together .corbel-feed strong{font-size:12px}
+#together .corbel-feed span{display:block;margin-top:3px;white-space:pre-wrap}
+#together .corbel-compose{flex-wrap:nowrap}
+#together .corbel-compose textarea{box-sizing:border-box;min-width:0;flex:1;min-height:40px;font:14px/20px "Segoe UI",sans-serif;resize:none;border-radius:14px;border:1px solid #ccedff42;background:#091428b8;color:white;padding:9px 12px;user-select:text}
+#together .corbel-compose textarea::placeholder{color:#b5c4d8}
+#together .corbel-compose textarea:focus{outline:2px solid #88dffc}
+#together .corbel-compose button:enabled{background:#99e4ff;color:#071c2c}
+#together button[hidden]{display:none!important}
+
+#together .corbel-inbox>section[hidden]{display:none!important}
+#together .corbel-inbox>button:first-child{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 16px;background:linear-gradient(110deg,#19536bd9,#263c6199);border-color:#85e6ff70;color:#f4fcff;font-size:15px}
+#together .corbel-inbox>button>.corbel-inbox-mark{margin-left:auto;font-size:17px;line-height:1;color:#a8edff}
+#together .corbel-inbox>section{max-height:180px;overflow-y:auto;gap:8px;padding:10px;border-radius:14px;background:#09162a80}
+#together .corbel-inbox>section button{text-align:left;overflow-wrap:anywhere}
+#together .corbel-inbox+section:empty{display:none}
+
+#together .corbel-inbox .ai-toggle{background:linear-gradient(115deg,#564286b8,#175674c9);color:#f5f1ff;font-weight:700;text-align:left;border-color:#b79fff7a}
+#together .corbel-inbox .ai-box{max-height:none;padding:14px;background:linear-gradient(150deg,#43367552,#091628b0);border:1px solid #b7bfff38}
+#together .ai-box .corbel-feed:empty:before{content:'Merhaba! Minecraft, modlar veya başka bir konuda bana soru sorabilirsin.'}
+#together .ai-box output:empty{display:none}
+#together .ai-box>button{justify-self:end;font-size:12px}
+#together .ai-box p{max-width:95%}
+
+/* Corbel AI mascot above the world-sharing button */
+#corbel-ai-mascot{position:fixed;right:22px;bottom:146px;z-index:902;width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid #d9f2ff6b;background:linear-gradient(145deg,#ffffff2e,#7cd8ff18 45%,#8f7dff2e),#13213bd9;box-shadow:inset 0 1px 0 #ffffff70,0 8px 24px #02081766,0 0 18px #7ad9ff33;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+#corbel-ai-mascot svg{width:34px;height:34px;display:block;filter:drop-shadow(0 2px 4px #04132655)}
+#corbel-ai-mascot:hover{transform:translateY(-2px) scale(1.04);border-color:#cbefff;box-shadow:inset 0 1px 0 #ffffff8c,0 12px 28px #02081780,0 0 24px #8fe2ff66}
+#corbel-ai-mascot:active{transform:translateY(0) scale(.97)}
+#corbel-ai-mascot:focus-visible{outline:2px solid #9fe6ff;outline-offset:3px}
+#corbel-ai-mascot .corbel-ai-tip{position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%) translateX(4px);padding:6px 10px;border-radius:10px;border:1px solid #d6f2ff42;background:#101a31e6;color:#f1f8ff;font:700 12px/1.2 "Segoe UI",sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s ease}
+#corbel-ai-mascot:hover .corbel-ai-tip,#corbel-ai-mascot:focus-visible .corbel-ai-tip{opacity:1;transform:translateY(-50%) translateX(0)}
+@media(prefers-reduced-motion:reduce){#corbel-ai-mascot,#corbel-ai-mascot .corbel-ai-tip{transition:none}}
+@media(prefers-reduced-transparency:reduce){#corbel-ai-mascot{background:#17253c}}

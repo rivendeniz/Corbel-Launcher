@@ -1,3 +1,4 @@
+import {chatGuard} from './chat-guard.js';
 import {activeTurn,packOffer,unpackOffer,splitCandidates} from './turn.js';
 import {doc,collection,query,orderBy,limit,onSnapshot,serverTimestamp,writeBatch,
   setDoc,runTransaction,deleteDoc} from 'firebase/firestore';
@@ -314,9 +315,10 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
       }
     }catch(e){if(active===a)end(e.message==='ice'&&relay.value==='relay'?'TURN bağlantısı kurulamadı. Kota, ağ ve geçici erişimi kontrol et.':e.name==='NotAllowedError'?'Mikrofon izni verilmedi.':'Bağlantı kurulamadı. Cihazı ve ağı kontrol et.')}
   }
+  const reserve=chatGuard();
   function closeChat(){conversation?.stop();conversation=null;chat.replaceChildren()}
   function read(p){
-    if(panel.open&&!document.hidden&&conversation?.p===p&&p.last&&p.last.sender!==uid&&p.unread){
+    if(panel.open&&!document.hidden&&conversation?.p===p&&conversation.canRead()&&p.last&&p.last.sender!==uid&&p.unread){
       p.readAt=p.last.at.toMillis();p.unread=false;redraw();
       setDoc(doc(p.link,'reads',uid),{at:serverTimestamp()}).catch(fail);
     }
@@ -325,22 +327,81 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
   document.addEventListener('visibilitychange',visible);
   panel.addEventListener('corbel-open',visible);
   function talk(p){
+    if(conversation?.p===p){conversation.input.focus();chat.scrollIntoView({block:'nearest'});return}
     closeChat();
-    const feed=node('div'),input=field('Mesaj yaz'),seen=node('small');
-    feed.className='corbel-feed';input.maxLength=1500;
-    const send=button('Gönder',async()=>{await sendText(db,p.link,uid,input.value);input.value=''});
-    input.onkeydown=e=>{if(e.key==='Enter')send.click()};
-    chat.append(row(node('strong',p.name+' · Son 50 mesaj'),button('Sohbeti kapat',closeChat)),feed,seen,row(input,send));
+    const feed=node('div'),input=node('textarea'),seen=node('small');
+    feed.className='corbel-feed';feed.setAttribute('role','log');
+    feed.setAttribute('aria-label',p.name+' ile sohbet');
+    input.placeholder='Mesaj yaz';input.setAttribute('aria-label',input.placeholder);
+    input.maxLength=1500;input.rows=1;
+    const send=node('button','Gönder');
+    send.type='button';send.disabled=true;
+    const warning=node('output');
+    warning.setAttribute('role','status');warning.hidden=true;
+    let sending=false;
+    function resize(){
+      input.style.height='auto';
+      input.style.height=Math.min(input.scrollHeight+2,105)+'px';
+      send.disabled=sending||!input.value.trim();
+    }
+    input.oninput=()=>{warning.hidden=true;resize()};
+    send.onclick=async()=>{
+      if(sending||!input.value.trim())return;
+      const draft=input.value;
+      const ticket=reserve(p.uid,draft);
+      if(ticket.reason){warning.textContent=ticket.reason;warning.hidden=false;input.focus();return}
+      warning.hidden=true;sending=true;resize();input.focus();
+      try{
+        await sendText(db,p.link,uid,draft);
+        if(input.value===draft)input.value='';
+      }catch(e){ticket.cancel();if(conversation?.input===input)fail(e)}
+      finally{sending=false;resize()}
+    };
+    input.onkeydown=e=>{
+      if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send.click()}
+    };
+    const latest=button('Yeni mesaj ↓',()=>{feed.scrollTop=feed.scrollHeight;check()});
+    latest.hidden=true;
+    const header=row(node('strong',p.name+' · Son 50 mesaj'),button('Sohbeti kapat',closeChat));
+    const compose=row(input,send);
+    compose.className='corbel-compose';
+    chat.append(header,feed,latest,seen,warning,compose);
+    const clock=new Intl.DateTimeFormat('tr-TR',{hour:'2-digit',minute:'2-digit'});
+    const bubbles=new Map();
+    const atBottom=()=>feed.scrollHeight-feed.scrollTop-feed.clientHeight<24;
+    function check(){
+      if(atBottom()){latest.hidden=true;read(p)}
+    }
+    feed.onscroll=check;
     const stops=[onSnapshot(query(collection(p.link,'messages'),orderBy('at','desc'),limit(50)),s=>{
-      feed.replaceChildren(...s.docs.reverse().map(it=>{
-        const d=it.data();return node('p',node('strong',d.sender===uid?'Sen · ':p.name+' · '),d.body);
-      }));
-      feed.scrollTop=feed.scrollHeight;
+      if(conversation?.input!==input)return;
+      const follow=!bubbles.size||atBottom();
+      for(const change of s.docChanges()){
+        const it=change.doc,d=it.data();
+        if(change.type==='removed'){bubbles.get(it.id)?.remove();bubbles.delete(it.id);continue}
+        const own=d.sender===uid;
+        const when=node('time',d.at?clock.format(d.at.toDate()):'Gönderiliyor…');
+        if(d.at)when.title=d.at.toDate().toLocaleString('tr-TR');
+        const bubble=node('p',node('strong',own?'Sen':p.name),when,node('span',d.body));
+        bubble.className=own?'outgoing':'incoming';
+        const old=bubbles.get(it.id);
+        old?.replaceWith(bubble);
+        bubbles.set(it.id,bubble);
+        if(!follow&&!own&&change.type==='added')latest.hidden=false;
+      }
+      let before=feed.firstChild;
+      for(const it of s.docs.reverse()){
+        const el=bubbles.get(it.id);
+        if(el!==before)feed.insertBefore(el,before);
+        before=el.nextSibling;
+      }
+      if(follow)feed.scrollTop=feed.scrollHeight;
+      check();
     },fail),onSnapshot(doc(p.link,'reads',p.uid),s=>{
       seen.textContent=s.data()?.at?'Son okuma · '+s.data().at.toDate().toLocaleString('tr-TR'):'';
     },fail)];
-    conversation={p,stop:()=>stops.forEach(f=>f())};
-    read(p);input.focus();
+    conversation={p,input,canRead:()=>atBottom()&&bubbles.has(p.lastId),stop:()=>stops.forEach(f=>f())};
+    input.focus();chat.scrollIntoView({block:'nearest'});
   }
   const presence=doc(db,'presence',uid);
   let visibleStatus=false,lastStatus='',lastBeat=0;
@@ -375,7 +436,7 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
       redraw();read(p);
     }
     const stops=[onSnapshot(p.ref,{includeMetadataChanges:true},s=>signal(p,s),denied),
-      onSnapshot(latest,s=>{p.last=s.docs[0]?.data();update()},denied),
+      onSnapshot(latest,s=>{p.lastId=s.docs[0]?.id;p.last=s.docs[0]?.data();update()},denied),
       onSnapshot(doc(p.link,'reads',uid),s=>{if(!s.metadata.hasPendingWrites){p.readAt=Math.max(p.readAt||0,s.data()?.at?.toMillis()||0);update()}},denied)];
     p.badge=node('small','Durum gizli veya çevrimdışı');
     stops.push(onSnapshot(doc(db,'presence',p.uid),s=>{
@@ -429,6 +490,10 @@ export function social({db,user,body,panel,node,row,button,field,fail,iceServers
     }
     for(const [id,p] of peers)if(!keep.has(id)){p.stop();peers.delete(id)}
     redraw();sync();
+  },placeChat(inbox){inbox.after(chat)},openChat(id){
+    const p=peers.get(id);
+    if(!p)throw Error('changed');
+    talk(p);
   },actions(id){
     const p=peers.get(id);
     return row(p.badge,button('Mesaj',()=>talk(p)),button('Sesli ara',()=>invite(p,'voice')),
