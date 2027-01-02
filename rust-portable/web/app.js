@@ -330,6 +330,16 @@ addEventListener('resize', () => {
 });
 
 let homeProfileId = null;
+window.corbelRecipeSource = {
+  profile() {
+    const id = currentRoute.name === 'instance' ? currentRoute.arg : homeProfileId;
+    const active = CACHE.instances.find(i => i.id === id);
+    return active && {id: active.id, version: active.mc_version};
+  },
+  read(id) {
+    return api('/recipes?profile=' + encodeURIComponent(id));
+  }
+};
 function railInstButtons() {
   const activeId = currentRoute.name === 'instance' ? currentRoute.arg : currentRoute.name === 'home' ? homeProfileId : null;
   const list = RAIL_OPEN ? CACHE.instances : CACHE.instances.slice(0, RAIL_PREVIEW);

@@ -6,7 +6,6 @@ import {fileURLToPath} from 'node:url';
 
 process.chdir(path.dirname(fileURLToPath(import.meta.url)));
 const root=path.resolve('..');
-const live='https://corbel-ai-8a2e019aa5fd.corbel-launcher.workers.dev';
 const stateFile='.owner.json';
 
 function fail(text){throw Error(text)}
@@ -25,12 +24,14 @@ async function health(url,project='corbel-together'){
 async function main(){
   const launchers=[path.join(root,'web','together.js'),path.join(root,'rust-portable','web','together.js')].filter(f=>fs.existsSync(f));
   if(!launchers.length)fail('Launcher kaynağı bulunamadı.');
-  const wired=launchers.every(file=>fs.readFileSync(file,'utf8').includes(live));
+  const wired=launchers.every(file=>fs.readFileSync(file,'utf8').includes('/api/service/query'));
   if(!wired)fail('Launcher dosyası resmi Corbel AI sunucusuna bağlı değil. Önce web/together.js dosyasını güncelle.');
   const state=fs.existsSync(stateFile)?JSON.parse(fs.readFileSync(stateFile,'utf8')):{};
+  const live=state.url||process.env.CORBEL_WORKER_ORIGIN;
+  if(!live)fail('Yayıncı yapılandırması gerekli.');
   if(!process.argv.includes('--redeploy')){
     if(!await health(live))fail('Corbel AI sağlık denetimi başarısız. İnternetini kontrol et veya birkaç dakika sonra tekrar dene.');
-    console.log('Corbel AI hazır: '+live);
+    console.log('Corbel AI hazır.');
     console.log('Launcher bu sunucuya bağlı. Oyuncuların kurulum yapması veya anahtar girmesi gerekmez.');
     return;
   }
@@ -52,6 +53,6 @@ async function main(){
     if(!ok)await new Promise(r=>setTimeout(r,3000));
   }
   if(!ok)fail('Sunucu doğrulanamadı. Birkaç dakika bekleyip tekrar dene.');
-  console.log('Corbel AI sunucusu güncellendi: '+url);
+  console.log('Corbel AI sunucusu güncellendi.');
 }
 main().catch(e=>{console.error(e.message);process.exitCode=1});

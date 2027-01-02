@@ -82,6 +82,33 @@ pub fn serve(mut r: Request, s: &Shared, app: &tauri::AppHandle, port: u16, toke
     if header(&r, "X-Riven-Token") != token {
         return send(r, 403, "text/plain", vec![]);
     }
+    if path == "service/query" && post {
+        if origin != format!("http://{host}") {
+            return send(r, 403, "text/plain", vec![]);
+        }
+        let auth = header(&r, "Authorization").to_owned();
+        let mut body = vec![];
+        if !auth.starts_with("Bearer ") || auth.len() > 8200
+            || r.as_reader().take(12001).read_to_end(&mut body).is_err() || body.len() > 12000 {
+            return send(r, 400, "application/json", br#"{"error":"message"}"#.to_vec());
+        }
+        let response = (|| -> Result<(u16, Vec<u8>)> {
+            let base = option_env!("CORBEL_SERVICE_ORIGIN").context("Service unavailable")?;
+            let client = Client::builder().https_only(true)
+                .redirect(reqwest::redirect::Policy::none())
+                .timeout(Duration::from_secs(33)).build()?;
+            let res = client.post(format!("{base}/v1/query"))
+                .header("Content-Type", "application/json").header("Authorization", auth)
+                .body(body).send()?;
+            let status = res.status().as_u16();
+            let mut buf = Vec::new();
+            res.take(32769).read_to_end(&mut buf)?;
+            ensure!(buf.len() <= 32768, "Response too long");
+            Ok((status, buf))
+        })();
+        let (status, data) = response.unwrap_or_else(|_| (503, br#"{"error":"unavailable"}"#.to_vec()));
+        return send(r, status, "application/json", data);
+    }
     let result = (|| -> Result<Value> {
         let b = if post {
             let mut buf = vec![];
@@ -188,6 +215,10 @@ fn route_api(
         (false, "modrinth/search" | "project/info")
         | (true, "modrinth/install" | "project/version" | "modpack/install") => {
             return market::route(s, path, q, b)
+        }
+        (false, "recipes") => {
+            let profile = s.instance(q.get("profile").context("Profil seç")?)?;
+            return recipes::catalog(&s.mc, text(&profile["mc_version"]));
         }
         (false, "versions") => return game::versions(s),
         (false, "forge/supported") => {

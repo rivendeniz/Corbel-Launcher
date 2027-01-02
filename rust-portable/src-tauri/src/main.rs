@@ -14,6 +14,7 @@ mod updates;
 mod world;
 mod turn;
 mod portable;
+mod recipes;
 
 use anyhow::{bail, ensure, Context, Result};
 use reqwest::blocking::Client;

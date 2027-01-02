@@ -1,8 +1,7 @@
 CORBEL AI — Windows doğrulama ve yayıncı notları
 
 OYUNCULAR İÇİN KURULUM YOKTUR
-Resmi Corbel Launcher Rust paketi yayındaki Corbel AI sunucusuna bağlıdır:
-https://corbel-ai-8a2e019aa5fd.corbel-launcher.workers.dev
+Resmi Corbel Launcher Rust paketi yayındaki Corbel AI sunucusuna Corbel hizmeti üzerinden bağlıdır.
 Ayrı Cloudflare hesabı, API anahtarı, model indirmesi veya komut çalıştırmak gerekmez.
 
 NASIL KULLANILIR
@@ -47,3 +46,11 @@ YAYINCI / DOĞRULAMA
 - Testler: corbel-ai klasöründe node --test test.mjs. Canlı denetim:
   /health yalnız servis ve proje adını döner; /chat yalnız 127.0.0.1
   origin'inden ve doğrulanmış Together belirteciyle çalışır.
+
+## Yerel Java tarif kitabı
+Ana ekranda bir profil seç veya profilin sayfasını aç. Maskotta **Tarif kitabı · Yerel** bölümüne gir. Türkçe adla veya İngilizce eşya kimliğiyle ara. “Meşale nasıl yapılır?” gibi tarif soruları seçili profilin temel oyun arşivinden yanıtlanır. Yerel sorgular ve sonuçlar buluta gönderilmez. Eşleşme bulunmasa da AI kotan azalmaz. Diğer sohbetlerde kota geçerlidir.
+
+Tariflerin okunabilmesi için seçilen sürümün indirilmiş olması gerekir. 1.8.9 gibi JSON tarifi içermeyen sürümlerde liste boş kalır. Eski sürümlerde bazı adlar İngilizce veya veri numarasıyla görünebilir. Özel oyun kuralları, modlar ve dünya veri paketleri değişiklik gösterebilir. Bir sürümün dosyası güncellendiyse launcher’ı yeniden aç.
+
+Yayıncı derlemesi
+Rust için CORBEL_SERVICE_ORIGIN derleme sırasında güvenilen ortak HTTPS hizmet kökünü belirtir. Ayarlanmazsa bulut sohbeti devre dışı olur. Tarifler yerelde çalışır. Ağ geçidinde SERVICE bağlantısı sunucu tarafında yapılandırılır. Proje adresini, yayıncı ayarlarını veya erişim anahtarlarını istemci kaynaklarına koymayın. Sağlık denetimi yayıncı ortamında CORBEL_WORKER_ORIGIN veya özel yayıncı ayarı gerektirir. Ağ trafiğinde genel hizmet adresi görülebilir.

@@ -1,4 +1,4 @@
-const origin='https://corbel-ai-8a2e019aa5fd.corbel-launcher.workers.dev';
+import {localBook,recipePanel,recipeQuery} from './recipes.js';
 const bytes=t=>new TextEncoder().encode(t).length;
 
 export function mountAI({user,node,inbox,standalone=false}){
@@ -17,10 +17,6 @@ export function mountAI({user,node,inbox,standalone=false}){
   };
   toggle.onclick=()=>box.hidden?open():close();
   if(!standalone)inbox.append(toggle);inbox.append(box);
-  if(!/^https:\/\/corbel-ai-[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/.test(origin)){
-    box.append(node('small','Corbel AI henüz etkinleştirilmedi. Sunucu kurulumu yayıncı tarafından tamamlanmalı. Oyuncu anahtarı veya model indirmesi gerekmiyor.'));
-    return {reset(){},open(){},dispose(){}};
-  }
   const feed=node('div'),form=node('div'),draft=node('textarea'),send=node('button','Gönder'),clear=node('button','Sohbeti temizle'),note=node('output');
   feed.className='corbel-feed';feed.setAttribute('role','log');
   form.className='corbel-compose';draft.placeholder='Corbel AI’a sor';draft.rows=2;draft.maxLength=1000;
@@ -47,6 +43,8 @@ export function mountAI({user,node,inbox,standalone=false}){
     const text=draft.value.trim();
     if(running||!text)return;
     if(bytes(text)>2400){note.textContent='Lütfen daha kısa bir mesaj yaz.';return}
+    const source=window.corbelRecipeSource;
+    const query=source?recipeQuery(text):null;
     const messages=[...history,{role:'user',content:text}];
     while(messages.reduce((n,m)=>n+bytes(m.content),0)>2400)messages.splice(0,2);
     const ctrl=running=new AbortController();
@@ -55,10 +53,20 @@ export function mountAI({user,node,inbox,standalone=false}){
     const pending=bubble(true,text);
     note.textContent='Yanıt hazırlanıyor…';
     try{
+      if(query!==null){
+        note.textContent='Yerel tarifler okunuyor…';
+        let reply;
+        try{reply=(await localBook(source)).answer(query,text)}
+        catch(e){reply=e.message||'Yerel tarifler okunamadı.'}
+        if(running!==ctrl)return;
+        draft.value='';note.textContent='';
+        bubble(false,reply).querySelector('strong').textContent='Tarif kitabı · Yerel';
+        return;
+      }
       const token=await user.getIdToken();
       if(running!==ctrl)return;
-      const res=await fetch(origin+'/chat',{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:ctrl.signal,
-        headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({messages})});
+      const res=await fetch('/api/service/query',{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:ctrl.signal,
+        headers:{'X-Riven-Token':document.querySelector('meta[name=riven-token]')?.content||'','Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({messages})});
       const data=await res.json();
       if(running!==ctrl)return;
       if(!res.ok||typeof data.reply!=='string'||!data.reply.trim())throw Error(data.error||'unavailable');
@@ -75,6 +83,7 @@ export function mountAI({user,node,inbox,standalone=false}){
     }
   };
   form.append(draft,send);
-  box.append(node('small','Yalnızca bu sohbetteki son iletiler Cloudflare’a gider. Şifre veya kişisel bilgi paylaşma. Yanıtlar hatalı olabilir.'),feed,note,form,clear);
+  if(window.corbelRecipeSource)box.append(recipePanel(window.corbelRecipeSource,node));
+  box.append(node('small','Yerel tarifler kotadan düşmez. AI soruları ve son AI iletileri Cloudflare’a gider. Şifre veya kişisel bilgi paylaşma. Yanıtlar hatalı olabilir.'),feed,note,form,clear);
   return {reset,open,close,dispose(){reset();box.hidden=true;toggle.setAttribute('aria-expanded','false')}};
 }

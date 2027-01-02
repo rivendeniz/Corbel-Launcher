@@ -97,3 +97,8 @@ için `together/firestore.rules` ve `together/README.tr.md` dosyasına bakın.
   (apiKey/appId/projectId) herkese açık istemci bilgisidir; yönetici/servis
   hesabı anahtarı değildir ve asla paylaşılmaz. TURN anahtarları, parolalar ve
   oturum belirteçleri repoya veya paketlere konulmaz (bkz. `.gitignore`).
+
+## Yerel Java tarif kitabı
+Ana ekranda bir profil seç veya profilin sayfasını aç. Maskotta **Tarif kitabı · Yerel** bölümüne gir. Türkçe adla veya İngilizce eşya kimliğiyle ara. “Meşale nasıl yapılır?” gibi tarif soruları seçili profilin temel oyun arşivinden yanıtlanır. Yerel sorgular ve sonuçlar buluta gönderilmez. Eşleşme bulunmasa da AI kotan azalmaz. Diğer sohbetlerde kota geçerlidir.
+
+Tariflerin okunabilmesi için seçilen sürümün indirilmiş olması gerekir. 1.8.9 gibi JSON tarifi içermeyen sürümlerde liste boş kalır. Eski sürümlerde bazı adlar İngilizce veya veri numarasıyla görünebilir. Özel oyun kuralları, modlar ve dünya veri paketleri değişiklik gösterebilir. Bir sürümün dosyası güncellendiyse launcher’ı yeniden aç.

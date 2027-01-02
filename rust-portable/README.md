@@ -18,7 +18,7 @@ Minecraft panoramaları yalnızca yerel oyun önbelleğinde varsa görünür. Pa
 
 ## Corbel AI
 
-Doğrulanmış Together hesabı olan oyuncu, Dünya paylaşımı düğmesinin üstündeki küçük maskota bastığında yalnızca Corbel AI sohbetini içeren ayrı bir sayfa açılır; Together paneli açılmaz. Alternatif olarak Together içindeki **✦ Corbel AI** düğmesi sohbeti panel içinde açar. Ayrı Cloudflare hesabı, API anahtarı, model indirmesi veya kurulum gerekmez. Resmi paket `https://corbel-ai-8a2e019aa5fd.corbel-launcher.workers.dev` sunucusuna bağlıdır. Model Google Gemma 4 26B A4B (`@cf/google/gemma-4-26b-a4b-it`) olup düşünme kapalıdır; yalnızca son yanıt gösterilir. Kota sınırları (oyuncu başına günde 20, toplamda günde 220 istek, 8 saniye bekleme ve 10.000 ücretsiz neuronun 2.000'ini diğer kullanımlara ayıran günlük 8.000 neuron Worker üst sınırı) dolduğunda sohbet güvenli biçimde durur; otomatik ücretli yedek yoktur. Yalnızca sohbetin son iletileri Cloudflare üzerinden modele gönderilir; şifre veya kişisel bilgi paylaşmayın. Sohbet geçmişi yalnızca panel belleğinde tutulur; sayfayı Kapat/ESC ile kapatmak, temizlemek, çıkış yapmak veya Together içindeki kutu/paneli kapatmak geçmişi siler ve sürmekte olan isteği iptal eder.
+Doğrulanmış Together hesabı olan oyuncu, Dünya paylaşımı düğmesinin üstündeki küçük maskota bastığında yalnızca Corbel AI sohbetini içeren ayrı bir sayfa açılır; Together paneli açılmaz. Alternatif olarak Together içindeki **✦ Corbel AI** düğmesi sohbeti panel içinde açar. Ayrı Cloudflare hesabı, API anahtarı, model indirmesi veya kurulum gerekmez. Resmi paket Corbel hizmeti üzerinden bağlanır. Model Google Gemma 4 26B A4B (`@cf/google/gemma-4-26b-a4b-it`) olup düşünme kapalıdır; yalnızca son yanıt gösterilir. Kota sınırları (oyuncu başına günde 20, toplamda günde 220 istek, 8 saniye bekleme ve 10.000 ücretsiz neuronun 2.000'ini diğer kullanımlara ayıran günlük 8.000 neuron Worker üst sınırı) dolduğunda sohbet güvenli biçimde durur; otomatik ücretli yedek yoktur. Yalnızca sohbetin son iletileri Cloudflare üzerinden modele gönderilir; şifre veya kişisel bilgi paylaşmayın. Sohbet geçmişi yalnızca panel belleğinde tutulur; sayfayı Kapat/ESC ile kapatmak, temizlemek, çıkış yapmak veya Together içindeki kutu/paneli kapatmak geçmişi siler ve sürmekte olan isteği iptal eder.
 
 ## Otomatik TURN (yalnız ev sahibi)
 
@@ -44,3 +44,8 @@ cargo build --locked --release --manifest-path src-tauri/Cargo.toml
 4. Inno Setup 6 ile `ISCC.exe setup.iss` çalıştırın. Her yayın öncesinde içeriği karşılaştırın. Kurucu ve ZIP aynı dağıtım klasöründen oluşturulur.
 
 Together kaynakları üst dizindeki `together` altında bulunur. Arayüzü yeniden derlediğinizde üst dizindeki `web/together.js` çıktısını bu dizindeki `web/together.js` ile de eşitleyin.
+
+## Yerel Java tarif kitabı
+Ana ekranda bir profil seç veya profilin sayfasını aç. Maskotta **Tarif kitabı · Yerel** bölümüne gir. Türkçe adla veya İngilizce eşya kimliğiyle ara. “Meşale nasıl yapılır?” gibi tarif soruları seçili profilin temel oyun arşivinden yanıtlanır. Yerel sorgular ve sonuçlar buluta gönderilmez. Eşleşme bulunmasa da AI kotan azalmaz. Diğer sohbetlerde kota geçerlidir.
+
+Tariflerin okunabilmesi için seçilen sürümün indirilmiş olması gerekir. 1.8.9 gibi JSON tarifi içermeyen sürümlerde liste boş kalır. Eski sürümlerde bazı adlar İngilizce veya veri numarasıyla görünebilir. Özel oyun kuralları, modlar ve dünya veri paketleri değişiklik gösterebilir. Bir sürümün dosyası güncellendiyse launcher’ı yeniden aç.

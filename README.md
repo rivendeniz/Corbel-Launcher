@@ -105,3 +105,6 @@ Authentication and Cloud Firestore (separate Together project, Spark). See
 - The Firebase values in `web/together.local.json` are public *client*
   configuration (apiKey/appId/projectId), not admin credentials. TURN keys,
   passwords and session tokens never enter the repository or packages.
+
+## Local Java recipe book
+Select a profile on Home or open its page, then open the mascot. Search the local recipe book by item name or ask “Meşale nasıl yapılır?”. The Rust launcher reads the selected Java game archive on demand. Recognized recipe queries stay local, including misses. No AI quota is spent. Versions without JSON recipes, special logic stored only in game code, mod changes and world data packs may not be represented. Local data is not used to train the model.

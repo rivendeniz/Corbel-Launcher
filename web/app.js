@@ -484,6 +484,17 @@ function newTile() {
     h('div', { class: 'tile-meta' }, 'Farklı modlarla ayrı bir dünya'));
 }
 
+let homeProfileId = null;
+window.corbelRecipeSource = {
+  profile() {
+    const id = currentRoute.name === 'instance' ? currentRoute.arg : homeProfileId;
+    const active = CACHE.instances.find(i => i.id === id);
+    return active && {id: active.id, version: active.mc_version};
+  },
+  read(id) {
+    return api('/recipes?profile=' + encodeURIComponent(id));
+  }
+};
 async function pageHome() {
   const instances = await loadInstances();
   const nodes = [h('header', { class: 'page-head' },
@@ -498,6 +509,7 @@ async function pageHome() {
     return nodes;
   }
   const last = [...instances].sort((a, b) => (b.last_played || 0) - (a.last_played || 0))[0];
+  homeProfileId = last?.id ?? null;
   nodes.push(h('div', { class: 'panel hero', style: cvars(last.color) }, art(last),
     h('div', { class: 'hero-info' },
       h('div', { class: 'eyebrow' }, last.last_played ? 'SON OYNANAN' : 'BAŞLAMAYA HAZIR'),

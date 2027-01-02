@@ -54,8 +54,8 @@ const server=http.createServer(async(req,res)=>{
    res.writeHead(out.error?400:200,{'Content-Type':'application/json'});
    return res.end(JSON.stringify(out));
  }
- assert.ok(testBundle.toString().includes('https://corbel-ai-8a2e019aa5fd.corbel-launcher.workers.dev'),'production AI origin missing from bundle');
- const files={'/':'<html><head><meta charset="utf-8"><meta name="corbel-session" content="1"><link rel="stylesheet" href="/coop.css"><link rel="stylesheet" href="/together.css"></head><body><button class="corbel-coop-fab" type="button"><span class="corbel-coop-dot"></span>Dünya paylaşımı</button><script src="/together-loader.js"></script></body></html>','/together.local.json':JSON.stringify({apiKey:'demo-only',appId:'demo',projectId:'demo-corbel',iceServers:[]}),'/together.js':testBundle.toString().replace('https://corbel-ai-8a2e019aa5fd.corbel-launcher.workers.dev','https://corbel-ai-test.example.workers.dev'),'/coop.css':fs.readFileSync('../rust-portable/web/coop.css'),'/together.css':fs.readFileSync('../rust-portable/web/together.css'),'/together-loader.js':fs.readFileSync('../web/together-loader.js')};
+ assert.ok(testBundle.toString().includes('/api/service/query'));
+ const files={'/':'<html><head><meta charset="utf-8"><meta name="corbel-session" content="1"><link rel="stylesheet" href="/coop.css"><link rel="stylesheet" href="/together.css"></head><body><button class="corbel-coop-fab" type="button"><span class="corbel-coop-dot"></span>Dünya paylaşımı</button><script src="/together-loader.js"></script></body></html>','/together.local.json':JSON.stringify({apiKey:'demo-only',appId:'demo',projectId:'demo-corbel',iceServers:[]}),'/together.js':testBundle.toString(),'/coop.css':fs.readFileSync('../rust-portable/web/coop.css'),'/together.css':fs.readFileSync('../rust-portable/web/together.css'),'/together-loader.js':fs.readFileSync('../web/together-loader.js')};
  res.setHeader('Content-Type',(req.url.endsWith('.css')?'text/css':req.url.endsWith('js')?'application/javascript':'text/html')+'; charset=utf-8');
  res.end(files[req.url]||'');
 });
@@ -103,8 +103,8 @@ page.on('pageerror',err=>console.error(err.message.slice(0,100)));
    await btn('Kapat');
    let hits=0,aborted=0,hit4,lateAborted=false,lateFulfilled=false;
    const hit4Seen=new Promise(resolve=>{hit4=resolve});
-   page.on('requestfailed',req=>{if(req.url().endsWith('/chat'))aborted++});
-   await page.route('https://corbel-ai-test.example.workers.dev/chat',async route=>{
+   page.on('requestfailed',req=>{if(req.url().endsWith('/api/service/query'))aborted++});
+   await page.route('**/api/service/query',async route=>{
      const req=route.request();
      assert.ok(req.headers().authorization?.startsWith('Bearer '));
      const data=req.postDataJSON();
@@ -309,8 +309,8 @@ page.on('pageerror',err=>console.error(err.message.slice(0,100)));
  await b.page.getByText('Karşı taraf oturumu kapattı.').waitFor();
  console.log('Forced relay fails closed without a fresh ticket OK');
  let bobHits=0,bobAborted=0;let bobHit;const bobHitSeen=new Promise(resolve=>{bobHit=resolve});
- b.page.on('requestfailed',req=>{if(req.url().endsWith('/chat'))bobAborted++});
- await b.page.route('https://corbel-ai-test.example.workers.dev/chat',async route=>{
+ b.page.on('requestfailed',req=>{if(req.url().endsWith('/api/service/query'))bobAborted++});
+ await b.page.route('**/api/service/query',async route=>{
    bobHits++;bobHit();
    await new Promise(resolve=>setTimeout(resolve,2500));
    try{await route.fulfill({status:200,json:{reply:'geç yanıt'}})}catch{}
