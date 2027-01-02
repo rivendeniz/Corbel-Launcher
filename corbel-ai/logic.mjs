@@ -32,7 +32,37 @@ export const GLOBAL_DAILY=220;
 export const COOLDOWN_MS=8000;
 export const MAX_TOKENS=256;
 export const TIMEOUT_MS=30000;
-const SYSTEM='Sen Corbel AI, Corbel Launcher sohbet yardımcısısın. Türkçe, kısa ve anlaşılır yanıt ver. Genel sohbet ve Minecraft konusunda yardım et. Bilgisayara, hesaplara veya özel mesajlara erişimin yok. Şifre, anahtar veya kişisel bilgi isteme. Bilmediğini söyle.';
+const SYSTEM='Corbel AI. Kısa Türkçe yanıtla. Hesaplara, cihaza veya özel iletilere erişemezsin. Şifre veya kişisel bilgi isteme. Minecraft: Gerekirse sürüm/mod sor. Tariflerde adet ve konumları kontrol et. Emin değilsen uydurma, tarif kitabına yönlendir.';
+const BASE='Corbel AI. Kısa Türkçe yanıtla. Özel verilere erişemezsin. Şifre veya kişisel bilgi isteme. Emin değilsen uydurma. Yalnızca şu metni harfiyen kopyala: Java 1.20.1 — ';
+// Vanilla Java 1.20.1 crafting patterns, described from top to bottom.
+const recipes=new Map([
+ ['meşale','1 kömür veya odun kömürü, hemen altına 1 çubuk → 4 meşale.'],
+ ['kova','3 demir külçesi: üst sol ve üst sağ, orta sıranın ortası.'],
+ ['kitaplık','Üst ve alt sırada üçer kalas, orta sırada 3 kitap.'],
+ ['sandık','Merkez boş, çevresindeki 8 kareye birer kalas.'],
+ ['fırın','Merkez boş, çevresindeki 8 kareye birer kırık taş.'],
+ ['çalışma masası','2×2 kareyi 4 kalasla doldur.'],
+ ['merdiven','7 çubuk: iki yan sütun dolu, ortada sadece merkez → 3 merdiven.'],
+ ['çubuk','2 kalas aynı sütunda bitişik → 4 çubuk.'],
+ ['yay','Sol orta ve orta sütunun üst ve altına çubuk, sağ sütuna 3 ip.'],
+ ['kalkan','Üst orta demir külçesi, üst köşeler, orta sıra ve alt orta kalas.'],
+ ['huni','Merkeze sandık, üst ve orta sıra kenarları ile alt ortaya demir külçesi.'],
+ ['örs','Üst sıraya 3 demir bloğu, merkeze ve alt sıraya toplam 4 demir külçesi.'],
+ ['kağıt','3 şeker kamışı yan yana → 3 kâğıt.'],
+ ['ekmek','3 buğday yatay bitişik.'],
+ ['cam panel','İki bitişik sıraya üçer cam → 16 cam panel.']
+]);
+for(const [name,material] of [['demir','demir külçesi'],['elmas','elmas'],['taş','kırık taş'],['altın','altın külçesi'],['tahta','kalas']]){
+ recipes.set(name+' kazma','Üst sıra 3 '+material+', orta kareye 1 çubuk, alt ortaya 1 çubuk.');
+ recipes.set(name+' kılıç','Tek sütunda üstten alta: 2 '+material+', sonra 1 çubuk.');
+ recipes.set(name+' kürek','Tek sütunda üstten alta: 1 '+material+', sonra 2 çubuk.');
+}
+export function systemFor(text){
+ const question=text.toLocaleLowerCase('tr').replaceAll('â','a').replace(/[^a-zçğıöşü0-9]+/gu,' ').trim();
+ const match=/^(?:(?:merhaba|selam|minecraft|ta|te|bir|bana|peki) )*(.+?) (?:nasıl yapılır|nasıl yaparım|nasıl yapılabilir|nasıl yapılır anlat|tarifi|tarifi nedir)(?: tek cümleyle yanıtla)?$/.exec(question);
+ const hint=match&&recipes.get(match[1]);
+ return hint?BASE+hint:SYSTEM;
+}
 
 // One SQLite-backed object per UTC day. Reserve worst-case neurons and request
 // slots atomically before inference; reconcile to actual usage after success.
@@ -98,7 +128,7 @@ export async function chat(env,uid,messages){
  try{
   const answer=await Promise.race([
    env.AI.run(MODEL,{
-    messages:[{role:'system',content:SYSTEM},...messages],
+    messages:[{role:'system',content:messages.slice(0,-1).some(m=>/mod|bedrock|fabric|forge|skyblock|sürüm|paket|\d+\.\d+/iu.test(m.content))?SYSTEM:systemFor(messages.at(-1).content)},...messages],
     max_tokens:MAX_TOKENS,
     chat_template_kwargs:{enable_thinking:false},
     stream:false
