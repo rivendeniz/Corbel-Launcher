@@ -104,3 +104,32 @@ body:has(#together-open) .corbel-coop-fab {bottom:96px}
 #corbel-ai-page .ai-box{padding:16px;border:1px solid #b7bfff38;border-radius:20px;background:linear-gradient(150deg,#43367552,#091628b0);gap:10px}
 #corbel-ai-page .ai-box .corbel-feed{height:clamp(220px,46vh,420px)}
 #corbel-ai-page .ai-box>button{justify-self:end;font-size:12px}
+
+/* Short transitions shared by the desktop shell, dialogs and chat. */
+@keyframes corbel-panel-in {
+  from { opacity: 0; translate: 0 12px; scale: .986 }
+  to { opacity: 1; translate: 0 0; scale: 1 }
+}
+@keyframes corbel-row-in {
+  from { opacity: .18; translate: 0 6px }
+  to { opacity: 1; translate: 0 0 }
+}
+@keyframes corbel-dim-in { from { opacity: 0 } to { opacity: 1 } }
+@media (prefers-reduced-motion: no-preference) {
+  body dialog[open], body #modal-root .backdrop > .modal {
+    animation: corbel-panel-in 225ms cubic-bezier(.2,.78,.2,1) !important;
+  }
+  body dialog[open]::backdrop, body #modal-root .backdrop {
+    animation: corbel-dim-in 165ms ease-out !important;
+  }
+  body #toasts .toast, body details[open] > :not(summary),
+  :is(#together,#corbel-ai-page) .corbel-feed > p,
+  #together .corbel-inbox > section:not([hidden]) {
+    animation: corbel-row-in 175ms cubic-bezier(.22,.8,.26,1);
+  }
+  :is(#rail,#topbar,#view,#modal-root,dialog) :is(button,.tab,.tile,.rail-inst) {
+    transition: background-color 160ms, border-color 160ms, color 160ms, box-shadow 180ms, transform 165ms, scale 120ms ease-out;
+  }
+  :is(#rail,#topbar,#view,#modal-root,dialog) button:enabled:active { scale: .975 }
+  :is(#view,#modal-root,dialog) :is(input,textarea,select) { transition: border-color 150ms, box-shadow 150ms, background-color 150ms }
+}

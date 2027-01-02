@@ -128,7 +128,15 @@ function toast(msg, type = 'ok') {
 
 function openModal(title, content, actions = []) {
   const onKey = (e) => { if (e.key === 'Escape') close(); };
-  const close = () => { backdrop.remove(); document.removeEventListener('keydown', onKey); };
+  const close = () => {
+    if (backdrop.inert) return;
+    document.removeEventListener('keydown', onKey);
+    if (motionOff.matches || !backdrop.animate) return backdrop.remove();
+    backdrop.inert = true;
+    backdrop.style.pointerEvents = 'none';
+    const fade = backdrop.animate([{opacity: 1}, {opacity: 0}], {duration: 125, easing: 'ease-in'});
+    fade.onfinish = fade.oncancel = () => backdrop.remove();
+  };
   const backdrop = h('div', { class: 'backdrop', onmousedown: (e) => { if (e.target === backdrop) close(); } },
     h('div', { class: 'modal' }, h('h3', {}, title), content,
       actions.length ? h('div', { class: 'modal-actions' }, actions.map((a) =>
@@ -310,6 +318,19 @@ const NAV = [['browse', 'compass', 'Keşfet (Modrinth / CurseForge)'], ['console
   ['afk', 'gamepad', 'Parkur'], ['account', 'user', 'Hesap ve Discord']];
 let currentRoute = { name: 'home' };
 let routeSeq = 0;
+// Animate deliberate navigation only. Polling and list refreshes stay still.
+const motionOff = matchMedia('(prefers-reduced-motion: reduce)');
+const entrances = new WeakMap();
+function enterSurface(el, direction = 0) {
+  if (!el?.isConnected || !el.animate || motionOff.matches) return;
+  entrances.get(el)?.cancel();
+  const anim = el.animate([
+    { opacity: .38, translate: direction ? (direction * 14) + 'px 0' : '0 10px' },
+    { opacity: 1, translate: '0 0' }
+  ], { duration: direction ? 205 : 245, easing: 'cubic-bezier(.2,.78,.2,1)' });
+  anim.id = 'corbel-transition';
+  entrances.set(el, anim);
+}
 let lastRendered = null;
 
 async function loadInstances() {
@@ -456,13 +477,16 @@ async function route() {
   if (my !== routeSeq) return;
   const navigated = location.hash !== lastRendered;
   lastRendered = location.hash;
-  view.classList.remove('enter');
-  if (navigated) {
-    view.classList.add('enter');
-    setTimeout(() => view.classList.remove('enter'), 900);
-  }
+  const prevTab = [...view.querySelectorAll('.tabs .tab')].findIndex(t => t.classList.contains('active'));
   view.replaceChildren(...[nodes].flat(Infinity).filter((n) => n != null && n !== false));  // null -> "null" yazısı çiziyordu
   view.scrollTop = navigated ? 0 : top;
+  const nextTab = [...view.querySelectorAll('.tabs .tab')].findIndex(t => t.classList.contains('active'));
+  if (navigated) enterSurface(view);
+  else if (prevTab >= 0 && nextTab >= 0 && prevTab !== nextTab) {
+    const tabs = view.querySelector('.tabs');
+    for (let el = tabs.nextElementSibling; el; el = el.nextElementSibling)
+      enterSurface(el, Math.sign(nextTab - prevTab));
+  }
 }
 
 /* ---------------------------------------------------------------- oyun / instance */
@@ -580,7 +604,7 @@ async function pageHome() {
   hero.append(h('div', { class: 'dusk-sky', 'aria-hidden': 'true' }), info, playerModel());
   if (profiles.length > 1) {
     const arrow = (direction, label) => h('button', { title: label, 'aria-label': label,
-      onclick: () => selectProfile(index + direction) }, direction < 0 ? '‹' : '›');
+      onclick: () => { selectProfile(index + direction); enterSurface(info, direction); } }, direction < 0 ? '‹' : '›');
     hero.append(h('div', { class: 'profile-switch' },
       arrow(-1, en ? 'Previous profile' : 'Önceki profil'), counter,
       arrow(1, en ? 'Next profile' : 'Sonraki profil')));
@@ -1544,7 +1568,7 @@ async function pageProject(arg, q) {
     ...(info.gallery.length ? [['gallery', 'Galeri']] : [])];
   const draw = () => {
     tabsEl.replaceChildren(...TABS.map(([k, l]) => h('button', { class: 'tab' + (projTab === k ? ' active' : ''),
-      onclick: () => { projTab = k; draw(); } }, l)));
+      onclick: () => { const from = projTab; projTab = k; draw(); if (from !== k) enterSurface(content, Math.sign(TABS.findIndex(t => t[0] === k) - TABS.findIndex(t => t[0] === from))); } }, l)));
     content.replaceChildren(projTab === 'versions' ? versionsView()
       : projTab === 'gallery' ? galleryView() : h('div', { class: 'panel rich-wrap' }, richContent(info.body, info.body_format)));
   };
