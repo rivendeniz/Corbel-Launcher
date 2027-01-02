@@ -68,7 +68,7 @@ export function mountAI({user,node,inbox,standalone=false}){
     }catch(e){
       if(running!==ctrl)return;
       pending.remove();
-      note.textContent=({day:'Günlük ücretsiz kota doldu. Türkiye saatiyle 03.00’ten sonra tekrar dene.',personal:'Bugünkü 15 mesaj hakkın doldu.',slow:'Mesajlar arasında 8 saniye bekle.',auth:'Together oturumunu yenile.',message:'Mesajı kısalt.'})[e.message]||'Yanıt alınamadı. Bağlantını kontrol et ve tekrar dene.';
+      note.textContent=({day:'Günlük ücretsiz kota doldu. Türkiye saatiyle 03.00’ten sonra tekrar dene.',personal:'Bugünkü 20 mesaj hakkın doldu.',slow:'Mesajlar arasında 8 saniye bekle.',auth:'Together oturumunu yenile.',message:'Mesajı kısalt.'})[e.message]||'Yanıt alınamadı. Bağlantını kontrol et ve tekrar dene.';
     }finally{
       clearTimeout(timer);
       if(running===ctrl){running=null;draft.disabled=false;draft.oninput();if(!box.hidden)draft.focus()}

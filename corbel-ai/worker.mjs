@@ -1,5 +1,5 @@
 import {DurableObject} from 'cloudflare:workers';
-import {reserve} from './logic.mjs';
+import {reserve,reconcile} from './logic.mjs';
 import {handleFetch} from './http.mjs';
 export class DailyLimit extends DurableObject {
  async take(id,day){
@@ -8,6 +8,7 @@ export class DailyLimit extends DurableObject {
    if(Math.floor(Date.now()/86400000)!==day)return 'day';
    return s.transactionSync(()=>reserve(s.kv,id,Date.now()));
  }
+ async reconcile(cost){return this.ctx.storage.transactionSync(()=>reconcile(this.ctx.storage.kv,cost))}
  async closeDay(){await this.ctx.storage.put('closed',true)}
  async alarm(){await this.ctx.storage.deleteAll()}
 }

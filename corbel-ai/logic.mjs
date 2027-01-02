@@ -16,15 +16,63 @@ export function validate(messages){
  }
  return bytes<=2400;
 }
-// One SQLite-backed object per UTC day. Reserve before inference, including failures.
+
+// Gemma 4 on Workers Free. Rollback: use @cf/mistralai/mistral-small-3.1-24b-instruct
+// and the previous Worker version 4515836d-83b6-473a-a817-168057d8c823 if needed.
+export const MODEL='@cf/google/gemma-4-26b-a4b-it';
+// Prices from Cloudflare Workers AI pricing (neurons per million tokens).
+export const RATES={input:9091,output:27273};
+// Leave at least 2,000 of the account-wide 10,000 free daily neurons for other usage.
+export const DAILY_NEURONS=8000;
+// Worst case per request: 2400 message bytes + system prompt + template overhead as
+// tokens, plus 256 output tokens (thinking is disabled): 31.86 neurons; reserve 34.
+export const REQUEST_NEURONS=34;
+export const USER_DAILY=20;
+export const GLOBAL_DAILY=220;
+export const COOLDOWN_MS=8000;
+export const MAX_TOKENS=256;
+export const TIMEOUT_MS=30000;
+const SYSTEM='Sen Corbel AI, Corbel Launcher sohbet yardımcısısın. Türkçe, kısa ve anlaşılır yanıt ver. Genel sohbet ve Minecraft konusunda yardım et. Bilgisayara, hesaplara veya özel mesajlara erişimin yok. Şifre, anahtar veya kişisel bilgi isteme. Bilmediğini söyle.';
+
+// One SQLite-backed object per UTC day. Reserve worst-case neurons and request
+// slots atomically before inference; reconcile to actual usage after success.
+// Failed, timed-out or aborted attempts keep their reservation (no refund).
 export function reserve(s,id,now){
- const total=s.get('total')||0, user=s.get(id)||{count:0,last:0};
- if(s.get('closed')||total>=80)return 'day';
- if(user.count>=15)return 'personal';
- if(user.count&&now-user.last<8000)return 'slow';
- s.put('total',total+1);
+ const legacy=s.get('total')||0;
+ const requests=s.get('requests')??legacy;
+ const charged=s.get('neurons')??(legacy*REQUEST_NEURONS);
+ const user=s.get(id)||{count:0,last:0};
+ if(s.get('closed')||requests>=GLOBAL_DAILY||charged+REQUEST_NEURONS>DAILY_NEURONS)return 'day';
+ if(user.count>=USER_DAILY)return 'personal';
+ if(user.count&&now-user.last<COOLDOWN_MS)return 'slow';
+ s.put('requests',requests+1);
+ s.put('neurons',charged+REQUEST_NEURONS);
  s.put(id,{count:user.count+1,last:now});
  return 'ok';
+}
+export function reconcile(s,actual){
+ if(!Number.isFinite(actual)||actual<=0)return;
+ const cost=Math.max(1,Math.ceil(actual));
+ const legacy=s.get('total')||0;
+ const charged=s.get('neurons')??(legacy*REQUEST_NEURONS);
+ s.put('neurons',Math.max(0,charged+cost-REQUEST_NEURONS));
+}
+export function neuronCost(usage){
+ if(!usage||typeof usage!=='object')return null;
+ if(Number.isFinite(usage.neurons)&&usage.neurons>0)return Math.max(1,Math.ceil(usage.neurons));
+ const input=Number(usage.prompt_tokens),output=Number(usage.completion_tokens);
+ if(Number.isFinite(input)&&Number.isFinite(output)&&input>=0&&output>=0){
+  return Math.max(1,Math.ceil((input*RATES.input+output*RATES.output)/1e6));
+ }
+ return null;
+}
+export function replyText(answer){
+ if(typeof answer?.response==='string')return answer.response.trim();
+ const content=answer?.choices?.[0]?.message?.content;
+ return typeof content==='string'?content.trim():'';
+}
+function quotaError(e){
+ return e?.status===402||e?.status===429||/quota|neurons|daily limit|allocation exceeded/i.test(String(e?.message||''));
 }
 export async function chat(env,uid,messages){
  if(!validate(messages))return [400,{error:'message'}];
@@ -34,18 +82,31 @@ export async function chat(env,uid,messages){
  const counter=env.LIMIT.get(env.LIMIT.idFromName('day-'+day));
  const result=await counter.take(key,day);
  if(result!=='ok')return [429,{error:result}];
+ const timeout=Number.isFinite(env.AI_TIMEOUT_MS)&&env.AI_TIMEOUT_MS>0?env.AI_TIMEOUT_MS:TIMEOUT_MS;
+ let timer;
  try{
-   const answer=await env.AI.run('@cf/mistralai/mistral-small-3.1-24b-instruct',{
-    messages:[{role:'system',content:'Sen Corbel AI, Corbel Launcher sohbet yardımcısısın. Türkçe, kısa ve anlaşılır yanıt ver. Genel sohbet ve Minecraft konusunda yardım et. Bilgisayara, hesaplara veya özel mesajlara erişimin yok. Şifre, anahtar veya kişisel bilgi isteme. Bilmediğini söyle.'},...messages],
-    max_tokens:256,stream:false
-   });
-   if(typeof answer?.response!=='string'||!answer.response.trim())throw Error();
-   return [200,{reply:answer.response.trim()}];
+  const answer=await Promise.race([
+   env.AI.run(MODEL,{
+    messages:[{role:'system',content:SYSTEM},...messages],
+    max_tokens:MAX_TOKENS,
+    chat_template_kwargs:{enable_thinking:false},
+    stream:false
+   }),
+   new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(Error('timeout'),{timeout:true})),timeout)})
+  ]);
+  clearTimeout(timer);timer=null;
+  const reply=replyText(answer);
+  if(!reply)throw Error('empty');
+  const cost=neuronCost(answer?.usage);
+  if(cost!==null){try{await counter.reconcile(cost)}catch{}}
+  return [200,{reply}];
  }catch(e){
-   if([402,429].includes(e.status)||/quota|neurons|daily limit|allocation exceeded/i.test(e.message)){
-    await counter.closeDay();
-    return [429,{error:'day'}];
-   }
-   return [503,{error:'unavailable'}];
+  if(quotaError(e)){
+   try{await counter.closeDay()}catch{}
+   return [429,{error:'day'}];
+  }
+  return [503,{error:'unavailable'}];
+ }finally{
+  if(timer)clearTimeout(timer);
  }
 }

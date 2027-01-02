@@ -16,10 +16,16 @@ NASIL KULLANILIR
    Günlük sınıra gelindiğinde kutu nedenini yazar ve güvenli biçimde durur.
 
 SINIRLAR
-Oyuncu başına günde 15, toplamda günde 80 model isteği; istekler arasında
-8 saniye bekleme. Başarısız denemeler de sayılabilir. Günlük sayaç 00.00 UTC'de
-(Türkiye saatiyle 03.00) yenilenir. Cloudflare'in hesap genelindeki ücretsiz
-kotası daha önce tükenebilir; kota dolunca istek yapılmaz. Ücretli plana geçme.
+Model: @cf/google/gemma-4-26b-a4b-it (Google Gemma 4 26B A4B). Düşünme kapalı
+tutulur; yalnızca son yanıt gösterilir. Oyuncu başına günde 20, toplamda günde
+220 model isteği; istekler arasında 8 saniye bekleme. Sunucu her istek için en
+kötü durum 34 neuron ayırır ve başarılı yanıttan sonra gerçek giriş/çıkış
+kullanımıyla uzlaştırır. Worker'ın günlük 8.000 neuron sert sınırı vardır;
+10.000 ücretsiz neuronun 2.000'i diğer hesap kullanımı için ayrılır. Başarısız,
+zaman aşımına uğrayan veya iptal edilen denemelerde ayrılan pay korunur.
+Günlük sayaç 00.00 UTC'de (Türkiye saatiyle 03.00) yenilenir. Cloudflare'in
+hesap genelindeki ücretsiz kotası daha önce tükenebilir; kota dolunca istek
+yapılmaz. Ücretli plan veya otomatik ücretli yedek yoktur.
 
 GİZLİLİK
 Bu sekmedeki sohbetin son mesajları (en fazla 3 turluk geçmiş) yanıt için
