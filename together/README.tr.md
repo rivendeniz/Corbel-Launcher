@@ -31,7 +31,7 @@ Testler yalnız 127.0.0.1 üzerindeki 9099 ve 8087 portlarına bağlanır. Üret
 
 ## Yerel Rust portable farkları
 
-GitHub'daki tauri-3.0.0 dalı .NET servisli önizlemeyi içeriyor. native-portable.patch ayrı yerel Rust servisinin kaynak farkıdır. Önizlemeye uygulamayın. Yerel sürümde zaten uygulanmıştır. Uyumlu yerel kaynak için önce ortak web dosyalarını güncelleyin ve git apply --check ile kontrol edin.
+Güncel [Rust Portable kaynakları](https://github.com/rivendeniz/Corbel-Launcher/blob/tauri-3.0.0/rust-portable/README.md) aynı dalın ayrı klasöründedir. Kök dizin .NET servisli önizlemeyi içerir. native-portable.patch ayrı yerel Rust servisinin kaynak farkıdır. Önizlemeye uygulamayın. Yerel sürümde zaten uygulanmıştır. Uyumlu yerel kaynak için önce ortak web dosyalarını güncelleyin ve git apply --check ile kontrol edin.
 
 Windows portable sürümünde Ctrl+Shift+A ile admin paneli açılır. Mevcut PIN ve Windows yönetici anahtarı korunur. Ayarlardaki otomatik sürüm denetimi varsayılan olarak kapalıdır. Açıldığında üç dakikada bir GitHub yayınlarını kontrol eder. Yeni, kararlı, SHA-256 bilgisi olan 3.x Corbel-Launcher-X.Y.Z-Rust-Portable.zip paketini bildirir. Yayın sayfasından indirme ve kurulum kullanıcıya aittir. Eski Setup.exe dosyaları otomatik çalıştırılmaz.
 

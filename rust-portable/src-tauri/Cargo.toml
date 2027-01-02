@@ -1,0 +1,42 @@
+[package]
+name = "corbel-desktop"
+version = "3.0.0"
+edition = "2021"
+license = "GPL-3.0-only"
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+aes-gcm = '0.10'
+rsa = '0.9'
+rand = '0.8'
+pbkdf2 = '0.12'
+subtle = '2'
+serde = { version='1', features=['derive'] }
+
+anyhow = "1"
+tiny_http = "0.12"
+reqwest = { version = "0.12", features = ["blocking","json"] }
+url = "2"
+uuid = {version="1",features=["v4"]}
+base64 = "0.22"
+md-5 = "0.10"
+sha1 = "0.10"
+sha2 = "0.10"
+zip = { version="2",default-features=false,features=["deflate"] }
+tempfile = "3"
+flate2 = "1"
+fastnbt = "2"
+chrono = "0.4"
+windows-sys = { version="0.61",features=["Win32_Security_Cryptography","Win32_Foundation"] }
+serde_json = "1"
+tauri = { version = "2", features = ["custom-protocol"] }
+tungstenite = "0.28.0"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = true
+

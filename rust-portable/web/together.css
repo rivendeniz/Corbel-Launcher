@@ -1,0 +1,22 @@
+#together-open,#together button,#together input {font:600 13px/1.4 "Segoe UI",sans-serif;border-radius:12px;border:1px solid #ffffff36;padding:9px 14px;background:#27324b;color:#effaff}
+#together-open,#together button {cursor:pointer}
+#together-open {position:fixed;bottom:46px;right:22px;z-index:901;background:linear-gradient(120deg,#15455d,#34345c);box-shadow:0 5px 18px #0004}
+#together-open:hover,#together button:hover {background:#265376}
+#together {margin:auto;width:min(510px,90vw);max-height:80vh;overflow:auto;padding:26px;border-radius:24px;border:1px solid #ffffff30;background:linear-gradient(145deg,#192741,#111525);color:#f1f6ff;box-shadow:0 30px 90px #0008;font:14px/1.5 "Segoe UI",sans-serif}
+#together::backdrop {background:#080c19af}
+#together h2 {margin:0 0 22px;font-size:22px}
+#together > button {float:right}
+#together section,#together article {display:grid;gap:12px}
+#together div {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#together input {min-width:0;flex:1;background:#0b1428;user-select:text}
+#together button:first-child {color:#95ebff}
+#together button:disabled {opacity:.5}
+#together small {color:#bfd1e8;font-size:13px;overflow-wrap:anywhere;user-select:text}
+#together article {border-top:1px solid #ffffff25;padding:13px 0}
+#together output {color:#ffda9f}
+body:has(#together-open) .corbel-coop-fab {bottom:96px}
+#together .corbel-feed {display:block;max-height:200px;overflow-y:auto;background:#0a1528;border-radius:10px;padding:0 10px;user-select:text;overflow-wrap:anywhere;white-space:pre-wrap}
+#together .corbel-feed strong {color:#95ebff}
+#together select {max-width:240px;color:#f3f7ff;background:#27324b;border:1px solid #ffffff36;padding:8px;border-radius:9px}
+#together section:empty,#together div:empty,#together output:empty {display:none}
+#together code {user-select:text;color:#a0ffd9}

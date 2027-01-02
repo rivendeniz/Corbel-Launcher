@@ -143,6 +143,22 @@ page.on('pageerror',err=>console.error(err.message.slice(0,100)));
  await b.page.getByText('<b>hello</b>',{exact:false}).first().waitFor();
  await a.page.getByText(/Son okuma/).waitFor();
  console.log('chat + read OK');
+ await b.btn('Sohbeti kapat');
+ await b.page.context().setOffline(true);
+ try{
+   await a.page.waitForTimeout(2200);
+   const draft=a.page.getByPlaceholder('Mesaj yaz');
+   await draft.fill('offline-delivery-check');
+   await a.btn('Gönder');
+   await a.page.waitForFunction(()=>document.querySelector('[placeholder="Mesaj yaz"]')?.value==='');
+ }finally{await b.page.context().setOffline(false)}
+ await b.btn('Mesaj');
+ const delivered=b.page.getByText('offline-delivery-check',{exact:false});
+ await delivered.first().waitFor({timeout:25000});
+ await b.btn('Sohbeti kapat');await b.btn('Mesaj');
+ await delivered.first().waitFor();
+ await b.page.getByText('<b>hello</b>',{exact:false}).first().waitFor();
+ console.log('Offline delivery and history after reopen OK');
  await a.btn('Sesli ara');
  await a.page.waitForTimeout(800);await b.page.getByText('Alice arıyor').waitFor();
  for(const x of [a,b])assert.equal(await x.page.evaluate(()=>window.captures),0);

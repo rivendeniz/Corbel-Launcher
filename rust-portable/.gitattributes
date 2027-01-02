@@ -1,0 +1,2 @@
+* -text whitespace=cr-at-eol
+web/together.js -text -whitespace linguist-generated=true

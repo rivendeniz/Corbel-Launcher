@@ -1,7 +1,8 @@
-﻿CORBEL TOGETHER | Windows • İki arkadaş için
+CORBEL TOGETHER | Windows • İki arkadaş için
 
-1. ZIP'i sağ tıkla → Tümünü Ayıkla. Uygulama-Rust klasörünü bütün olarak tut.
-   Yayımlanan Rust Portable ZIP'inde Firebase istemci ayarları hazırdır.
+1. Rust Setup → Kur → Son → Corbel Launcher Rust. ZIP gerekmez.
+   Portable ZIP kullanıyorsan Tümünü Ayıkla ve Uygulama-Rust klasörünü bütün tut.
+   Her iki Rust paketinde de Firebase istemci ayarları hazırdır.
    web klasörünü koru. Yönetici anahtarı, parola veya özel anahtar paylaşma.
 2. Corbel Launcher.exe → Corbel Together → Kayıt ol. Ayrı bir parola kullan.
    E-postanı doğrula → Doğruladım → profilini oluştur. İkiniz ayrı hesap kullanın.

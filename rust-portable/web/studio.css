@@ -1,0 +1,141 @@
+*{scrollbar-width:none!important}
+*::-webkit-scrollbar,*::-webkit-scrollbar-button{display:none!important;width:0!important;height:0!important}
+:root{--veil:color-mix(in srgb,var(--player-color) 10%,#171f35);--frost:color-mix(in srgb,var(--veil) 76%,transparent)}
+html[data-layout] body .app:not(:has(#view[data-page="home"])){
+ background:linear-gradient(125deg,color-mix(in srgb,var(--veil) 92%,transparent),#15182c91),var(--landscape) center/cover!important;
+}
+body .app #view:not([data-page="home"]){background:transparent!important}
+body .app #view:not([data-page="home"]) :is(.panel,.admin-kpi,.tile,.afk-levels,.afk-skins,.console),body #modal-root .modal{
+ background:linear-gradient(130deg,#ffffff0d,transparent),var(--frost)!important;
+ backdrop-filter:blur(22px) saturate(125%);border:1px solid #ffffff29!important;border-radius:19px!important;box-shadow:0 14px 36px #0d102225!important}
+body #view .afk-canvas{border-radius:18px;outline:2px solid var(--player-tint);box-shadow:0 12px 45px #0c122766}
+body :is(#view,#modal-root) :is(.btn.primary,.afk-levels button.active,.afk-skins button.on,.layout-picks button[aria-pressed="true"]){background:var(--player-tint)!important;color:#101a2a!important;border-color:transparent!important;box-shadow:none!important}
+body .app #rail .active{box-shadow:inset 3px 0 var(--player-tint)!important}
+body :is(button,input):focus-visible{outline:2px solid var(--player-tint)!important;outline-offset:3px}
+.appearance-controls,.layout-picks{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.appearance-controls{justify-content:space-between;margin-bottom:16px}
+.my-photo[hidden]{display:none!important}
+body .landscape-option[aria-pressed=true]{outline:2px solid var(--player-tint);outline-offset:2px}
+html[data-layout=compact] body #view[data-page=home] .player-hero{min-height:240px!important;padding:24px 36px!important}
+html[data-layout=compact] #view .player-model{transform:scale(.66);transform-origin:bottom}
+html[data-layout=compact] body #view .library-head+.grid{grid-template-columns:repeat(auto-fill,minmax(235px,1fr))!important;gap:8px}
+html[data-layout=panorama] body #view[data-page=home] .player-hero{min-height:55vh!important;background:linear-gradient(90deg,#101328db,transparent 65%),var(--landscape) center/cover!important}
+html[data-layout=panorama] .player-model,html[data-layout=focus] .player-model{display:none!important}
+html[data-layout=focus] body #view[data-page=home] .player-hero{justify-content:center;min-height:48vh;background:#15192b50!important;backdrop-filter:blur(6px)}
+html[data-layout=focus] #view .hero-info{text-align:center}
+html[data-layout=focus] #view .hero-info>div{justify-content:center}
+html[data-layout=arcade] body .app #view :is(.tile,.panel,.btn,.player-hero,.tile-art){border-radius:5px!important;box-shadow:0 4px 0 #0b102d80!important}
+html[data-layout=arcade] #view :is(h1,h2,h3,.tile-name){font-family:Consolas,monospace!important;letter-spacing:1px!important}
+html[data-layout=arcade] #view .player-hero{border-bottom:4px solid var(--player-tint)!important}
+body .app #view :is(.afk-levels,.afk-skins){padding:10px 14px;gap:8px;flex-wrap:wrap}
+body .app #view :is(.afk-lv.on,.afk-sk.on){background:var(--player-tint)!important;border-color:var(--player-tint)!important;color:#10182a!important;box-shadow:none!important}
+body .app #view .afk-key kbd{background:var(--frost)!important;color:var(--player-tint)!important}
+html[data-layout] body .app #view .afk-wrap{padding:8px!important}
+html[data-layout] body .app #view .afk-wrap:fullscreen{padding:0!important;background:#11172a!important}
+body .app #view:has(.park-tools) .page-head{margin:0 0 10px!important;align-items:center}
+body .app #view:has(.park-tools) .page-head h1{font-size:28px!important}
+body .app #view:has(.park-tools) .page-head .sub{display:none}
+.park-tools{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px;position:relative;z-index:3}
+body .app #view .park-tools .afk-levels{margin:0!important;padding:6px!important}
+.park-picker summary{cursor:pointer;list-style:none;background:var(--frost);padding:12px 18px;border:1px solid #ffffff30;border-radius:14px;font-weight:600;color:var(--player-tint)}
+.park-picker summary:after{content:' ⌄';padding-left:10px}
+body .app #view .park-picker .afk-skins{position:absolute;right:0;top:100%;width:min(510px,90vw);background:var(--veil)!important;box-shadow:0 18px 55px #090d2266!important}
+.park-picker .afk-skins-lbl{display:none}
+body .app #view .afk-wrap:not(:fullscreen):not(.afk-max) .afk-canvas{max-width:min(1152px,calc(max(275px,100vh - 370px)*16/9))!important}
+body .app #view .afk-wrap:not(:fullscreen):not(.afk-max){width:fit-content;max-width:100%;margin:auto}
+@media(max-width:1050px){.park-tools{flex-wrap:wrap}.park-picker summary{font-size:12px}}
+body #view .cf-private{display:flex;align-items:center;gap:8px;color:var(--player-tint);margin:0;font-size:13px}
+body #view .cf-key-form .input{width:100%;background:#0e182b55!important;border:1px solid #ffffff38!important;border-radius:13px;padding:14px!important}
+.cf-key-form .row-actions{display:flex;gap:8px;flex-wrap:wrap}
+body #view .clickable img.thumb{object-fit:contain;padding:3px;box-sizing:border-box;border-radius:12px;background:#ffffff0d}
+html[data-layout=island] body #view[data-page=home] .player-hero{background:transparent!important;border:none!important;box-shadow:none!important;padding:18px!important}
+html[data-layout=island] body #view .player-hero .hero-info{padding:25px 30px;background:var(--frost);border-radius:30px;border:1px solid #ffffff46;box-shadow:inset 0 1px #fff3,0 12px 45px #0c11264d;backdrop-filter:blur(26px) saturate(155%)}
+html[data-layout=cinema] body #view[data-page=home] .player-hero{min-height:clamp(330px,52vh,650px);align-items:flex-end!important;background:linear-gradient(0deg,#10172deb,transparent 90%),var(--landscape) center 40%/cover!important;padding:32px!important}
+html[data-layout=cinema] #view .player-hero .player-model{right:12%;bottom:15%}
+html[data-layout=cinema] #view .player-hero h3{font-size:clamp(32px,4vw,65px)!important}
+html[data-layout=mono] body #view[data-page=home] .player-hero{min-height:215px!important;background:var(--frost)!important;padding:28px!important;backdrop-filter:blur(20px)}
+html[data-layout=mono] #view .player-hero :is(.dusk-sky,.player-model){display:none!important}
+html[data-layout=mono] body #view .library-head+.grid{display:grid!important;grid-template-columns:1fr!important;gap:6px}
+html[data-layout=mono] body #view .library-head+.grid .tile{grid-template-columns:46px minmax(0,1fr) 40px;padding:9px 16px!important}
+html[data-layout=mono] body #view .library-head+.grid .tile-art{width:44px!important;height:44px!important}
+/* Shared center line for the library controls and the profile grid. */
+body .app #view[data-page=home] .library-head,
+body .app #view[data-page=home] .library-head+.grid{
+ width:100%!important;max-width:1240px!important;box-sizing:border-box;margin-inline:auto!important;
+}
+body .app #view[data-page=home] .library-head{
+ display:flex;align-items:center;gap:10px;margin-block:22px 14px!important;padding:0!important
+}
+body .app #view[data-page=home] .library-head h2{display:flex;align-items:center;gap:10px;margin:0 auto 0 0!important;font-size:22px;letter-spacing:-.45px}
+body #view .library-head h2 .count{margin:0!important;display:grid;place-items:center;min-width:26px;height:25px;font-size:12px;border-radius:10px;color:var(--player-tint)}
+body .app #view .library-head :is(.profile-search,.btn){height:40px!important;box-sizing:border-box;border-radius:14px!important;box-shadow:inset 0 1px #fff1!important}
+body .app #view .library-head .profile-search{width:clamp(160px,18vw,255px);min-width:0}
+body .app #view .library-head .profile-search input{width:100%;min-width:0}
+body .app #view .library-head .btn:last-child{background:var(--player-tint)!important;color:#13192a!important;border-color:transparent!important}
+body .app #view[data-page=home] .library-head+.grid{gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(288px,100%),1fr))}
+html[data-layout=mono] body .app #view[data-page=home] .library-head+.grid{grid-template-columns:1fr!important}
+body .app #view .library-head+.grid .tile{min-width:0;box-sizing:border-box}
+body .app #view .library-head+.grid .tile.picked .tile-play{background:var(--player-tint)!important;color:#13192a!important}
+body .app #view .library-head+.grid .tile-play{position:static;inset:auto;place-self:center;z-index:2;pointer-events:auto}
+body #modal-root .fps-list{max-height:min(46vh,435px);overflow-y:auto}
+@media(max-width:1120px){body .app #view .library-head button.profile-options{width:40px;padding:0!important;font-size:0!important;gap:0;justify-content:center}}
+
+/* Profile library */
+html body .app #view[data-page=home] .library-head+.grid{
+ display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))!important;
+ gap:16px!important;align-items:stretch;margin-top:0!important
+}
+html body .app #view[data-page=home] .library-head+.grid .tile{
+ grid-template-columns:60px minmax(0,1fr) 46px!important;
+ grid-template-rows:1fr 1fr!important;gap:4px 16px!important;
+ align-items:center!important;padding:17px 20px!important;min-height:98px!important;
+ border:1px solid #ffffff30!important;border-top-color:#ffffff49!important;border-radius:21px!important;
+ background:linear-gradient(125deg,#ffffff17,transparent 68%),color-mix(in srgb,var(--veil) 69%,transparent)!important;
+ box-shadow:inset 0 1px #ffffff12,0 7px 22px #090b231c!important;position:relative;
+}
+html body .app #view[data-page=home] .library-head+.grid .tile.picked{
+ border-color:color-mix(in srgb,var(--player-tint) 58%,transparent)!important;
+ background:linear-gradient(115deg,color-mix(in srgb,var(--player-color) 16%,transparent),transparent 77%),var(--frost)!important
+}
+html body .app #view[data-page=home] .library-head+.grid .tile:hover{border-color:var(--player-tint)!important;filter:brightness(1.09)}
+html body .app #view[data-page=home] .library-head+.grid .tile-art{grid-area:1/1/3/2!important;width:60px!important;height:60px!important;place-self:center!important;border-radius:16px!important}
+html body .app #view[data-page=home] .library-head+.grid .tile-name{grid-area:1/2/2/3!important;font-size:17px!important;line-height:1.25}
+html body .app #view[data-page=home] .library-head+.grid .tile-meta{grid-area:2/2/3/3!important;font-size:13px!important;line-height:1.4;color:#dae0f1!important}
+html body .app #view[data-page=home] .library-head+.grid .tile-play{
+ grid-area:1/3/3/4!important;place-self:center!important;position:static!important;transform:none!important;
+ width:44px!important;height:44px!important;display:grid!important;place-items:center!important;
+ inset:auto!important;margin:0!important;padding:0!important;box-sizing:border-box;cursor:pointer
+}
+html body .app #view[data-page=home] .library-head+.grid .tile-play svg{margin:0 0 0 2px!important}
+html[data-layout=mono] body .app #view[data-page=home] .library-head+.grid{grid-template-columns:1fr!important}
+html[data-layout=compact] body .app #view[data-page=home] .library-head+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))!important;gap:9px!important}
+html:is([data-layout=compact],[data-layout=mono]) body .app #view[data-page=home] .library-head+.grid .tile{min-height:74px!important;padding:9px 13px!important;grid-template-columns:46px minmax(0,1fr) 44px!important;gap:2px 10px!important}
+html:is([data-layout=compact],[data-layout=mono]) body .app #view[data-page=home] .library-head+.grid .tile-art{width:44px!important;height:44px!important}
+html[data-layout=arcade] body .app #view[data-page=home] .library-head+.grid .tile{border-radius:5px!important}
+.mod-image{object-fit:contain!important;flex-shrink:0}
+.mod-emblem{display:grid!important;place-items:center;flex-shrink:0;background:linear-gradient(145deg,hsl(var(--hue) 66% 55%),hsl(var(--hue) 65% 27%))!important;box-shadow:inset 0 1px #ffffff63}
+.mod-emblem span{display:grid;width:61%;aspect-ratio:1;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr)}
+.mod-emblem i.lit{background:#fff}
+/* Additional layouts */
+html[data-layout=fjord] body .app #view[data-page=home] .player-hero{background:linear-gradient(270deg,#05162add,transparent 72%),var(--landscape) center/cover!important;justify-content:flex-end!important}
+html[data-layout=fjord] #view .player-hero .hero-info{width:54%;text-align:left}
+html[data-layout=fjord] #view .player-model{right:auto;left:12%}
+html[data-layout=fjord] #view .profile-switch{left:20px;right:auto}
+html[data-layout=paper] body .app #view[data-page=home] .player-hero{background:linear-gradient(115deg,#b6d9ef54,#89a6cc09),#14283e64!important;backdrop-filter:blur(26px) saturate(160%);border:1px solid #fff6!important}
+html[data-layout=paper] body .app #view[data-page=home] .library-head+.grid .tile{background:linear-gradient(145deg,#c3e9ff3f,#24314e77)!important;backdrop-filter:blur(24px)}
+html[data-layout=split] body .app #view[data-page=home] .player-hero{background:linear-gradient(112deg,var(--veil) 49%,transparent 49.15%),var(--landscape) center/cover!important}
+html[data-layout=split] #view .player-hero .hero-info{max-width:48%}
+html[data-layout=split] #view .player-hero h3{font-size:clamp(28px,3vw,48px)!important}
+html[data-layout=split] #view .player-hero .stats{flex-wrap:wrap}
+html[data-layout=deck] body .app #view[data-page=home] .player-hero{min-height:260px!important;padding:24px 40px!important}
+html[data-layout=deck] #view .player-model{display:none}
+html[data-layout=deck] body .app #view[data-page=home] .library-head+.grid .tile{grid-template-rows:76px auto auto!important;grid-template-columns:1fr 46px!important;gap:5px!important}
+html[data-layout=deck] body .app #view[data-page=home] .library-head+.grid .tile-art{grid-area:1/1/2/3!important;justify-self:start!important}
+html[data-layout=deck] body .app #view[data-page=home] .library-head+.grid .tile-name{grid-area:2/1/3/2!important}
+html[data-layout=deck] body .app #view[data-page=home] .library-head+.grid .tile-meta{grid-area:3/1/4/2!important}
+html[data-layout=deck] body .app #view[data-page=home] .library-head+.grid .tile-play{grid-area:2/2/4/3!important}
+@media(max-width:1130px){
+ html:is([data-layout=fjord],[data-layout=split]) #view .player-hero .hero-info{width:70%;max-width:74%}
+ html[data-layout=fjord] #view .player-model{display:none}
+ html[data-layout=split] body .app #view[data-page=home] .player-hero{background:linear-gradient(108deg,var(--veil) 62%,transparent 62.15%),var(--landscape) center/cover!important}
+}

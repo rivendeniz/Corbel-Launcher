@@ -1,0 +1,30 @@
+# Corbel Launcher Rust 3.0.0 · Windows x64
+
+Bu dizin masaüstündeki Rust Portable kaynaklarını içerir. Üst dizindeki Tauri ve .NET önizlemesi ayrı bir derlemedir. Eski portable yamalarını yeniden uygulamayın.
+
+## Kurulum
+
+[Windows için Rust Setup](https://github.com/rivendeniz/Corbel-Launcher/releases/download/rust-portable-v3.0.0-preview.f1592fb/Corbel-Launcher-3.0.0-Rust-Setup.exe) dosyasını açın. **Kur → Son** adımlarından sonra **Corbel Launcher Rust** kısayolunu kullanın. Yönetici izni gerekmez. Uygulama kullanıcıya ait yerel Programs klasörüne kurulur. Mevcut Rust sürümüyle aynı profili kullanır. İki kopyayı aynı anda çalıştırmayın. Eski sürümün web klasörüne özel Firebase ayarları koyduysanız yeni kurulum bunları otomatik taşımaz.
+
+Alternatif olarak ZIP dosyasını tamamen ayıklayıp **Uygulama-Rust → Corbel Launcher.exe** yolunu izleyin. [İki farklı ağda dünya paylaşımı](../together/ARKADAS.txt).
+
+Kurucunun SHA-256 değeri
+
+    9948f5a5910e998ea22320be2bd30d8ca605140949bb83f931f8484520baa539
+
+## Kaynaktan doğrulama
+
+Windows x64 üzerinde Rust MSVC, Visual Studio C++ Build Tools ve WebView2 gerekir. Bu sürüm Windows API ve DPAPI kullanır. Linux hedefi desteklenmez.
+
+1. Bu dizinden PowerShell ile `cargo test --locked --manifest-path src-tauri/Cargo.toml` çalıştırın.
+2. Yayın derlemesinden önce yerel yolların çıkışa gömülmesini önleyin.
+
+```powershell
+$env:RUSTFLAGS = "--remap-path-prefix=$HOME=/build --remap-path-prefix=$PWD=/src"
+cargo build --locked --release --manifest-path src-tauri/Cargo.toml
+```
+
+3. Boş bir `payload` klasörüne derlenen `src-tauri/target/release/corbel-desktop.exe` dosyasını `Corbel Launcher.exe` adıyla koyun. Bu dizindeki `web`, üst dizindeki `mods` ve dağıtım için hazırlanmış ARKADAS.txt ile TURN.txt dosyalarını ekleyin. `web/together.local.json` yalnızca mevcut Together projesinin üç açık Firebase istemci alanını içermelidir. Yönetici bilgisi, hesap dosyası, test ayarı veya TURN sırrı eklemeyin.
+4. Inno Setup 6 ile `ISCC.exe setup.iss` çalıştırın. Her yayın öncesinde içeriği karşılaştırın. Bu ön sürümün kurucusu doğrulanmış ZIP içeriğini kullanır. Yeniden derlenen EXE ile bit düzeyinde eşitlik doğrulanmamıştır.
+
+Together kaynakları üst dizindeki `together` altında bulunur. Arayüzü yeniden derlediğinizde üst dizindeki `web/together.js` çıktısını bu dizindeki `web/together.js` ile de eşitleyin.

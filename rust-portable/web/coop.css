@@ -1,0 +1,195 @@
+.corbel-coop-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 46px;
+  z-index: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  background: rgba(12, 20, 34, 0.86);
+  color: #e8f8fc;
+  font: 600 13px/1 system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+.corbel-coop-fab:hover {
+  transform: translateY(-1px);
+  border-color: rgba(34, 211, 238, 0.72);
+  background: rgba(18, 32, 52, 0.94);
+}
+.corbel-coop-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #64748b;
+}
+.corbel-coop-dot.live {
+  background: #22d3ee;
+  box-shadow: 0 0 8px #22d3ee;
+}
+.corbel-coop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background: rgba(3, 8, 18, 0.68);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.corbel-coop-overlay[hidden] {
+  display: none;
+}
+.corbel-coop-modal {
+  width: min(820px, 96vw);
+  max-height: 86vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(10, 18, 32, 0.95);
+  color: #f1f5f9;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+.corbel-coop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+.corbel-coop-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.corbel-coop-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  display: grid;
+  gap: 14px;
+}
+.corbel-coop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
+}
+.corbel-coop-card {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.corbel-coop-card h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #bae6fd;
+  letter-spacing: 0.02em;
+}
+.corbel-coop-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.corbel-coop-input {
+  flex: 1;
+  min-width: 120px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(2, 6, 23, 0.6);
+  color: #f8fafc;
+  font-size: 13px;
+  outline: none;
+}
+.corbel-coop-input:focus {
+  border-color: #22d3ee;
+}
+.corbel-coop-btn {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(30, 41, 59, 0.85);
+  color: #f1f5f9;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.corbel-coop-btn:hover {
+  border-color: rgba(34, 211, 238, 0.6);
+}
+.corbel-coop-btn.primary {
+  background: linear-gradient(135deg, #0891b2, #22d3ee);
+  color: #04131c;
+  border-color: transparent;
+}
+.corbel-coop-btn.danger {
+  border-color: rgba(244, 63, 94, 0.5);
+  color: #fda4af;
+}
+.corbel-coop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.45);
+  font-size: 12px;
+}
+.corbel-coop-muted {
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 0;
+}
+.corbel-coop-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(34, 211, 238, 0.14);
+  color: #67e8f9;
+}
+.corbel-coop-badge.off {
+  background: rgba(100, 116, 139, 0.22);
+  color: #cbd5e1;
+}
+.corbel-coop-code {
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(2, 6, 23, 0.72);
+  color: #67e8f9;
+  border: 1px solid rgba(34, 211, 238, 0.25);
+  word-break: break-all;
+}
+.corbel-coop-toast {
+  font-size: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(34, 211, 238, 0.12);
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  color: #cffafe;
+}
+.corbel-coop-toast.err {
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.4);
+  color: #fecdd3;
+}

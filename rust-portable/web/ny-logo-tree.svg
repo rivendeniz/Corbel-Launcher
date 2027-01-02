@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -210 1244 1244" width="1024" height="1024">
+<defs>
+  <linearGradient id="tile" x1="0.1" y1="0" x2="0.9" y2="1">
+    <stop offset="0" stop-color="#14233f"/>
+    <stop offset="1" stop-color="#070d1c"/>
+  </linearGradient>
+  <radialGradient id="aura" cx="0.5" cy="0.5" r="0.55">
+    <stop offset="0" stop-color="#22d3ee" stop-opacity=".28"/>
+    <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="ring" x1="0.1" y1="0.05" x2="0.9" y2="0.95">
+    <stop offset="0" stop-color="#6bffdc"/>
+    <stop offset="0.5" stop-color="#27d6f2"/>
+    <stop offset="1" stop-color="#2a8cff"/>
+  </linearGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity=".55"/>
+    <stop offset="0.5" stop-color="#fff" stop-opacity=".06"/>
+    <stop offset="1" stop-color="#fff" stop-opacity=".3"/>
+  </linearGradient>
+  <linearGradient id="cTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eafff5"/><stop offset="1" stop-color="#8bf5c8"/></linearGradient>
+  <linearGradient id="cL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34e3a4"/><stop offset="1" stop-color="#14a37a"/></linearGradient>
+  <linearGradient id="cR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16b886"/><stop offset="1" stop-color="#0a6b57"/></linearGradient>
+  <filter id="blur" filterUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><feGaussianBlur stdDeviation="26"/></filter>
+  <clipPath id="sq"><rect x="52" y="52" width="920" height="920" rx="232"/></clipPath>
+</defs>
+
+<!-- tile -->
+<rect x="52" y="52" width="920" height="920" rx="232" fill="url(#tile)"/>
+<g clip-path="url(#sq)">
+  <rect x="52" y="52" width="920" height="920" fill="url(#aura)"/>
+  <path d="M52 52 H972 V330 C760 250 520 330 52 300 Z" fill="#fff" opacity=".05"/>
+</g>
+<rect x="58" y="58" width="908" height="908" rx="226" fill="none" stroke="url(#rim)" stroke-width="6"/>
+
+<!-- C: açık altıgen halka (blok silueti) -->
+<path d="M763 367 L512 222 L261 367 L261 657 L512 802 L763 657" fill="none" stroke="#22d3ee" stroke-opacity=".55" stroke-width="104" stroke-linejoin="round" stroke-linecap="round" filter="url(#blur)"/>
+<path d="M763 367 L512 222 L261 367 L261 657 L512 802 L763 657" fill="none" stroke="url(#ring)" stroke-width="100" stroke-linejoin="round" stroke-linecap="round"/>
+
+<!-- merkezde zümrüt küp -->
+<g transform="translate(572 512)">
+  <polygon points="0,-88 76,-44 0,0 -76,-44" fill="url(#cTop)"/>
+  <polygon points="-76,-44 0,0 0,88 -76,44" fill="url(#cL)"/>
+  <polygon points="76,-44 0,0 0,88 76,44" fill="url(#cR)"/>
+  <polygon points="0,-88 76,-44 76,44 0,88 -76,44 -76,-44" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linejoin="round"/>
+</g>
+
+<!-- ışıltı -->
+<path d="M818 208 l9 30 30 9 -30 9 -9 30 -9 -30 -30 -9 30 -9z" fill="#fff" opacity=".9"/>
+<g id="ny-deco"><g clip-path="url(#sq)"><path d="M0 30H1024V92C985 122 945 88 905 112C852 144 800 96 742 120C690 138 650 98 600 122C540 146 500 102 440 126C390 144 340 102 290 126C230 152 180 106 120 122C80 132 40 104 0 92Z" fill="#fff"/><path d="M0 78C40 90 80 118 120 108C180 92 230 138 290 112C340 90 390 130 440 112C500 90 540 130 600 108C650 86 690 124 742 106C800 82 852 130 905 98C945 76 985 108 1024 78V92C985 122 945 88 905 112C852 144 800 96 742 120C690 138 650 98 600 122C540 146 500 102 440 126C390 144 340 102 290 126C230 152 180 106 120 122C80 132 40 104 0 92Z" fill="#cfe0f5" opacity=".8"/></g><g transform="translate(790 610)"><ellipse cx="110" cy="338" rx="110" ry="14" fill="#02040f" opacity=".35"/><rect x="94" y="296" width="32" height="44" rx="4" fill="#6b3f1d"/><polygon points="4,304 216,304 110,150" fill="#0f7a4f"/><polygon points="24,222 196,222 110,84" fill="#139a5f"/><polygon points="48,148 172,148 110,16" fill="#1bb872"/><path d="M110 150L64 210Q110 196 156 210Z" fill="#fff" opacity=".9"/><path d="M110 84L58 150Q110 134 162 150Z" fill="#fff" opacity=".9"/><path d="M110 16L74 62Q110 52 146 62Z" fill="#fff" opacity=".9"/><circle cx="60" cy="262" r="11" fill="#ff4d6a"/><circle cx="57" cy="259" r="3.4" fill="#fff" opacity=".7"/><circle cx="150" cy="276" r="11" fill="#ffd166"/><circle cx="147" cy="273" r="3.4" fill="#fff" opacity=".7"/><circle cx="110" cy="232" r="11" fill="#7dd3fc"/><circle cx="107" cy="229" r="3.4" fill="#fff" opacity=".7"/><circle cx="84" cy="178" r="11" fill="#ffd166"/><circle cx="81" cy="175" r="3.4" fill="#fff" opacity=".7"/><circle cx="140" cy="190" r="11" fill="#ff4d6a"/><circle cx="137" cy="187" r="3.4" fill="#fff" opacity=".7"/><circle cx="112" cy="118" r="11" fill="#7dd3fc"/><circle cx="109" cy="115" r="3.4" fill="#fff" opacity=".7"/><path d="M110.0 -30.0L115.3 -15.3L130.9 -14.8L118.6 -5.2L122.9 9.8L110.0 1.0L97.1 9.8L101.4 -5.2L89.1 -14.8L104.7 -15.3Z" fill="#ffd166" stroke="#fff1c2" stroke-width="3"/></g><path d="M90 868 Q90 900 122 900 Q90 900 90 932 Q90 900 58 900 Q90 900 90 868Z" fill="#fff1c2" opacity="1"/><path d="M990 156 Q990 190 1024 190 Q990 190 990 224 Q990 190 956 190 Q990 190 990 156Z" fill="#ffd166" opacity="1"/></g>
+</svg>

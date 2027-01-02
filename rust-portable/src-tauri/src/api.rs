@@ -1,0 +1,286 @@
+use super::*;
+use tiny_http::{Header, Request, Response};
+fn header<'a>(r: &'a Request, k: &'static str) -> &'a str {
+    r.headers()
+        .iter()
+        .find(|h| h.field.equiv(k))
+        .map(|h| h.value.as_str())
+        .unwrap_or("")
+}
+fn send(r: Request, code: u16, mime: &str, data: Vec<u8>) {
+    let mut out = Response::from_data(data).with_status_code(code);
+    for (k, v) in [
+        ("Content-Type", mime),
+        ("Cache-Control", "no-store"),
+        ("X-Content-Type-Options", "nosniff"),
+        ("Referrer-Policy", "no-referrer"),
+        ("X-Frame-Options", "DENY"),
+    ] {
+        out.add_header(Header::from_bytes(k, v).unwrap())
+    }
+    let _ = r.respond(out);
+}
+pub fn serve(mut r: Request, s: &Shared, app: &tauri::AppHandle, port: u16, token: &str) {
+    let host = format!("127.0.0.1:{port}");
+    let origin = header(&r, "Origin");
+    if header(&r, "Host") != host || !origin.is_empty() && origin != format!("http://{host}") {
+        return send(r, 403, "text/plain", vec![]);
+    }
+    let path = r.url().to_string();
+    let (route, qs) = path.split_once('?').unwrap_or((&path, ""));
+    let query: Map = url::form_urlencoded::parse(qs.as_bytes())
+        .into_owned()
+        .collect();
+    let post = r.method().as_str() == "POST";
+    if !post && r.method().as_str() != "GET" {
+        return send(r, 405, "text/plain", vec![]);
+    }
+    let Some(path) = route.strip_prefix("/api/") else {
+        let result = (|| -> Result<(&str, Vec<u8>)> {
+            let web = s.base.join("web");
+            if route == "/" {
+                return Ok((
+                    "text/html; charset=utf-8",
+                    fs::read_to_string(web.join("index.html"))?
+                        .replace("__RIVEN_TOKEN__", token)
+                        .into_bytes(),
+                ));
+            }
+            let file = if let Some(p) = library::image(s, route)? {
+                p
+            } else {
+                game::rel(&web, route.trim_start_matches('/'))?
+            };
+            let mime = match file.extension().and_then(|x| x.to_str()).unwrap_or("") {
+                "json" if route == "/together.local.json" => "application/json",
+                "css" => "text/css",
+                "js" => "application/javascript",
+                "svg" => "image/svg+xml",
+                "png" => "image/png",
+                "jpg" | "jpeg" => "image/jpeg",
+                "webp" => "image/webp",
+                "mp4" => "video/mp4",
+                "webm" => "video/webm",
+                "woff2" => "font/woff2",
+                _ => bail!("404"),
+            };
+            Ok((mime, fs::read(file)?))
+        })();
+        return match result {
+            Ok((m, d)) => send(r, 200, m, d),
+            Err(_) => send(r, 404, "text/plain", vec![]),
+        };
+    };
+    if header(&r, "X-Riven-Token") != token {
+        return send(r, 403, "text/plain", vec![]);
+    }
+    let result = (|| -> Result<Value> {
+        let b = if post {
+            let mut buf = vec![];
+            let max = if path == "appearance/photo" {
+                12_000_000
+            } else {
+                1_000_000
+            };
+            r.as_reader().take(max + 1).read_to_end(&mut buf)?;
+            ensure!(buf.len() as u64 <= max, "İstek büyük");
+            if buf.is_empty() {
+                json!({})
+            } else {
+                serde_json::from_slice(&buf)?
+            }
+        } else {
+            json!({})
+        };
+        ensure!(b.is_object(), "JSON");
+        if path.starts_with("admin/") || path == "presence/settings" {
+            let mut params = b;
+            if path == "admin/github" && !post {
+                params["force"] = json!(query.get("force").is_some_and(|v| v == "1"));
+            }
+            return admin::route(s, path, post, &params, header(&r, "X-Admin-Token"));
+        }
+        if post && path == "together/turn" {
+            return turn::handle(&s.home, &b);
+        }
+        if post && path.starts_with("together/") {
+            return s.world.lock().unwrap().web(path, &b, port);
+        }
+        if path.starts_with("coop/") {
+            return coop::route(s, path, post, &b);
+        }
+        route_api(s, app, path, post, &query, &b)
+    })();
+    let (code, val) = match result {
+        Ok(v) => (200, v),
+        Err(e) => (
+            if e.to_string() == "Yönetici girişi gerekli" {
+                403
+            } else {
+                400
+            },
+            json!({"error":e.to_string()}),
+        ),
+    };
+    send(r, code, "application/json", val.to_string().into_bytes());
+}
+fn state(s: &State, q: &Map) -> Value {
+    let c = s.cfg();
+    let acc = account::info(s);
+    let l = s.live.lock().unwrap();
+    let count = l
+        .idx
+        .saturating_sub(q.get("since").and_then(|x| x.parse().ok()).unwrap_or(0))
+        .min(l.logs.len());
+    json!({"status":l.status,"progress":l.progress,"preparing":l.preparing,"running":l.running,"account":acc,"logs":&l.logs[l.logs.len()-count..],"log_idx":l.idx,
+ "layout":c["layout"],"has_photo":s.home.join("wallpaper.jpg").is_file(),"landscape":c["tauri_landscape"].as_str().unwrap_or("dusk"),"theme":c["theme"].as_str().unwrap_or("aqua"),"accent":c["accent"],"lang":c["lang"].as_str().unwrap_or("tr"),"ny_cfg":c["ny_cfg"].as_str().unwrap_or(""),"game_theme":c["riven_theme"].as_str().unwrap_or("auto"),
+ "ui_accent":c["ui_accent"].as_str().unwrap_or("#22d3ee"),"ui_glass":c["ui_glass"].as_u64().unwrap_or(62),"ui_hud":c["ui_hud"]!=false,"ui_presets":[["turkuaz","Turkuaz","#22d3ee"],["okyanus","Okyanus","#38bdf8"],["gul","Gül","#fb7185"]],
+ "app_version":"3.0.0","update":updates::status(s,&c),"crash":null})
+}
+fn route_api(
+    s: &Shared,
+    app: &tauri::AppHandle,
+    path: &str,
+    post: bool,
+    q: &Map,
+    b: &Value,
+) -> Result<Value> {
+    let c = s.cfg();
+    match (post, path) {
+        (false, "state") => return Ok(state(s, q)),
+        (false, "win/info") => return Ok(json!({"native":true,"os":"windows"})),
+        (_, p) if p.starts_with("win/") => {
+            let cmd = match (post, &p[4..]) {
+                (false, "bounds") => "bounds",
+                (true, "bounds") => "set_bounds",
+                (true, x @ ("close" | "maximize" | "minimize" | "drag")) => x,
+                _ => bail!("Pencere işlemi"),
+            };
+            let win = app.get_webview_window("main").context("Pencere yok")?;
+            if let Some(v) = dispatch(&win, json!({"cmd":cmd,"body":b}))? {
+                return Ok(v);
+            }
+        }
+        (true, "bye") => {}
+        (_, "fps-boost") => return market::fps(s, post, b),
+        (false, "curseforge/search") | (true, "curseforge/key" | "curseforge/install") => {
+            return curse::route(s, path, q, b)
+        }
+        (false, "project/info") if q.get("source").is_some_and(|v| v == "curseforge") => {
+            return curse::route(s, path, q, b)
+        }
+        (true, "project/version") if b["source"] == "curseforge" => {
+            return curse::route(s, path, q, b)
+        }
+        (false, "modrinth/search" | "project/info")
+        | (true, "modrinth/install" | "project/version" | "modpack/install") => {
+            return market::route(s, path, q, b)
+        }
+        (false, "versions") => return game::versions(s),
+        (false, "forge/supported") => {
+            return Ok(
+                json!({"versions":game::installed(s).iter().filter_map(|id|id.split_once("-forge").map(|p|p.0.to_owned())).collect::<Vec<_>>()}),
+            )
+        }
+        (false, "account") => return Ok(account::info(s)),
+        (true, p) if p.starts_with("account/") => return account::route(s, &p[8..], b),
+        (false, "account/device-status") => return account::route(s, "device-status", b),
+        (true, "appearance/layout") => {
+            let mode = text(&b["mode"]);
+            ensure!(
+                matches!(
+                    mode,
+                    "glass"
+                        | "focus"
+                        | "compact"
+                        | "panorama"
+                        | "arcade"
+                        | "island"
+                        | "cinema"
+                        | "mono"
+                        | "fjord"
+                        | "paper"
+                        | "split"
+                        | "deck"
+                ),
+                "Düzen"
+            );
+            s.config(|c| c["layout"] = json!(mode))?;
+        }
+        (post, "appearance/photo") => {
+            use base64::{engine::general_purpose::STANDARD, Engine};
+            let path = s.home.join("wallpaper.jpg");
+            if post {
+                let data = STANDARD.decode(text(&b["image"]))?;
+                ensure!(
+                    data.starts_with(&[255, 216, 255]) && data.ends_with(&[255, 217]),
+                    "JPEG gerekli"
+                );
+                save(&path, &data)?;
+                s.config(|c| c["tauri_landscape"] = json!("custom"))?;
+            } else {
+                return Ok(json!({"image":STANDARD.encode(fs::read(path)?)}));
+            }
+        }
+        (true, "landscape") if b["scene"] == "custom" && s.home.join("wallpaper.jpg").is_file() => {
+            s.config(|c| c["tauri_landscape"] = json!("custom"))?;
+        }
+        (true, "landscape") => {
+            let id = clean(text(&b["scene"]))?;
+            ensure!(
+                s.base
+                    .join("web/landscapes")
+                    .join(format!("{id}.png"))
+                    .is_file(),
+                "Manzara yok"
+            );
+            s.config(|c| c["tauri_landscape"] = json!(id))?;
+            return Ok(json!({"landscape":id}));
+        }
+        (true, "theme") => {
+            s.config(|c| {
+                c["theme"] = b["theme"].clone();
+                if b["theme"] == "custom" {
+                    c["accent"] = b["color"].clone()
+                }
+            })?;
+        }
+        (true, "lang") => s.config(|c| c["lang"] = b["lang"].clone())?,
+        (true, "gametheme") => s.config(|c| c["riven_theme"] = b["mode"].clone())?,
+        (true, "gameui") => s.config(|c| {
+            for k in ["accent", "glass", "hud"] {
+                if !b[k].is_null() {
+                    c[format!("ui_{k}")] = b[k].clone()
+                }
+            }
+        })?,
+        (true, "nycfg") => s.config(|c| c["ny_cfg"] = b["cfg"].clone())?,
+        (true, "open-link" | "open-external") => account::open(text(&b["url"]))?,
+
+        (_, "update/settings") => {
+            if post {
+                let enabled = b["enabled"].as_bool().context("Güncelleme ayarı")?;
+                s.config(|cfg| cfg["rust_update_checks"] = json!(enabled))?;
+                *s.updates.lock().unwrap() = Value::Null;
+            }
+            return Ok(updates::status(s,&s.cfg()));
+        }
+        (true, p) if p.starts_with("skins/") => return extras::skin(s, p, b),
+        (true, "friends" | "friends/remove") => return extras::friends(s, path, b),
+        (false, "diagnose") => return Ok(extras::diagnose(s)),
+        (true, "discord") => s.config(|c| {
+            c["discord"] = json!({"enabled":b["enabled"]==true,"show_name":b["show_name"]==true})
+        })?,
+        (false, "discord") => {
+            return Ok(
+                json!({"enabled":c["discord"]["enabled"]==true,"connected":s.live.lock().unwrap().discord,"show_name":c["discord"]["show_name"]==true}),
+            )
+        }
+        (false, "curseforge/status") => {
+            return Ok(json!({"configured":s.home.join("cf_key.bin").exists()}))
+        }
+        (false, "modpack/status") => return Ok(s.live.lock().unwrap().job.clone()),
+        _ => return library::route(s, path, post, q, b),
+    }
+    Ok(json!({"ok":true}))
+}

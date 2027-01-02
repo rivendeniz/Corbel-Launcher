@@ -1,0 +1,9 @@
+/* ===== Corbel Minecraft arka planı (mcscene.js) ===== */
+.bg.mc { background: #070d1c !important; }
+.bg.mc .blob, .bg.mc .aurora, .bg.mc .grid-floor, .bg.mc .hg-orbs, .bg.mc .hg-beam, .bg.mc .b3 { display: none !important; }
+.bg.mc::before { display: block !important; opacity: .05; }
+/* kenarlara hafif vinyet: cam paneller ve yazılar okunaklı kalsın */
+.bg.mc::after { display: block !important; background: radial-gradient(130% 100% at 50% 38%, transparent 52%, rgba(2,6,16,.55)); }
+.bg.mc #scene { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 1 !important; z-index: 0; image-rendering: pixelated; animation: mcIn 1s ease-out both; }
+@keyframes mcIn { from { filter: brightness(1.6); opacity: 0; } to { filter: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bg.mc #scene { animation: none; } }
