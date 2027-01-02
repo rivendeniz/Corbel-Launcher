@@ -46,5 +46,10 @@ Yalnız güvendiğin kişilere davet gönder.
 Xirsys Free yalnız geliştirme ve test içindir. Hesap başına 500 MB/ay.
 Kota dolunca aktarma aylık yenilenmeye kadar durur. İlk 30 gün sonrası tek
 test bölgesi kalır. Ücretli plana geçme. https://xirsys.com/pricing
-İki ayrı internet hattında gerçek Minecraft testi ve kişisel anahtarınla
-ilk doğrulama henüz yapılmadı.
+Bu sürümde gerçek iki ayrı internet hattında Minecraft oyunu, gerçek iki
+cihazda sesli arama, canlı Xirsys P2P/TURN aktarımı, davet, yeniden bağlanma
+ve mesajlaşma henüz doğrulanmadı. Yalnızca emülatör, iki Edge oturumu, sanal
+mikrofon ve yerel Rust TCP yankı testi yapıldı; yerel yankı testi çok
+oyunculu kabul testi değildir. Kişisel Xirsys anahtarınla canlı doğrulama ve
+kota testi de yapılmadı. ARKADAS.txt içindeki “İki ayrı internet hattında
+kontrol” adımlarını kendi hesabınla uygula.

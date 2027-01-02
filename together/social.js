@@ -1,17 +1,33 @@
 import {chatGuard} from './chat-guard.js';
 import {activeTurn,packOffer,unpackOffer,splitCandidates} from './turn.js';
 import {doc,collection,query,orderBy,limit,onSnapshot,serverTimestamp,writeBatch,
-  setDoc,runTransaction,deleteDoc} from 'firebase/firestore';
+  getDoc,setDoc,runTransaction,deleteDoc} from 'firebase/firestore';
 
 export async function sendText(db,link,uid,body) {
   body=body.trim();
   if(!body || body.length>1500)throw Error('length');
   const message=doc(collection(link,'messages'));
+  const clockRef=doc(link,'clocks',uid);
+  const current=await getDoc(clockRef);
+  const old=current.exists()?current.data():null;
+  const hasHistory=!!old&&Number.isInteger(old.n)&&old.n>=1&&old.n<=15
+    &&Array.isArray(old.bodies)&&old.bodies.length===15
+    &&!!old.times&&typeof old.times==='object'
+    &&Array.from({length:15},(_,i)=>'t'+i).every(k=>k in old.times);
+  const times={t0:serverTimestamp()};
+  for(let i=1;i<15;i++)times['t'+i]=hasHistory?old.times['t'+(i-1)]??null:null;
+  const clock={
+    at:serverTimestamp(),mid:message.id,
+    n:hasHistory?Math.min(old.n+1,15):1,
+    bodies:[body,...(hasHistory?old.bodies.slice(0,14):Array(14).fill(''))],
+    times
+  };
   const batch=writeBatch(db);
-  batch.set(doc(link,'clocks',uid),{at:serverTimestamp(),mid:message.id});
+  batch.set(clockRef,clock);
   batch.set(message,{v:1,sender:uid,body,at:serverTimestamp()});
   await batch.commit();
 }
+
 export function phase(db,ref,sid,phase,fields={}) {
   return runTransaction(db,async tx=>{
     const current=await tx.get(ref);

@@ -11,6 +11,7 @@ export function mountAI({user,node,inbox,standalone=false}){
     box.querySelector('textarea')?.focus();
   };
   const close=()=>{
+    reset();
     box.hidden=true;
     toggle.setAttribute('aria-expanded','false');
   };
@@ -75,5 +76,5 @@ export function mountAI({user,node,inbox,standalone=false}){
   };
   form.append(draft,send);
   box.append(node('small','Yalnızca bu sohbetteki son iletiler Cloudflare’a gider. Şifre veya kişisel bilgi paylaşma. Yanıtlar hatalı olabilir.'),feed,note,form,clear);
-  return {reset,open,dispose(){running?.abort();running=null}};
+  return {reset,open,close,dispose(){reset();box.hidden=true;toggle.setAttribute('aria-expanded','false')}};
 }

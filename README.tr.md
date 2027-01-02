@@ -28,7 +28,7 @@ Masaüstü sürümü yalnızca **Windows (Setup.exe)** içindir.
 | --- | --- |
 | Windows | Rust/Tauri masaüstü arayüzü. Kaynaktan derleme adımları aşağıda. Kurmadan önce sürüm numarasını kontrol edin. |
 | Yılbaşı | 1 Ocak 2027 İstanbul saatiyle gece yarısında sayaç kalıcı kutlamaya dönüşür. Diğer temalarda kutlama üst çubukta görünür. Sistem hareket tercihi dikkate alınır. Test için `node tests/newyear.cjs` çalıştırın. |
-| Linux | Doğrulanmış paket yok. Windows süreç ve WebView entegrasyonu taşınmalı. |
+| Linux | Doğrulanmış paket yok. Bu sürüm Windows API, DPAPI ve WebView2 kullanır; Linux hedefi/derlemesi desteklenmez ve taşınmamıştır. |
 | Corbel Together | Doğrulanmış e-posta, özel istekler ve arkadaş yönetimi. [Firebase Spark kurulumu](together/README.tr.md). Özel sohbet ve birebir WebRTC sesli arama. Deneysel Fabric 26.1.2 dünya paylaşımı ayrı Windows Rust portable derlemesini gerektirir. Bu önizlemenin servisinde Rust tüneli yoktur. |
 
 Together ayrı bir Firebase projesi kullanır. Sosyal hesap Minecraft lisansını doğrulamaz. Oyun ve ses trafiğini Firestore üzerinden aktarmayın.
@@ -78,12 +78,19 @@ için `together/firestore.rules` ve `together/README.tr.md` dosyasına bakın.
   4 saniye bekletilerek eklenir. Geliştirme kotasını kontrol edin. Kalan kota belirsizse testi durdurun. Ayrıntı: `together/TURN.txt`.
 - **Rust Setup ve Portable ZIP** aynı Windows sürümünü içerir. Görünüm → Otomatik ile saat takibini açın. Şehir kaydederseniz Open-Meteo hava durumu da kullanılır. Elle seçilen fotoğraf veya manzara sabit kalır.
 - **Together** oturumu Windows kullanıcı profilinde DPAPI ile saklanır. Ortak bilgisayarda Çıkış yap düğmesini kullanın.
-- **Corbel AI (ön izleme)**: Doğrulanmış Together üyeleri ayrı Cloudflare hesabı veya API anahtarı girmeden AI sohbetini kullanır. Dünya paylaşımı düğmesinin üstündeki küçük maskota bastığınızda yalnızca Corbel AI sohbetinin bulunduğu ayrı bir sayfa açılır; Together paneli açılmaz. Alternatif olarak Together içindeki **✦ Corbel AI** düğmesini kullanabilirsiniz. Resmi paket projenin Cloudflare Worker sunucusuna bağlanır; yalnızca bu sohbetteki son iletiler yanıt üretmek için gönderilir. Oyuncu başına günde 15, toplamda günde 80 istek ve istekler arasında 8 saniye bekleme uygulanır. Sınıra gelince sohbet güvenli biçimde durur ve nedeni yazar. Sunucu sohbet metnini saklamaz; panel geçmişi temizlenene, kapatılana veya çıkış yapılana kadar yalnızca bellekte kalır. Şifre veya kişisel bilgi yazmayın; yanıtlar hatalı olabilir. Oyuncular için ek kurulum gerekmez. Ayrıntılar: `PRIVACY.md`, `corbel-ai/Rehber.txt`.
-- **Doğrulanmış / doğrulanmamış**: Arkadaşlık, mesajlaşma, sesli arama ve
-  TURN relay akışı emülatör ve kayıtlı TURN erişimiyle test edilmiştir. Corbel AI canlı sunucuda yetkisiz erişim reddi, gerçek model yanıtı ve kota/soğuma yanıtıyla doğrulanmıştır. İki
-  farklı şehirden iki gerçek Minecraft istemcisiyle oyun henüz
-  doğrulanmamıştır; bu nedenle sürüm **ön sürüm (prerelease)** olarak
-  yayımlanır, stable olarak işaretlenmez.
+- **Corbel AI (ön izleme)**: Doğrulanmış Together üyeleri ayrı Cloudflare hesabı veya API anahtarı girmeden AI sohbetini kullanır. Dünya paylaşımı düğmesinin üstündeki küçük maskota bastığınızda yalnızca Corbel AI sohbetinin bulunduğu ayrı bir sayfa açılır; Together paneli açılmaz. Alternatif olarak Together içindeki **✦ Corbel AI** düğmesini kullanabilirsiniz. Resmi paket projenin Cloudflare Worker sunucusuna bağlanır; yalnızca bu sohbetteki son iletiler yanıt üretmek için gönderilir. Oyuncu başına günde 15, toplamda günde 80 istek ve istekler arasında 8 saniye bekleme uygulanır. Sınıra gelince sohbet güvenli biçimde durur ve nedeni yazar. Sunucu sohbet metnini saklamaz; geçmiş yalnızca bellekte tutulur. Sayfayı Kapat veya ESC ile kapatmak, Sohbeti temizle'ye basmak, Çıkış yapmak ya da Together içindeki ✦ Corbel AI kutusunu veya Together panelini kapatmak geçmişi siler ve sürmekte olan isteği iptal eder. Şifre veya kişisel bilgi yazmayın; yanıtlar hatalı olabilir. Oyuncular için ek kurulum gerekmez. Ayrıntılar: `PRIVACY.md`, `corbel-ai/Rehber.txt`.
+- **Doğrulanmış / doğrulanmamış**: Doğrulama, arkadaşlık, engelleme,
+  mesajlaşma ve sohbet hız/yinelenme kuralları; yerel Firebase emülatörleri,
+  doğrudan Firestore REST çağrıları, Edge üzerinde iki oturum, sanal mikrofon
+  ve Rust TCP yankı testiyle sınandı. AI sayfası/panel içi AI açma-kapama,
+  ESC, çıkış ve istek iptali emülatörde doğrulandı; AI canlı sunucuda
+  yetkisiz erişim reddi, gerçek model yanıtı, gövde sınırı ve kota/soğuma
+  yanıtıyla sınandı. Gerçek iki farklı ağda/şehirde Minecraft oyunu, gerçek
+  iki cihazda sesli arama, canlı Xirsys P2P/TURN aktarımı, davet, yeniden
+  bağlanma ve mesajlaşma; Microsoft hesabı girişi, Linux derlemesi ve uzun
+  süreli Cloudflare ücretsiz kota stresi **henüz doğrulanmadı**. Yerel TCP
+  yankı testi çok oyunculu kabul testi değildir. Bu nedenle sürüm **ön sürüm
+  (prerelease)** olarak yayımlanır, stable olarak işaretlenmez.
 - Aynı anda tek misafir veya tek sesli arama desteklenir. Özel mesajlar
   uçtan uca şifreli değildir. Ortak bilgisayarda çıkış düğmesini kullanın.
 - Güvenlik: `web/together.local.json` içindeki Firebase *istemci* yapılandırması

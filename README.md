@@ -14,7 +14,7 @@ Corbel Launcher is an open-source Minecraft launcher for Windows. Keep different
 | --- | --- |
 | Windows | Rust/Tauri desktop shell. Build from source below. Check the release number before installing. |
 | New Year | At midnight on 1 January 2027 in Istanbul, the countdown becomes a persistent greeting. Other themes show it in the header. Motion follows the system preference. Check with `node tests/newyear.cjs`. |
-| Linux | No verified package. Windows process and WebView integration still need porting. |
+| Linux | No verified package or build. This preview uses Windows APIs, DPAPI and WebView2; Linux support has not been ported. |
 | Corbel Together | Verified email accounts, private requests and friend management. [Firebase Spark setup (TR)](together/README.tr.md). Private text chat and one-to-one WebRTC calls. The separate native Windows portable build adds experimental Fabric 26.1.2 world sharing. This preview service lacks the Rust tunnel. |
 
 Together uses a separate Firebase project. Its social identity does not establish a Minecraft license. Keep game and voice traffic out of Firestore.
@@ -87,11 +87,19 @@ Authentication and Cloud Firestore (separate Together project, Spark). See
   candidates are tried first and remote TURN candidates are held back about
   4 seconds, added only if no direct path works. Check the free development quota before testing relay traffic. Stop if the remaining allowance is unclear.
 - **Rust Setup and Portable ZIP** contain the same Windows build. Appearance → Automatic follows local time. A saved city enables Open-Meteo. Selecting a picture turns automatic changes off. Together restores your session on this Windows account. Use Sign out on shared computers.
-- **Corbel AI (preview)**: verified Together members can chat with the assistant without a separate Cloudflare account or API key. Click the small mascot above the **Dünya paylaşımı** button to open a dedicated Corbel AI page with only the chat (Together stays closed); alternatively use **✦ Corbel AI** inside Together. The official build connects to the project's Cloudflare Worker; only the most recent messages of the current chat are sent to generate a reply. Limits apply per player and per day (15 and 80 model requests, 8-second pause); when a limit is reached the box stops safely and shows the reason. Chat text is not stored by the proxy, and the panel history stays in memory until cleared, closed or signed out. Do not send passwords or personal data; answers can be wrong. Player setup: none. Maintainer and privacy notes: `corbel-ai/Rehber.txt`, `PRIVACY.md`.
-- **Verified / not verified**: friends, messaging, voice and the TURN relay
-  flow were tested with the emulator and a registered TURN ticket. A real
-  game session with two Minecraft clients in different cities has not been
-  verified yet, so this is published as a **prerelease**, never as stable.
+- **Corbel AI (preview)**: verified Together members can chat with the assistant without a separate Cloudflare account or API key. Click the small mascot above the **Dünya paylaşımı** button to open a dedicated Corbel AI page with only the chat (Together stays closed); alternatively use **✦ Corbel AI** inside Together. The official build connects to the project's Cloudflare Worker; only the most recent messages of the current chat are sent to generate a reply. Limits apply per player and per day (15 and 80 model requests, 8-second pause); when a limit is reached the box stops safely and shows the reason. Chat text is not stored by the proxy, and history stays only in memory. Closing the AI page with Kapat or ESC, pressing clear, signing out, or closing the inline AI box or Together panel clears history and aborts any pending request. Do not send passwords or personal data; answers can be wrong. Player setup: none. Maintainer and privacy notes: `corbel-ai/Rehber.txt`, `PRIVACY.md`.
+- **Verified / not verified**: verification, friendship, blocking, messaging
+  and chat rate/duplicate rules were checked with local Firebase emulators,
+  direct Firestore REST calls, two Edge sessions, a virtual microphone and the
+  Rust TCP echo test. AI page and inline AI open/close, ESC, sign-out and
+  request abort were verified in the emulator; the live AI Worker was checked
+  for unauthenticated rejection, a real model reply, body limits and
+  quota/cooldown responses. Real Minecraft gameplay across two separate
+  networks/cities, two-device voice calls, live Xirsys P2P/TURN relay,
+  invite, reconnect and messaging; Microsoft account sign-in, a Linux build
+  and long-running Cloudflare free-quota stress **have not been verified**.
+  The local TCP echo test is not a multiplayer acceptance test. For these
+  reasons this stays a **prerelease**, never marked stable.
 - One guest or one voice call at a time. Private messages are not
   end-to-end encrypted.
 - The Firebase values in `web/together.local.json` are public *client*

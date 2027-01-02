@@ -18,11 +18,19 @@ Minecraft panoramaları yalnızca yerel oyun önbelleğinde varsa görünür. Pa
 
 ## Corbel AI
 
-Doğrulanmış Together hesabı olan oyuncu, Dünya paylaşımı düğmesinin üstündeki küçük maskota bastığında yalnızca Corbel AI sohbetini içeren ayrı bir sayfa açılır; Together paneli açılmaz. Alternatif olarak Together içindeki **✦ Corbel AI** düğmesi sohbeti panel içinde açar. Ayrı Cloudflare hesabı, API anahtarı, model indirmesi veya kurulum gerekmez. Resmi paket `https://corbel-ai-8a2e019aa5fd.corbel-launcher.workers.dev` sunucusuna bağlıdır. Kota sınırları (oyuncu başına günde 15, toplamda 80 istek, 8 saniye bekleme) dolduğunda sohbet güvenli biçimde durur. Yalnızca sohbetin son iletileri Cloudflare üzerinden modele gönderilir; şifre veya kişisel bilgi paylaşmayın. Sohbet geçmişi panel belleğinde tutulur.
+Doğrulanmış Together hesabı olan oyuncu, Dünya paylaşımı düğmesinin üstündeki küçük maskota bastığında yalnızca Corbel AI sohbetini içeren ayrı bir sayfa açılır; Together paneli açılmaz. Alternatif olarak Together içindeki **✦ Corbel AI** düğmesi sohbeti panel içinde açar. Ayrı Cloudflare hesabı, API anahtarı, model indirmesi veya kurulum gerekmez. Resmi paket `https://corbel-ai-8a2e019aa5fd.corbel-launcher.workers.dev` sunucusuna bağlıdır. Kota sınırları (oyuncu başına günde 15, toplamda 80 istek, 8 saniye bekleme) dolduğunda sohbet güvenli biçimde durur. Yalnızca sohbetin son iletileri Cloudflare üzerinden modele gönderilir; şifre veya kişisel bilgi paylaşmayın. Sohbet geçmişi yalnızca panel belleğinde tutulur; sayfayı Kapat/ESC ile kapatmak, temizlemek, çıkış yapmak veya Together içindeki kutu/paneli kapatmak geçmişi siler ve sürmekte olan isteği iptal eder.
+
+## Otomatik TURN (yalnız ev sahibi)
+
+Bazı ağlarda doğrudan P2P bağlantısı kurulamaz. Ev sahibi, Xirsys Free hesabındaki `corbel` kanalının Dynamic ident/secret değerlerini bir kez Together → TURN ayarları ekranına girer; değerler Windows DPAPI ile bu bilgisayarda saklanır, misafir TURN ayarı yapmaz. Davet kabul edilince 180 saniyelik geçici TURN erişimi otomatik alınır. Varsayılan bağlantı yöntemi Otomatik'tir. Adım adım kurulum ve kota sınırları: [TURN.txt](../together/TURN.txt).
+
+## Doğrulama sınırları
+
+Yerel Firebase emülatörleri, doğrudan Firestore REST kuralları, iki Edge oturumu, sanal mikrofon ve Rust TCP yankı testi çalıştırıldı. Bu testler gerçek çok oyunculu kabul testi değildir. Gerçek iki farklı ağda/şehirde Minecraft oyunu, gerçek iki cihazda sesli arama, canlı Xirsys P2P/TURN aktarımı, davet, yeniden bağlanma ve mesajlaşma henüz doğrulanmadı. Windows WebView2 mikrofon izni, Microsoft hesabı girişi ve uzun süreli kota stresi de ayrıca sınanmalıdır.
 
 ## Kaynaktan doğrulama
 
-Windows x64 üzerinde Rust MSVC, Visual Studio C++ Build Tools ve WebView2 gerekir. Bu sürüm Windows API ve DPAPI kullanır. Linux hedefi desteklenmez.
+Windows x64 üzerinde Rust MSVC, Visual Studio C++ Build Tools ve WebView2 gerekir. Bu sürüm Windows API, DPAPI ve WebView2 kullanır; Linux hedefi/derlemesi desteklenmez ve doğrulanmamıştır. Linux desteği için işletim sistemi süreç, anahtar saklama ve WebView katmanları taşınmalıdır.
 
 1. Bu dizinden PowerShell ile `cargo test --locked --manifest-path src-tauri/Cargo.toml` çalıştırın.
 2. Yayın derlemesinden önce yerel yolların çıkışa gömülmesini önleyin.

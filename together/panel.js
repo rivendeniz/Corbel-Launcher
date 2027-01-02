@@ -49,7 +49,11 @@ export function start(config,body,panel,iceServers,ai) {
     return n;
   };
   function clear() {resetAI?.reset?.();resetAI?.dispose?.();resetAI=null;epoch++;stop?.();stop=null;body.replaceChildren();msg.textContent=''}
-  panel.addEventListener('close',()=>{aiRequested=false;if(!session)clear()});
+  panel.addEventListener('close',()=>{
+    aiRequested=false;
+    resetAI?.close?.();
+    if(!session)clear();
+  });
   panel.addEventListener('corbel-ai',()=>{if(resetAI)resetAI.open();else aiRequested=true});
 
   /* Dedicated Corbel AI page: a separate dialog with only the AI chat.
@@ -80,6 +84,11 @@ export function start(config,body,panel,iceServers,ai) {
     aiMsg.textContent='';
   }
   if(ai)ai.panel.addEventListener('close',clearAI);
+  auth.onAuthStateChanged(user=>{
+    if(user)return;
+    clearAI();
+    if(ai?.panel.open)ai.panel.close();
+  });
   async function aiVerify(){
     await sendEmailVerification(auth.currentUser);
     aiMsg.textContent='Doğrulama e-postası gönderildi.';
@@ -134,6 +143,7 @@ export function start(config,body,panel,iceServers,ai) {
     if(version!==epoch||!panel.open)return;
     const user=auth.currentUser;
     const exit=button('Çıkış yap',async()=>{
+      resetAI?.reset?.();resetAI?.dispose?.();resetAI=null;
       await signOut(auth);
       session?.dispose();session=null;
       await show();

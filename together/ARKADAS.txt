@@ -20,11 +20,20 @@ CORBEL TOGETHER | Windows • İki arkadaş için
 
 Doğrudan bağlantıda arkadaşın IP adresini görebilir. Port açma, güvenlik
 duvarını veya hesap doğrulamasını kapatma. Bazı ağlarda TURN gerekir.
-Pakette TURN yok. İki ayrı internet hattında gerçek oyun henüz doğrulanmadı.
-Aynı anda tek misafir veya tek sesli arama desteklenir. Özel mesajlar uçtan
-uca şifreli değildir. Ortak bilgisayarda Çıkış yap düğmesini kullan.
+Otomatik modda ev sahibi Xirsys Free hesabındaki corbel kanalının Dynamic
+ident/secret değerlerini TURN ayarlarına bir kez girer; 180 saniyelik geçici
+erişim her yeni davette otomatik alınır (ayrıntı: TURN.txt). Misafir TURN
+ayarı yapmaz. Gerçek iki ayrı internet hattında Minecraft oyunu, gerçek iki
+cihazda sesli arama, P2P/TURN aktarımı, davet, yeniden bağlanma ve mesajlaşma
+henüz denenmedi. Yalnızca emülatör, iki Edge oturumu, sanal mikrofon ve yerel
+Rust TCP yankı testi yapıldı; yerel yankı testi çok oyunculu kabul testi
+değildir. Aynı anda tek misafir veya tek sesli arama desteklenir. Özel mesajlar
+uçtan uca şifreli değildir. Ortak bilgisayarda Çıkış yap düğmesini kullan.
 
 İki ayrı internet hattında kontrol
+
+Bu adımlar bu sürümde henüz gerçek iki ağda uygulanmadı; kabul testi olarak
+sizin tarafınızdan yapılmalıdır. Yerel yankı testi oyun kabulü sayılmaz.
 
 • Aynı Wi-Fi ağında olmayın. Biriniz ev interneti, diğeriniz farklı bir
   operatörün mobil erişim noktasını kullanabilir. Veri tüketimini izleyin.
@@ -53,4 +62,7 @@ düğmesi. Doğrulanmış Together hesabı gerekir; ayrı
 Cloudflare hesabı, API anahtarı veya kurulum gerekmez. Mesajlar arasında en az
 8 saniye bekle. Günlük sınır (kişi başına 15, toplamda 80) dolunca sohbet
 durur; ertesi gün Türkiye saatiyle 03.00 sonrası tekrar deneyebilirsin.
+Sayfayı Kapat veya ESC ile kapatmak, Sohbeti temizle'ye basmak ya da Çıkış
+yapmak sohbet geçmişini siler ve sürmekte olan yanıt isteğini iptal eder.
+Together içindeki ✦ Corbel AI kutusu kapanınca da geçmiş silinir.
 Şifre veya kişisel bilgi yazma; yanıtlar hatalı olabilir.

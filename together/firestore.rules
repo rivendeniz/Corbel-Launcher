@@ -102,13 +102,76 @@ service cloud.firestore {
           && (resource.data.phase == 'closed' || request.time >= resource.data.at + duration.value(120,'s'))));
     }
     match /links/{key}/clocks/{uid} {
+      function recent(d) {
+        return d.keys().hasOnly(['at','mid','n','bodies','times'])
+          && d.at == request.time
+          && d.mid.matches('[A-Za-z0-9]{20}')
+          && d.n is int && d.n >= 1 && d.n <= 15
+          && d.times is map
+          && d.times.t0 == request.time
+          && d.bodies is list && d.bodies.size() == 15
+          && d.bodies[0] is string;
+      }
+      function fresh(d) {
+        return d.n == 1
+          && d.bodies == [d.bodies[0], '', '', '', '', '', '', '', '', '', '', '', '', '', '']
+          && d.times == {'t0': request.time, 't1': null, 't2': null, 't3': null, 't4': null,
+            't5': null, 't6': null, 't7': null, 't8': null, 't9': null, 't10': null,
+            't11': null, 't12': null, 't13': null, 't14': null};
+      }
+      function shifted(d, o) {
+        return d.n == (o.n < 15 ? o.n + 1 : 15)
+          && d.bodies == [d.bodies[0]].concat(o.bodies[0:14])
+          && d.times == {'t0': request.time, 't1': o.times.t0, 't2': o.times.t1,
+            't3': o.times.t2, 't4': o.times.t3, 't5': o.times.t4, 't6': o.times.t5,
+            't7': o.times.t6, 't8': o.times.t7, 't9': o.times.t8, 't10': o.times.t9,
+            't11': o.times.t10, 't12': o.times.t11, 't13': o.times.t12, 't14': o.times.t13};
+      }
+      function unique(o, b) {
+        let t = request.time;
+        let k = b.trim().lower();
+        let w = duration.value(30, 's');
+        return (o.times.t0 == null || o.times.t0 + w <= t || o.bodies[0].trim().lower() != k)
+          && (o.times.t1 == null || o.times.t1 + w <= t || o.bodies[1].trim().lower() != k)
+          && (o.times.t2 == null || o.times.t2 + w <= t || o.bodies[2].trim().lower() != k)
+          && (o.times.t3 == null || o.times.t3 + w <= t || o.bodies[3].trim().lower() != k)
+          && (o.times.t4 == null || o.times.t4 + w <= t || o.bodies[4].trim().lower() != k)
+          && (o.times.t5 == null || o.times.t5 + w <= t || o.bodies[5].trim().lower() != k)
+          && (o.times.t6 == null || o.times.t6 + w <= t || o.bodies[6].trim().lower() != k)
+          && (o.times.t7 == null || o.times.t7 + w <= t || o.bodies[7].trim().lower() != k)
+          && (o.times.t8 == null || o.times.t8 + w <= t || o.bodies[8].trim().lower() != k)
+          && (o.times.t9 == null || o.times.t9 + w <= t || o.bodies[9].trim().lower() != k)
+          && (o.times.t10 == null || o.times.t10 + w <= t || o.bodies[10].trim().lower() != k)
+          && (o.times.t11 == null || o.times.t11 + w <= t || o.bodies[11].trim().lower() != k)
+          && (o.times.t12 == null || o.times.t12 + w <= t || o.bodies[12].trim().lower() != k)
+          && (o.times.t13 == null || o.times.t13 + w <= t || o.bodies[13].trim().lower() != k)
+          && (o.times.t14 == null || o.times.t14 + w <= t || o.bodies[14].trim().lower() != k);
+      }
+      function rates(o, b) {
+        let t = request.time;
+        return t >= o.times.t0 + duration.value(1200, 'ms')
+          && (o.times.t4 == null || t >= o.times.t4 + duration.value(15, 's'))
+          && (o.times.t14 == null || t >= o.times.t14 + duration.value(30, 's'))
+          && unique(o, b);
+      }
+      function core(d) {
+        let m = getAfter(/databases/$(database)/documents/links/$(key)/messages/$(d.mid)).data;
+        return paired(key) && uid == me() && recent(d)
+          && d.bodies[0] == d.bodies[0].trim()
+          && d.bodies[0].matches('(?s).*\\S.*') && d.bodies[0].size() > 0 && d.bodies[0].size() <= 1500
+          && m.v == 1 && m.sender == me() && m.at == request.time
+          && m.body is string && m.body == d.bodies[0];
+      }
       allow read: if paired(key);
-      allow create, update: if paired(key) && uid == me()
-        && request.resource.data.keys().hasOnly(['at','mid'])
-        && request.resource.data.at == request.time
-        && request.resource.data.mid.matches('[A-Za-z0-9]{20}')
-        && (!exists(/databases/$(database)/documents/links/$(key)/clocks/$(uid))
-          || request.time >= resource.data.at + duration.value(1,'s'));
+      allow create: if core(request.resource.data) && fresh(request.resource.data);
+      allow update: if core(request.resource.data) && (
+        (resource.data.keys().hasAll(['n','bodies','times'])
+          && shifted(request.resource.data, resource.data)
+          && rates(resource.data, request.resource.data.bodies[0]))
+        || (resource.data.keys().hasOnly(['at','mid'])
+          && fresh(request.resource.data)
+          && request.time >= resource.data.at + duration.value(1200, 'ms'))
+      );
     }
     match /links/{key}/reads/{uid} {
       allow get: if paired(key);
@@ -119,8 +182,9 @@ service cloud.firestore {
       function message(d) {
         let clock = getAfter(/databases/$(database)/documents/links/$(key)/clocks/$(request.auth.uid)).data;
         return d.keys().hasOnly(['v','sender','body','at']) && d.v == 1 && d.sender == me()
-          && d.at == request.time && d.body is string && d.body.matches('(?s).*\\S.*') && d.body.size() > 0 && d.body.size() <= 1500
-          && clock.at == request.time && clock.mid == mid;
+          && d.at == request.time && d.body is string && d.body == d.body.trim()
+          && d.body.matches('(?s).*\\S.*') && d.body.size() > 0 && d.body.size() <= 1500
+          && clock.at == request.time && clock.mid == mid && clock.bodies[0] == d.body;
       }
       allow get: if paired(key);
       allow list: if paired(key) && request.query.limit <= 50;

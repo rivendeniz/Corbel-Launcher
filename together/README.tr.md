@@ -20,7 +20,7 @@ Doğrulanmış üyeler kodla takma ad okuyabilir. İsteğe bağlı dizinde tam a
 
 ## Geliştirici doğrulaması
 
-Bu dizinde Node.js ve npm ile `npm ci` ve `npm run build` çalıştır. Çıktı web/together.js dosyasıdır. Firebase CLI ve Java kuruluysa PowerShell üzerinden yerel testleri çalıştır.
+Bu dizinde Node.js ve npm ile `npm ci`, `npm run build` ve `npm run build:check` çalıştır. `build`, aynı paketi `web/together.js` ve `rust-portable/web/together.js` hedeflerine yazar; iki çıktının özeti aynı olmalıdır. Firebase CLI ve Java kuruluysa PowerShell üzerinden yerel testleri çalıştır. Testler Firebase SDK akışlarının yanında doğrudan Firestore REST çağrılarıyla doğrulama, arkadaşlık, engelleme ve sohbet hız/yinelenme kurallarını da dener.
 
 ~~~powershell
 $env:JAVA_TOOL_OPTIONS="-Duser.language=en -Duser.country=US"
@@ -44,18 +44,18 @@ Windows portable sürümünde Ctrl+Shift+A ile admin paneli açılır. Mevcut PI
 3. Misafir, launcher'da Together · Yeni düğmesinden daveti 120 saniye içinde kabul etsin. Bağlantı kurulunca gösterilen 127.0.0.1 adresini port numarasıyla birlikte kopyalasın. Bu adres sadece misafirin kendi bilgisayarında çalışır.
 4. Misafir aynı Minecraft sürümünde Çok Oyunculu → Doğrudan Bağlan ekranına bu adresi yapıştırsın. Gereken modlar aynı olmalı. Mevcut Minecraft hesap doğrulamasını değiştirmeyin.
 5. Ev sahibi ESC → Paylaşımı Durdur ile bağlantıyı kesebilir. Together → Sonlandır da tüneli kapatır. Dünya değiştirilirse yeni davet gerekir. Eşleşme başına yeni çağrı için en az 10 saniye bekleyin.
-6. Arkadaş satırındaki Mesaj ile yazışın. En son 50 mesaj gösterilir, önceki mesajlar otomatik silinmez. Çevrimdışı alıcı yeniden giriş yaptığında geçmiş yüklenir. Metinler Firestore'da açık metin olarak saklanır, uçtan uca şifreli değildir. Proje yöneticileri erişebilir. Mesaj başına 1500 karakter, saniyede bir mesaj sınırı vardır. Engelleme arkadaşlığı da kaldırır.
+6. Arkadaş satırındaki Mesaj ile yazışın. En son 50 mesaj gösterilir, önceki mesajlar otomatik silinmez. Çevrimdışı alıcı yeniden giriş yaptığında geçmiş yüklenir. Metinler Firestore'da açık metin olarak saklanır, uçtan uca şifreli değildir. Proje yöneticileri erişebilir. Mesaj başına 1500 karakter; aynı kişiye en az 1.2 saniye arayla, 15 saniyede en fazla 5 ve 30 saniyede en fazla 15 mesaj sınırı vardır. Aynı mesaj 30 saniye içinde yinelenemez. Hız, günlük/oturum kotası, engelleme ve arkadaşlık denetimleri Firestore kurallarında sunucu tarafında da zorunludur; istemci ayrıca görünmez karakter ve NFKC benzerlerini engeller. Engelleme arkadaşlığı da kaldırır.
 7. Sesli ara öncesinde mikrofonu seçin. İki tarafın onayından sonra tarayıcı veya Windows mikrofon izni isteyebilir. Sessize al veya Sonlandır düğmesini kullanın. Panel kapalıyken de arama sürer. Tek seferde bir dünya bağlantısı veya bir sesli arama desteklenir. Sohbet ikisiyle de kullanılabilir.
 
 ### Bağlantı sınırları
 
 WebRTC, STUN ve doğrudan şifreli bağlantı kullanılır. IP adresleri karşı tarafa ve bağlantı kurma hizmetine görünebilir. Firestore'da davet durumu ve SDP ağ bilgileri son oturum kaydında kalabilir. Oyun ve ses verisi Firestore'a yazılmaz. Port yönlendirmesi gerekmez. Simetrik NAT, CGNAT ve UDP kısıtları nedeniyle doğrudan yol bulunamayabilir. Bu durumda güvenlik duvarını kapatmayın.
 
-Varsayılan STUN adresi stun:stun.l.google.com:19302. Dahil edilmiş bir TURN hizmeti yok. Yetkili bir hizmetiniz varsa yalnız yerel together.local.json içinde isteğe bağlı iceServers dizisine STUN ve TURN için WebRTC RTCIceServer nesneleri eklenebilir. Yalnız kısa ömürlü TURN kullanıcı adı ve geçici parola kullanın. Kalıcı sunucu sırrı eklemeyin. Süresi dolan bilgileri otomatik yenileyen bir hizmet henüz yok. Aktarma trafiği ücretli olabilir.
+Varsayılan STUN adresi stun:stun.l.google.com:19302. Otomatik TURN için ev sahibi, Xirsys Free hesabındaki `corbel` kanalının Dynamic ident/secret değerlerini bir kez TURN ayarlarına girer; değerler Windows DPAPI ile yalnız o bilgisayarda saklanır ve misafir ayar yapmaz. Davet kabul edilince 180 saniyelik geçici TURN erişimi otomatik alınır; ayrıntılar `TURN.txt` dosyasındadır. Yalnız yerel together.local.json içinde isteğe bağlı iceServers dizisine ek STUN/TURN sunucuları da eklenebilir; kalıcı sunucu sırrı koymayın. Xirsys Free 500 MB/ay geliştirme kotasıyla sınırlıdır; kota dolunca aktarma aylık yenilenmeye kadar durur. Ücretli plana geçmeyin.
 
 ### Test kapsamı
 
-Edge üzerinde iki tarayıcı oturumu, yerel Firebase emülatörleri, sanal mikrofon ve Rust TCP yankı testi kullanıldı. Gerçek oyun dünyasında iki ayrı ev bağlantısı, WebView2 mikrofon izinleri ve TURN sunucusu ayrıca sınanmalı. Dağıtım öncesinde misafir bağlıyken paylaşımı durdurmayı, reddedilen daveti, bloklamayı ve mikrofon iznini reddetmeyi deneyin.
+Edge üzerinde iki tarayıcı oturumu, yerel Firebase emülatörleri, sanal mikrofon ve Rust TCP yankı testi kullanıldı. Doğrudan Firestore REST çağrılarıyla doğrulama, arkadaşlık, engelleme ve sohbet hız/yinelenme kuralları sınandı. Gerçek iki ayrı internet hattında Minecraft oyunu, gerçek iki cihazda sesli arama, canlı Xirsys P2P/TURN aktarımı, davet, yeniden bağlanma ve mesajlaşma henüz denenmedi; yerel TCP yankı testi çok oyunculu kabul testi değildir. WebView2 mikrofon izinleri ve Xirsys kotası da ayrıca sınanmalı. Sunucu tarafı yinelenme denetimi trim ve büyük/küçük harf duyarsızdır; istemcideki NFKC veya görünmez karakter eşdeğerliği kurallarda birebir yeniden hesaplanamaz, ancak 1.2 saniye/5-15 saniye/15-30 saniye hız ve kota sınırları sunucuda zorunludur.
 
 Yerel Rust kaynakları için world-portable.patch bir önceki native-portable.patch düzeyinden sonraki farktır. Güncel masaüstü kaynaklarına tekrar uygulamayın. GitHub önizlemesindeki .NET servisinde dünya köprüsü yoktur. Geliştirici testi için Rust cargo test --no-run çıktısındaki test EXE yolunu WORLD_TEST değişkenine, Playwright modülü yolunu PLAY değişkenine tanımlayın. Edge kurulu olmalı. Auth ve Firestore emülatörleri demo-corbel projesiyle çalışırken together dizininde node edge-test.cjs komutunu çalıştırın.
 
@@ -70,13 +70,15 @@ Yerel Rust kaynakları için world-portable.patch bir önceki native-portable.pa
 
 ## TURN maliyeti ve güven sınırı
 
-[Open Relay](https://www.metered.ca/tools/openrelay/) aylık 20 GB duyuruyor. [TURN sayfası](https://www.metered.ca/stun-turn) başlangıçta kart istemiyor. [Koşullar](https://www.metered.ca/terms) 7.1–7.2 ücretsiz plan için hizmet garantisi vermiyor. 6.2 kota aşımı ve otomatik bakiye yüklemesini düzenliyor. Open Relay için tam 20 GB'da kesin durma garantisi doğrulanamadı. Kart ekleme, bakiye yükleme, otomatik ödeme veya ücretli plan açma. Bu paket için Metered hesabı açmana gerek yok. Güvenilir bir sunucu arkadaşlık ve oturum denetimiyle kısa süreli kimlik üretmeden ortak anahtar dağıtma.
+Xirsys Free yalnız geliştirme ve test içindir; hesap başına 500 MB/ay kota vardır ve kota dolunca aktarma aylık yenilenmeye kadar durur. İlk 30 gün sonrasında tek test bölgesi kalır. Kart ekleme, otomatik bakiye yükleme veya ücretli plana geçme. Ev sahibinin Dynamic ident/secret değerlerini paylaşma; kalıcı anahtar yalnız Windows DPAPI ile yerel profilde saklanır. Geçici TURN kullanıcı adı ve parolası, SDP ile birlikte Firestore oturum teklifine yazılır; uçtan uca şifreli değildir ve arkadaş ile proje yöneticisi tarafından görülebilir. Bu paketle kişisel Xirsys anahtarı kullanılarak canlı TURN doğrulaması ve gerçek iki ağ testi henüz yapılmadı. [Xirsys fiyatlandırma](https://xirsys.com/pricing)
 
 ## İki ağda kabul testi
 
+Bu kabul testleri bu sürümde henüz yapılmadı; sonuçları sizin tarafınızdan doğrulanmalıdır. Yerel TCP yankı testi çok oyunculu kabul testi değildir.
+
 - A ev internetinde, B farklı operatörde olsun. İki ayrı lisans ve test dünyasıyla ARKADAS.txt adımlarını uygula. Önce reddet ve bağlantı adresi oluşmadığını kontrol et. Yeni daveti 120 saniye yanıtsız bırak. Süresi dolan davet kaybolmalı.
 - Yeni daveti kabul et. İki tarafta Doğrudan P2P yazısını, dünyaya girişi ve karşılıklı blok değişikliklerini kontrol et. Misafirin ağını kısa süre kesip geri aç. WebRTC kısa kesintiyi atlatamazsa yeni davet ve yeni adres kullan. Paylaşımı durdurunca misafir ayrılmalı. Engellediğinde mesaj, yeni davet ve arkadaşlık isteği başarısız olmalı.
-- Relay denemesini ancak harcama sınırı doğrulanmış, geçici yetkili erişim varsa yap. İki tarafta TURN aktarması görünmeli. Aynı oyun testlerini tekrarla. Sadece STUN ile veya gösterge yokken relay başarılı sayılmaz. Sonucu tarih, ağ türleri, sürüm ve hata metniyle kaydet. IP, SDP veya kimlik bilgisi kaydetme.
+- Relay denemesini ancak Xirsys panelindeki kalan ücretsiz kota doğrulanmışsa ve geçici yetkili erişim varsa yap. İki tarafta TURN aktarması görünmeli. Aynı oyun testlerini tekrarla. Sadece STUN ile veya gösterge yokken relay başarılı sayılmaz. Sonucu tarih, ağ türleri, sürüm ve hata metniyle kaydet. IP, SDP veya kimlik bilgisi kaydetme.
 
 
 ## Corbel AI
@@ -86,5 +88,5 @@ Doğrulanmış Together hesabına sahip herkes Corbel AI sohbetini kullanabilir;
 - Kaynak sunucu `corbel-ai/` klasöründedir (Cloudflare Workers, Workers AI ve Durable Object günlük sayacı). Resmi launcher paketi yayındaki sunucuya bağlıdır.
 - Yalnızca doğrulanmış e-posta ve parola ile açılmış Together hesapları kabul edilir. Firebase ID belirteci sunucuda doğrulanır; belirteç ve sohbet içeriği kaydedilmez.
 - Sınırlar: oyuncu başına günde 15 model isteği, toplamda günde 80 istek, istekler arasında 8 saniye bekleme. Kota veya model hatasında gün güvenli biçimde kapanır ve sohbet nedeni gösterir.
-- Gizlilik: bu sekmedeki sohbetin son mesajları yanıt için Cloudflare'a gider. Sohbet geçmişi yalnızca panel belleğinde tutulur; temizle, paneli kapat veya çıkış yap. Şifre ve kişisel bilgi yazmayın; yanıtlar hatalı olabilir.
+- Gizlilik: bu sekmedeki sohbetin son mesajları yanıt için Cloudflare'a gider. Sohbet geçmişi yalnızca panel belleğinde tutulur. Sohbeti temizle, sayfayı Kapat veya ESC ile kapat, Çıkış yap ya da Together içindeki ✦ Corbel AI kutusunu kapat: geçmiş silinir ve sürmekte olan istek iptal edilir. Şifre ve kişisel bilgi yazmayın; yanıtlar hatalı olabilir.
 - Sunucu tarafını güncellemek yayıncı görevidir; normal oyuncular `corbel-ai` klasörünü çalıştırmaz. `corbel-ai/Rehber.txt` yalnızca doğrulama ve yayıncı notlarını anlatır.

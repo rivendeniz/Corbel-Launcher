@@ -26,13 +26,14 @@ Bu sekmedeki sohbetin son mesajları (en fazla 3 turluk geçmiş) yanıt için
 Cloudflare Workers AI'a gönderilir. Doğrulama için Together kimlik belirteci
 yalnız sunucuya iletilir. Sunucu sohbet metnini saklamaz; günlük takma kimlik,
 sayaç ve zaman bilgisi tutar. Model arkadaş mesajlarını almaz. Sohbeti temizle
-düğmesi yerel konuşmayı sıfırlar. Şifre veya kişisel bilgi yazma; yanıtlar
-hatalı olabilir.
+düğmesi, sayfayı Kapat/ESC ile kapatmak, çıkış yapmak veya Together içindeki
+kutuyu/paneli kapatmak yerel konuşmayı siler ve sürmekte olan yanıt isteğini
+iptal eder. Şifre veya kişisel bilgi yazma; yanıtlar hatalı olabilir.
 
 YAYINCI / DOĞRULAMA
 - corbel-ai/Kurulum.cmd yalnızca sunucu sağlığını ve launcher bağlantısını
   denetler (node deploy.mjs). Gerekirse elle: node corbel-ai/deploy.mjs
-- Sunucu kaynağı worker.mjs, logic.mjs ve wrangler.jsonc dosyalarıdır. Yeniden
+- Sunucu kaynağı worker.mjs, http.mjs, logic.mjs ve wrangler.jsonc dosyalarıdır. Yeniden
   yayınlamak yalnızca yayıncı içindir: node deploy.mjs --redeploy (Workers Free
   onayı ve doğru Cloudflare hesabı gerekir; API anahtarı veya giriş kodu yapıştırma).
 - Sırlar, hesap e-postası, API anahtarı ve .owner.json depoya eklenmez.
